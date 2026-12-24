@@ -14,6 +14,7 @@ create table if not exists public.cena_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default '',
   username text unique,
+  avatar_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -98,6 +99,96 @@ create table if not exists public.cena_continue_watching (
   updated_at timestamptz not null default now(),
   primary key (user_id, tmdb_id)
 );
+
+
+-- ---------- migração: banco criado por schema anterior ----------
+-- O projeto Cena nasceu com tabelas de um schema mais simples
+-- (watched_at, title/year/poster_path, lists.name, sem film jsonb).
+-- "create table if not exists" não corrige tabela existente, então
+-- aqui entram as colunas que faltam e o backfill dos dados antigos,
+-- sem apagar nada. Em banco novo, os blocos guardados não fazem nada.
+alter table public.cena_profiles
+  add column if not exists avatar_url text,
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.cena_diary_entries
+  add column if not exists film jsonb,
+  add column if not exists watched_on date,
+  add column if not exists tags text[] not null default '{}',
+  add column if not exists rewatch boolean not null default false,
+  add column if not exists with_whom text not null default '',
+  add column if not exists where_watched text not null default '',
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.cena_watchlist add column if not exists film jsonb;
+alter table public.cena_lists
+  add column if not exists title text,
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.cena_list_items add column if not exists film jsonb;
+alter table public.cena_favorites add column if not exists film jsonb;
+alter table public.cena_poster_choices
+  add column if not exists custom_url text,
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.cena_continue_watching
+  add column if not exists film jsonb,
+  add column if not exists position_minutes integer not null default 0;
+
+do $$
+begin
+  -- diário: data e snapshot do filme a partir das colunas antigas
+  if exists (select 1 from information_schema.columns
+             where table_schema='public' and table_name='cena_diary_entries'
+               and column_name='watched_at') then
+    update public.cena_diary_entries
+       set watched_on = watched_at::date
+     where watched_on is null and watched_at is not null;
+  end if;
+  update public.cena_diary_entries set watched_on = current_date where watched_on is null;
+  alter table public.cena_diary_entries alter column watched_on set default current_date;
+  alter table public.cena_diary_entries alter column watched_on set not null;
+
+  if exists (select 1 from information_schema.columns
+             where table_schema='public' and table_name='cena_diary_entries'
+               and column_name='title') then
+    update public.cena_diary_entries
+       set film = jsonb_build_object('tmdb_id', tmdb_id, 'title', coalesce(title,''),
+                                     'year', year, 'poster_path', poster_path)
+     where film is null;
+    update public.cena_watchlist
+       set film = jsonb_build_object('tmdb_id', tmdb_id, 'title', coalesce(title,''),
+                                     'year', year, 'poster_path', poster_path)
+     where film is null;
+    update public.cena_list_items
+       set film = jsonb_build_object('tmdb_id', tmdb_id, 'title', coalesce(title,''),
+                                     'year', year, 'poster_path', poster_path)
+     where film is null;
+    update public.cena_favorites
+       set film = jsonb_build_object('tmdb_id', tmdb_id, 'title', coalesce(title,''),
+                                     'year', year, 'poster_path', poster_path)
+     where film is null;
+    update public.cena_continue_watching
+       set film = jsonb_build_object('tmdb_id', tmdb_id, 'title', coalesce(title,''),
+                                     'poster_path', poster_path, 'backdrop_path', backdrop_path)
+     where film is null;
+  end if;
+  update public.cena_diary_entries set film='{}'::jsonb where film is null;
+  update public.cena_watchlist set film='{}'::jsonb where film is null;
+  update public.cena_list_items set film='{}'::jsonb where film is null;
+  update public.cena_favorites set film='{}'::jsonb where film is null;
+  update public.cena_continue_watching set film='{}'::jsonb where film is null;
+  alter table public.cena_diary_entries alter column film set not null;
+  alter table public.cena_watchlist alter column film set not null;
+  alter table public.cena_list_items alter column film set not null;
+  alter table public.cena_favorites alter column film set not null;
+  alter table public.cena_continue_watching alter column film set not null;
+
+  -- listas: title a partir do name antigo
+  if exists (select 1 from information_schema.columns
+             where table_schema='public' and table_name='cena_lists'
+               and column_name='name') then
+    update public.cena_lists set title = name where title is null;
+  end if;
+  update public.cena_lists set title = 'Lista' where title is null or trim(title)='';
+  alter table public.cena_lists alter column title set not null;
+end $$;
 
 -- ---------- índices ----------
 create index if not exists cena_diary_user_data_idx

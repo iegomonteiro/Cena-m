@@ -188,7 +188,9 @@ footer.site a{color:var(--soft);font-weight:600}
 .icon-btn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;color:var(--muted);border:1px solid var(--line);background:var(--surface)}
 /* perfil */
 .profile-head{display:flex;gap:18px;align-items:center}
-.avatar{width:72px;height:72px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font:600 30px Fraunces,Georgia,serif;flex:none}
+.avatar{width:72px;height:72px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font:600 30px Fraunces,Georgia,serif;flex:none;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar-sm{width:40px;height:40px;font-size:17px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .stat{background:var(--surface);border-radius:16px;padding:16px 12px;text-align:center}
 .stat b{font:600 26px Fraunces,Georgia,serif;display:block;line-height:1.15}
@@ -304,6 +306,13 @@ const S={
 const uid=()=>S.user?.id;
 const nomeExibicao=()=>S.profile?.display_name||S.user?.user_metadata?.display_name||(S.user?.email?S.user.email.split("@")[0]:"você");
 const primeiroNome=()=>String(nomeExibicao()).trim().split(/\s+/)[0];
+const fotoPerfil=()=>S.profile?.avatar_url||null;
+function avatarHTML(pequeno){
+  const foto=fotoPerfil();
+  return '<span class="avatar'+(pequeno?" avatar-sm":"")+'">'+
+    (foto?'<img src="'+esc(foto)+'" alt="Foto de perfil" onerror="this.remove()">'
+         :esc((primeiroNome()[0]||"C").toUpperCase()))+"</span>";
+}
 
 /* ================= TMDB ================= */
 const TMDB="https://api.themoviedb.org/3";
@@ -738,7 +747,8 @@ async function telaInicio(){
   const vazio=!S.diary.length&&!S.watchlist.length&&!cont;
   let html='<main class="wrap"><div class="stack">'+
     '<header class="home-head"><div class="row"><span class="brand">⌜CENA⌟</span>'+
-    (S.demo?'<span class="badge">Dados de exemplo</span>':"")+"</div>"+
+    (S.demo?'<span class="badge">Dados de exemplo</span>':"")+
+    (fotoPerfil()?'<span style="flex:1"></span><a href="#/perfil" aria-label="Seu perfil">'+avatarHTML(true)+"</a>":"")+"</div>"+
     "<div><h1>"+saudacao()+", "+esc(primeiroNome())+'.</h1><p class="muted" style="margin-top:6px;font-size:14px">A sala está pronta. O que vai ser hoje?</p></div></header>';
   if(vazio)html+=secaoVaziaInicio();
   if(cont){
@@ -1417,7 +1427,7 @@ function telaPerfil(){
       itens.map(([nome,n])=>'<div class="rank-row"><span>'+esc(nome)+'</span><span class="muted">'+n+"</span></div>").join("")+"</div></section>"
     :"";
   casca("perfil",'<main class="wrap"><div class="stack">'+
-    '<header class="profile-head"><span class="avatar">'+esc((primeiroNome()[0]||"C").toUpperCase())+"</span>"+
+    '<header class="profile-head">'+avatarHTML(false)+
       '<div style="min-width:0"><h1 class="page-title" style="font-size:26px">'+esc(nomeExibicao())+"</h1>"+
       '<p class="small muted">Diário privado · '+st.ano+"</p>"+
       '<p style="margin-top:8px;display:flex;gap:16px"><a class="small" href="#/biblioteca" style="font-weight:600">Estante</a>'+
@@ -1449,6 +1459,12 @@ function telaPerfil(){
     "</div></div>"+
     '<section class="sec"><h2>Seus dados</h2><div class="card" style="display:flex;flex-direction:column;gap:14px">'+
       '<label class="field">Nome no perfil<input class="input" id="perfil-nome" type="text" value="'+esc(S.profile?.display_name||"")+'" placeholder="Seu nome"></label>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'+
+        '<label class="btn btn-ghost" style="cursor:pointer">'+(fotoPerfil()?"Trocar foto de perfil":"Adicionar foto de perfil")+
+          '<input type="file" id="perfil-foto" accept="image/*" hidden></label>'+
+        (fotoPerfil()?'<button class="btn-quiet" id="perfil-foto-remover">Remover foto</button>':"")+
+      "</div>"+
+      '<p class="tiny muted">A foto é recortada no centro e salva na sua conta.</p>'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
         '<button class="btn btn-ghost" id="perfil-salvar-nome">Salvar nome</button>'+
         '<button class="btn btn-ghost" id="csv-exportar">Exportar diário (CSV)</button>'+
@@ -1483,10 +1499,56 @@ function telaPerfil(){
       toast("Nome salvo");telaPerfil();
     }catch(e){toast("Não deu: "+e.message)}
   };
+  $("#perfil-foto").onchange=async e=>{
+    const arq=e.target.files[0];if(!arq)return;
+    try{await salvarFotoPerfil(arq);toast("Foto de perfil salva");telaPerfil()}
+    catch(err){toast("Não deu: "+err.message)}
+  };
+  const fotoRem=$("#perfil-foto-remover");
+  if(fotoRem)fotoRem.onclick=async()=>{
+    try{await removerFotoPerfil();toast("Foto removida");telaPerfil()}
+    catch(err){toast("Não deu: "+err.message)}
+  };
   $("#csv-exportar").onclick=exportarCSV;
   $("#csv-importar").onchange=e=>importarCSV(e.target.files[0]);
   const sair=$("#sair");
   if(sair)sair.onclick=async()=>{await sb.auth.signOut()};
+}
+
+/* ================= foto de perfil ================= */
+async function recortarFoto(arquivo){
+  const bmp=await createImageBitmap(arquivo).catch(()=>null);
+  let img=bmp;
+  if(!img){
+    img=await new Promise((res,rej)=>{
+      const i=new Image();i.onload=()=>res(i);i.onerror=rej;
+      i.src=URL.createObjectURL(arquivo);
+    });
+  }
+  const lado=Math.min(img.width,img.height),tam=512;
+  const cv=document.createElement("canvas");cv.width=tam;cv.height=tam;
+  cv.getContext("2d").drawImage(img,(img.width-lado)/2,(img.height-lado)/2,lado,lado,0,0,tam,tam);
+  return new Promise(res=>cv.toBlob(res,"image/jpeg",0.85));
+}
+async function salvarFotoPerfil(arquivo){
+  const blob=await recortarFoto(arquivo);
+  if(!blob)throw new Error("não consegui ler essa imagem");
+  if(S.demo){S.profile.avatar_url=URL.createObjectURL(blob);return}
+  const caminho=uid()+"/avatar.jpg";
+  const up=await sb.storage.from("cena-capas").upload(caminho,blob,{upsert:true,contentType:"image/jpeg"});
+  if(up.error)throw up.error;
+  const {data}=sb.storage.from("cena-capas").getPublicUrl(caminho);
+  const url=data.publicUrl+"?v="+Date.now();
+  const {error}=await sb.from("cena_profiles").upsert({id:uid(),display_name:S.profile?.display_name||"",avatar_url:url});
+  if(error)throw error;
+  await carregarTudo();
+}
+async function removerFotoPerfil(){
+  if(S.demo){S.profile.avatar_url=null;return}
+  await sb.storage.from("cena-capas").remove([uid()+"/avatar.jpg"]);
+  const {error}=await sb.from("cena_profiles").upsert({id:uid(),display_name:S.profile?.display_name||"",avatar_url:null});
+  if(error)throw error;
+  await carregarTudo();
 }
 
 /* ================= CSV ================= */
