@@ -351,3 +351,14 @@ grant select, insert, update, delete on public.cena_list_items to authenticated;
 grant select, insert, update, delete on public.cena_favorites to authenticated;
 grant select, insert, update, delete on public.cena_poster_choices to authenticated;
 grant select, insert, update, delete on public.cena_continue_watching to authenticated;
+
+-- Colunas do schema antigo que o site não envia: não podem travar insert com NOT NULL.
+alter table public.cena_profiles alter column username drop not null;
+alter table public.cena_lists alter column name drop not null;
+alter table public.cena_poster_choices alter column poster_path drop not null;
+alter table public.cena_diary_entries alter column media_type set default 'movie';
+alter table public.cena_favorites alter column media_type set default 'movie';
+alter table public.cena_watchlist alter column media_type set default 'movie';
+alter table public.cena_list_items alter column media_type set default 'movie';
+alter table public.cena_continue_watching alter column media_type set default 'movie';
+alter table public.cena_poster_choices alter column media_type set default 'movie';
