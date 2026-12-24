@@ -340,3 +340,14 @@ create policy "cena_capas_apaga_na_propria_pasta" on storage.objects
     bucket_id = 'cena-capas'
     and auth.uid()::text = (storage.foldername(name))[1]
   );
+
+-- Permissões das tabelas para usuários logados (a RLS acima limita cada um aos próprios dados).
+-- Sem isto, o PostgREST responde "permission denied for table ..." mesmo com policy criada.
+grant select, insert, update, delete on public.cena_profiles to authenticated;
+grant select, insert, update, delete on public.cena_diary_entries to authenticated;
+grant select, insert, update, delete on public.cena_watchlist to authenticated;
+grant select, insert, update, delete on public.cena_lists to authenticated;
+grant select, insert, update, delete on public.cena_list_items to authenticated;
+grant select, insert, update, delete on public.cena_favorites to authenticated;
+grant select, insert, update, delete on public.cena_poster_choices to authenticated;
+grant select, insert, update, delete on public.cena_continue_watching to authenticated;
