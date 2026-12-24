@@ -93,7 +93,12 @@ label.field{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(
 @media(min-width:1050px){.grid-posters{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .poster-cell{display:flex;flex-direction:column;gap:8px;min-width:0}
 .poster-cell .cap{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stars{display:inline-flex;gap:1px;color:var(--amber);line-height:1}
+.stars{display:inline-flex;gap:1px;color:var(--amber);line-height:1;vertical-align:middle}
+.nota-selo{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+.nota-selo b{font-size:13px;font-weight:700;color:var(--text)}
+.nota-grande{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nota-grande b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.nota-grande b span{font-size:13px;font-weight:600;color:var(--muted)}
 .stars .off{color:#3A4354}
 .heart-on{color:var(--coral)}
 /* navegação */
@@ -263,11 +268,24 @@ footer.site a{color:var(--soft);font-weight:600}
 @keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 .pop{animation:pop .3s ease}
-.rate{display:flex;align-items:center;gap:2px}
-.rate button{position:relative;width:40px;height:44px;color:#3A4354}
-.rate button svg{width:34px;height:34px}
-.rate .fill{position:absolute;inset:0;overflow:hidden;color:var(--amber);width:0}
-.rate .fill svg{width:34px;height:34px}
+.rate-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;max-width:100%;box-sizing:border-box;overflow:hidden}
+.rate-top{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;text-align:center}
+.rate-num{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.rate-num span{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
+.rate-stars{display:inline-flex;gap:2px;color:var(--amber);line-height:1}
+.rate-stars .off{color:#3A4354}
+.rate-word{text-align:center;font-size:13px;color:var(--muted);min-height:16px}
+.rate-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;align-items:center}
+.rate-step{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.rate-step:disabled{opacity:.35}
+.rate-range{width:100%;min-width:0;accent-color:var(--amber);height:32px;margin:0}
+.rate-scale{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;font-size:11px;color:var(--muted)}
+.rate-scale span:nth-child(2){display:flex;justify-content:space-between;padding:0 2px}
+.rate-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rate-quick button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:14px;font-weight:600;padding:0 4px}
+.rate-quick button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.rate-quick button.sem{font-size:12px;color:var(--muted)}
+.sheet .input{max-width:100%;box-sizing:border-box}
 .toggle-row{display:flex;gap:8px;flex-wrap:wrap}
 .cover-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(min-width:700px){.cover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -327,18 +345,21 @@ const ICON={
   image:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 3.5 3.5L16 13l4 4"/></svg>',
   play:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>'
 };
-const starSVG=fill=>'<svg viewBox="0 0 24 24" width="14" height="14" fill="'+(fill?"currentColor":"none")+'" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 4 1.1 5.6L12 16.4l-5.1 2.7L8 13.5 3.8 9.5l5.7-.7z"/></svg>';
+const starSVG=(fill,size)=>'<svg viewBox="0 0 24 24" width="'+(size||14)+'" height="'+(size||14)+'" fill="'+(fill?"currentColor":"none")+'" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 4 1.1 5.6L12 16.4l-5.1 2.7L8 13.5 3.8 9.5l5.7-.7z"/></svg>';
 function starsHTML(rating,size){
   if(rating==null)return"";
-  let out='<span class="stars" role="img" aria-label="Nota '+fmtNota(rating)+' de 5">';
+  const sz=size||14,estrelas=Math.max(0,Math.min(5,Number(rating)/2));
+  let out='<span class="stars" role="img" aria-label="Nota '+fmtNota(rating)+' de 10">';
   for(let i=1;i<=5;i++){
-    const f=rating>=i?1:(rating>=i-.5?.5:0);
-    if(f===1)out+='<span style="font-size:'+(size||14)+'px">'+starSVG(true)+"</span>";
-    else if(f===.5)out+='<span style="position:relative;display:inline-block;width:14px;height:14px"><span class="off">'+starSVG(false)+'</span><span style="position:absolute;inset:0;width:50%;overflow:hidden">'+starSVG(true)+"</span></span>";
-    else out+='<span class="off">'+starSVG(false)+"</span>";
+    const f=Math.max(0,Math.min(1,estrelas-(i-1)));
+    if(f>=1)out+='<span style="display:inline-block;width:'+sz+'px;height:'+sz+'px">'+starSVG(true,sz)+"</span>";
+    else if(f>0)out+='<span style="position:relative;display:inline-block;width:'+sz+'px;height:'+sz+'px;flex:none"><span class="off" style="position:absolute;inset:0">'+starSVG(false,sz)+'</span><span style="position:absolute;left:0;top:0;bottom:0;width:'+(f*100)+'%;overflow:hidden">'+starSVG(true,sz)+"</span></span>";
+    else out+='<span class="off" style="display:inline-block;width:'+sz+'px;height:'+sz+'px">'+starSVG(false,sz)+"</span>";
   }
   return out+"</span>";
 }
+const notaSelo=(rating,size)=>rating==null?"":'<span class="nota-selo"><b>'+fmtNota(rating)+'</b>'+starsHTML(rating,size)+"</span>";
+const notaPalavra=n=>n==null?"Sem nota":n>=9.5?"Obra-prima.":n>=9?"Excelente.":n>=8?"Ótimo.":n>=7?"Muito bom.":n>=6?"Bom.":n>=5?"Mediano.":n>=3?"Fraco.":"Ruim.";
 const heartSVG=(on,size)=>'<svg width="'+(size||18)+'" height="'+(size||18)+'" viewBox="0 0 24 24" fill="'+(on?"#FF6F61":"none")+'" stroke="'+(on?"#FF6F61":"currentColor")+'" stroke-width="1.7" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4 4 0 0 1 12 7.4a4 4 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg>';
 
 /* ================= estado ================= */
@@ -628,9 +649,9 @@ function carregarDemo(){
   const f=id=>snapshot(DEMO_FILMES.find(x=>x.tmdb_id===id));
   S.profile={display_name:"Iego"};
   S.diary=[
-    {id:"demo-1",tmdb_id:693134,film:f(693134),watched_on:ano+"-12-22",rating:4.5,liked:true,review:"Exemplo: a última cena muda tudo.",tags:["cinema"],rewatch:false,with_whom:"Bruna",where_watched:"Cinema",created_at:ano+"-12-22T22:00:00"},
-    {id:"demo-2",tmdb_id:496243,film:f(496243),watched_on:ano+"-12-14",rating:5,liked:true,review:"Exemplo de review.",tags:[],rewatch:true,with_whom:"",where_watched:"HAVEN",created_at:ano+"-12-14T22:00:00"},
-    {id:"demo-3",tmdb_id:598,film:f(598),watched_on:ano+"-11-28",rating:4,liked:false,review:"",tags:[],rewatch:false,with_whom:"",where_watched:"Streaming",created_at:ano+"-11-28T22:00:00"}
+    {id:"demo-1",tmdb_id:693134,film:f(693134),watched_on:ano+"-12-22",rating:9,liked:true,review:"Exemplo: a última cena muda tudo.",tags:["cinema"],rewatch:false,with_whom:"Bruna",where_watched:"Cinema",created_at:ano+"-12-22T22:00:00"},
+    {id:"demo-2",tmdb_id:496243,film:f(496243),watched_on:ano+"-12-14",rating:10,liked:true,review:"Exemplo de review.",tags:[],rewatch:true,with_whom:"",where_watched:"HAVEN",created_at:ano+"-12-14T22:00:00"},
+    {id:"demo-3",tmdb_id:598,film:f(598),watched_on:ano+"-11-28",rating:8,liked:false,review:"",tags:[],rewatch:false,with_whom:"",where_watched:"Streaming",created_at:ano+"-11-28T22:00:00"}
   ];
   S.watchlist=[{tmdb_id:129,film:f(129),created_at:ano+"-12-19T20:00:00"},{tmdb_id:244786,film:f(244786),created_at:ano+"-12-10T20:00:00"}];
   S.lists=[{id:"demo-lista-1",title:"Para noites de chuva",description:"Filmes lentos, janelas molhadas e nenhuma pressa. Lista de exemplo.",is_public:false,created_at:ano+"-12-12T20:00:00"}];
@@ -833,7 +854,7 @@ async function telaInicio(){
   if(ultimos.length){
     html+='<section class="sec"><div class="sec-head"><h2>Últimos registros</h2><a href="#/diario">Diário →</a></div>'+
       '<div class="grid-posters">'+ultimos.map(e=>posterLink(filmeDe(e),
-        (e.rating!=null?starsHTML(e.rating):"")+(e.liked?' <span class="heart-on">'+heartSVG(true,13)+"</span>":""))).join("")+"</div></section>";
+        (e.rating!=null?notaSelo(e.rating):"")+(e.liked?' <span class="heart-on">'+heartSVG(true,13)+"</span>":""))).join("")+"</div></section>";
   }
   if(quero.length){
     html+='<section class="sec"><div class="sec-head"><h2>Quero ver</h2><a href="#/biblioteca">Ver tudo →</a></div>'+
@@ -891,7 +912,7 @@ async function telaBuscar(){
       S.generos.map(g=>chip("genero",g.id,g.name)).join("")+"</div>"+
     '<div class="chips" role="group" aria-label="Ano e nota">'+
       chip("ano","","Qualquer ano")+chip("ano","2020+","2020 em diante")+chip("ano","ate2019","Até 2019")+
-      chip("nota","","Qualquer nota")+chip("nota","7","3,5★ ou mais")+chip("nota","9","4,5★ ou mais")+"</div>"+
+      chip("nota","","Qualquer nota")+chip("nota","7","Nota 7 ou mais")+chip("nota","9","Nota 9 ou mais")+"</div>"+
     '<p class="small muted">'+(buscaEstado.q.trim()?"Resultados para “"+esc(buscaEstado.q.trim())+"”":"Em alta agora")+
       " · "+res.length+" filme"+(res.length===1?"":"s")+(S.demo?" de exemplo":"")+"</p>"+
     (res.length
@@ -936,7 +957,7 @@ function telaBiblioteca(){
       .map(([v,l])=>'<button class="chip '+(bibEstado.ordem===v?"on":"")+'" data-ordem="'+v+'">'+l+"</button>").join("")+"</div>"+
     (itens.length
       ?'<div class="grid-posters">'+itens.map(i=>posterLink(i.filme,
-          esc(i.filme.title)+(i.rating!=null?" · "+fmtNota(i.rating)+"★":""))).join("")+"</div>"
+          esc(i.filme.title)+(i.rating!=null?" · "+fmtNota(i.rating)+"/10":""))).join("")+"</div>"
       :'<div class="notice"><strong>'+(bibEstado.aba==="assistidos"?"Nenhum filme assistido ainda":"Sua lista de quero ver está vazia")+
         '</strong><p class="small muted">Busca um filme e '+(bibEstado.aba==="assistidos"?"registra a sessão":"toca em Quero ver")+'.</p>'+
         '<p><a class="btn btn-amber" href="#/buscar">Buscar filme</a></p></div>')+
@@ -1000,7 +1021,7 @@ async function telaFilme(id){
         return '<div class="session"><div class="grow">'+
           '<span class="small" style="font-weight:600">'+d.getDate()+" de "+MESES[d.getMonth()]+" de "+d.getFullYear()+
             (e.rewatch?' · <span class="muted">assisti de novo</span>':"")+"</span>"+
-          (e.rating!=null||e.liked?'<span>'+(e.rating!=null?starsHTML(e.rating):"")+(e.liked?' <span class="heart-on">'+heartSVG(true,14)+"</span>":"")+"</span>":"")+
+          (e.rating!=null||e.liked?'<span>'+(e.rating!=null?notaSelo(e.rating):"")+(e.liked?' <span class="heart-on">'+heartSVG(true,14)+"</span>":"")+"</span>":"")+
           (e.review?'<p class="small" style="line-height:1.6">“'+esc(e.review)+'”</p>':"")+
           '<span class="tiny muted">'+esc([e.where_watched,e.with_whom?"com "+e.with_whom:null,(e.tags||[]).map(t=>"#"+t).join(" ")].filter(Boolean).join(" · "))+"</span></div>"+
           '<button class="icon-btn" data-editar="'+e.id+'" aria-label="Editar sessão">✎</button>'+
@@ -1012,7 +1033,7 @@ async function telaFilme(id){
     '<div class="film-head">'+posterHTML(filme)+
     '<div style="min-width:0;padding-bottom:6px"><h1>'+esc(filme.title)+"</h1>"+
     '<p class="film-meta">'+esc(meta)+"</p>"+
-    (ultima?.rating!=null?'<p style="margin-top:10px">'+starsHTML(ultima.rating)+' <span class="small muted">sua nota</span></p>':"")+
+    (ultima?.rating!=null?'<p class="nota-grande" style="margin-top:10px"><b>'+fmtNota(ultima.rating)+'<span>/10</span></b>'+starsHTML(ultima.rating,18)+'<span class="small muted">sua nota</span></p>':"")+
     "</div></div>"+
     '<div class="film-actions">'+
       '<button class="act primary" id="f-registrar">'+ICON.eye+(entradas.length?"Registrar de novo":"Assistido")+"</button>"+
@@ -1186,7 +1207,6 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
     rewatch:existente?.rewatch??(entradasDoFilme(filmePreset.tmdb_id).length>0),
     onde:existente?.where_watched??preset.onde??""
   };
-  const estrelaGrande='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 4 1.1 5.6L12 16.4l-5.1 2.7L8 13.5 3.8 9.5l5.7-.7z"/></svg>';
   abrirFolha(
     '<div style="display:flex;gap:16px;align-items:center">'+
       '<span style="width:56px;flex:none">'+posterHTML(filmePreset)+"</span>"+
@@ -1195,11 +1215,17 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
       '<p class="tiny muted">'+esc([filmePreset.year,filmePreset.director].filter(Boolean).join(" · "))+"</p></div></div>"+
     '<div class="form">'+
       '<label class="field">Data<input class="input" type="date" id="reg-data" value="'+esc(existente?.watched_on||hojeISO())+'"></label>'+
-      '<div class="field">Sua nota<div style="display:flex;align-items:center;gap:14px"><div class="rate" id="reg-estrelas" role="radiogroup" aria-label="Nota em estrelas">'+
-        [1,2,3,4,5].map(i=>'<button type="button" data-estrela="'+i+'" aria-label="'+i+' estrela'+(i>1?"s":"")+'">'+
-          '<span class="base">'+estrelaGrande+'</span><span class="fill">'+estrelaGrande+"</span></button>").join("")+
-        '</div><span class="small muted" id="reg-nota-txt"></span>'+
-        '<button class="btn-quiet" id="reg-sem-nota" type="button">sem nota</button></div></div>'+
+      '<div class="field">Sua nota<div class="rate-box">'+
+        '<div class="rate-top"><span class="rate-num" id="reg-nota-num"></span><span id="reg-estrelas"></span></div>'+
+        '<div class="rate-word" id="reg-nota-palavra"></div>'+
+        '<div class="rate-controls"><button class="rate-step" id="reg-menos" type="button" aria-label="Diminuir nota">−</button>'+
+        '<input class="rate-range" id="reg-nota-range" type="range" min="0.5" max="10" step="0.5" aria-label="Nota de 0,5 a 10">'+
+        '<button class="rate-step" id="reg-mais" type="button" aria-label="Aumentar nota">+</button></div>'+
+        '<div class="rate-scale"><span></span><span><span>0</span><span>5</span><span>10</span></span><span></span></div>'+
+        '<div class="rate-quick" id="reg-rapidas">'+
+          [6,7,8,8.5,9,9.5,10].map(v=>'<button type="button" data-nota="'+v+'">'+fmtNota(v)+"</button>").join("")+
+          '<button type="button" class="sem" id="reg-sem-nota">sem nota</button></div>'+
+      "</div></div>"+
       '<div class="toggle-row">'+
         '<button class="chip" id="reg-coracao" type="button">'+heartSVG(false,16)+" Curti</button>"+
         '<button class="chip" id="reg-rewatch" type="button">↻ Assisti de novo</button></div>'+
@@ -1212,24 +1238,24 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
       '<div id="reg-erro"></div>'+
       '<button class="btn btn-amber" id="reg-salvar">'+(existente?"Salvar alterações":"Salvar no diário")+"</button>"+
     "</div>");
-  const pintarEstrelas=()=>{
-    $$("#reg-estrelas [data-estrela]").forEach(b=>{
-      const i=Number(b.dataset.estrela);
-      const f=estado.rating==null?0:estado.rating>=i?100:estado.rating>=i-.5?50:0;
-      b.querySelector(".fill").style.width=f+"%";
-    });
-    $("#reg-nota-txt").textContent=estado.rating!=null?fmtNota(estado.rating)+" de 5":"";
+  const pintarNota=()=>{
+    const n=estado.rating;
+    $("#reg-nota-num").innerHTML=n!=null?fmtNota(n)+"<span>/10</span>":"—";
+    $("#reg-estrelas").innerHTML=n!=null?starsHTML(n,26):starsHTML(0,26);
+    $("#reg-nota-palavra").textContent=notaPalavra(n);
+    const range=$("#reg-nota-range");
+    range.value=n!=null?n:0.5;
+    $("#reg-menos").disabled=n==null||n<=0.5;
+    $("#reg-mais").disabled=n!=null&&n>=10;
+    $$("#reg-rapidas [data-nota]").forEach(b=>b.classList.toggle("on",n===Number(b.dataset.nota)));
+    $("#reg-sem-nota").classList.toggle("on",n==null);
   };
-  $$("#reg-estrelas [data-estrela]").forEach(b=>{
-    b.onclick=e=>{
-      const i=Number(b.dataset.estrela);
-      const rect=b.getBoundingClientRect();
-      const metade=(e.clientX-rect.left)<rect.width/2;
-      estado.rating=metade?i-.5:i;
-      pintarEstrelas();
-    };
-  });
-  $("#reg-sem-nota").onclick=()=>{estado.rating=null;pintarEstrelas()};
+  const definirNota=v=>{estado.rating=v==null?null:Math.max(0.5,Math.min(10,Math.round(v*2)/2));pintarNota()};
+  $("#reg-menos").onclick=()=>definirNota((estado.rating??1)-0.5);
+  $("#reg-mais").onclick=()=>definirNota((estado.rating??0)+0.5);
+  $("#reg-nota-range").oninput=e=>definirNota(Number(e.target.value));
+  $$("#reg-rapidas [data-nota]").forEach(b=>b.onclick=()=>definirNota(Number(b.dataset.nota)));
+  $("#reg-sem-nota").onclick=()=>definirNota(null);
   const pintarToggles=()=>{
     const c=$("#reg-coracao");
     c.classList.toggle("on",estado.liked);
@@ -1240,7 +1266,7 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
   $("#reg-coracao").onclick=e=>{estado.liked=!estado.liked;e.currentTarget.classList.add("pop");pintarToggles()};
   $("#reg-rewatch").onclick=()=>{estado.rewatch=!estado.rewatch;pintarToggles()};
   $$("#reg-onde [data-onde]").forEach(b=>b.onclick=()=>{estado.onde=estado.onde===b.dataset.onde?"":b.dataset.onde;pintarToggles()});
-  pintarEstrelas();pintarToggles();
+  pintarNota();pintarToggles();
   $("#reg-salvar").onclick=async()=>{
     const btn=$("#reg-salvar");btn.disabled=true;btn.textContent="Salvando…";
     try{
@@ -1371,7 +1397,7 @@ function telaDiario(){
       return '<div class="diary-row"><div class="day"><b>'+d.getDate()+"</b><span>"+DIAS[d.getDay()]+"</span></div>"+
         '<a href="#/filme/'+f.tmdb_id+'" aria-label="'+esc(f.title)+'">'+posterHTML(f)+"</a>"+
         '<div class="grow"><a class="t" href="#/filme/'+f.tmdb_id+'">'+esc(f.title)+"</a>"+
-        (e.rating!=null||e.liked||e.rewatch?'<span>'+(e.rating!=null?starsHTML(e.rating):"")+
+        (e.rating!=null||e.liked||e.rewatch?'<span>'+(e.rating!=null?notaSelo(e.rating):"")+
           (e.liked?' <span class="heart-on">'+heartSVG(true,14)+"</span>":"")+
           (e.rewatch?' <span class="tiny muted">↻ de novo</span>':"")+"</span>":"")+
         (e.review?'<p class="small muted" style="line-height:1.6">“'+esc(e.review)+'”</p>':'<p class="small muted">Sem review</p>')+
@@ -1464,7 +1490,7 @@ function estatisticas(){
   const horas=doAno.reduce((s,e)=>s+(filmeDe(e).runtime||0),0)/60;
   const notas=doAno.filter(e=>e.rating!=null).map(e=>e.rating);
   const media=notas.length?notas.reduce((a,b)=>a+b,0)/notas.length:null;
-  const dist={};for(let v=.5;v<=5;v+=.5)dist[v]=0;
+  const dist={};for(let v=.5;v<=10;v+=.5)dist[v]=0;
   notas.forEach(n=>{if(dist[n]!=null)dist[n]++});
   const contar=extrair=>{
     const map={};
@@ -1507,11 +1533,11 @@ function telaPerfil(){
       '<section class="sec"><h2>Seu ano</h2><div class="stats">'+
         '<div class="stat"><b>'+st.filmes+'</b><span>filmes no ano</span></div>'+
         '<div class="stat"><b>'+st.horas+'h</b><span>assistidas</span></div>'+
-        '<div class="stat"><b>'+(st.media!=null?fmtNota(Math.round(st.media*10)/10):"—")+'</b><span>nota média</span></div>'+
+        '<div class="stat"><b>'+(st.media!=null?fmtNota(Math.round(st.media*10)/10)+"/10":"—")+'</b><span>nota média</span></div>'+
       "</div>"+
       '<p class="tiny muted">'+st.sessoes+" sess"+(st.sessoes===1?"ão":"ões")+" registradas em "+st.ano+".</p></section>"+
       '<section class="sec"><h2>Distribuição de notas</h2><div class="bars">'+
-        Object.entries(st.dist).map(([v,n])=>'<div class="bar-row"><span>'+fmtNota(Number(v))+'★</span>'+
+        Object.entries(st.dist).map(([v,n])=>'<div class="bar-row"><span>'+fmtNota(Number(v))+'</span>'+
           '<span class="bar-track"><span class="bar-fill" style="display:block;width:'+Math.round(n/maxDist*100)+'%"></span></span>'+
           "<span>"+n+"</span></div>").join("")+"</div></section>"+
     "</div><div class=\"stack\" style=\"gap:32px\">"+
@@ -1696,7 +1722,7 @@ async function importarCSV(arquivo){
         await salvarRegistro({
           tmdb_id:filme.tmdb_id,film:snapshot(filme),
           watched_on:(l.watched_on||l["watched date"]||l.date||hojeISO()).slice(0,10),
-          rating:notaRaw&&notaRaw>=.5&&notaRaw<=5?Math.round(notaRaw*2)/2:null,
+          rating:notaRaw&&notaRaw>=.5&&notaRaw<=10?Math.round((notaRaw<=5?notaRaw*2:notaRaw)*2)/2:null,
           liked:/^(sim|true|1|yes)$/i.test(l.liked||""),
           review:l.review||"",
           tags:(l.tags||"").split(/[;,]/).map(t=>t.trim()).filter(Boolean),

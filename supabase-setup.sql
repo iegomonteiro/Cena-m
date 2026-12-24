@@ -26,7 +26,7 @@ create table if not exists public.cena_diary_entries (
   tmdb_id integer not null,
   film jsonb not null,
   watched_on date not null default current_date,
-  rating numeric(2,1) check (rating is null or (rating >= 0.5 and rating <= 5)),
+  rating numeric(3,1) check (rating is null or (rating >= 0.5 and rating <= 10)),
   liked boolean not null default false,
   review text not null default '',
   tags text[] not null default '{}',
