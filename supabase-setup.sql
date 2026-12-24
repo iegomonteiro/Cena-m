@@ -1,0 +1,251 @@
+-- ============================================================
+-- CENA — setup do Supabase
+-- Cole este arquivo inteiro no SQL Editor do Supabase e rode.
+-- É idempotente: pode rodar de novo sem duplicar nada.
+-- Uso pessoal por enquanto: RLS privado por usuário em tudo.
+-- Quando abrir para outras pessoas, as políticas de leitura
+-- pública entram depois, sem afrouxar nada agora.
+-- ============================================================
+
+create extension if not exists pgcrypto;
+
+-- ---------- perfil ----------
+create table if not exists public.cena_profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null default '',
+  username text unique,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- ---------- diário (sessões assistidas) ----------
+create table if not exists public.cena_diary_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tmdb_id integer not null,
+  film jsonb not null,
+  watched_on date not null default current_date,
+  rating numeric(2,1) check (rating is null or (rating >= 0.5 and rating <= 5)),
+  liked boolean not null default false,
+  review text not null default '',
+  tags text[] not null default '{}',
+  rewatch boolean not null default false,
+  with_whom text not null default '',
+  where_watched text not null default '' check (where_watched in ('', 'Cinema', 'Streaming', 'HAVEN')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- ---------- quero ver ----------
+create table if not exists public.cena_watchlist (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tmdb_id integer not null,
+  film jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, tmdb_id)
+);
+
+-- ---------- listas ----------
+create table if not exists public.cena_lists (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null check (char_length(trim(title)) > 0),
+  description text not null default '',
+  is_public boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.cena_list_items (
+  id uuid primary key default gen_random_uuid(),
+  list_id uuid not null references public.cena_lists(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tmdb_id integer not null,
+  film jsonb not null,
+  position integer not null default 1,
+  created_at timestamptz not null default now(),
+  unique (list_id, tmdb_id)
+);
+
+-- ---------- quatro favoritos ----------
+create table if not exists public.cena_favorites (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  position integer not null check (position between 1 and 4),
+  tmdb_id integer not null,
+  film jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, position),
+  unique (user_id, tmdb_id)
+);
+
+-- ---------- escolha de capa por usuário + filme ----------
+create table if not exists public.cena_poster_choices (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tmdb_id integer not null,
+  poster_path text,
+  custom_url text,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, tmdb_id),
+  check (poster_path is not null or custom_url is not null)
+);
+
+-- ---------- continuar vendo (opcional, marcação manual) ----------
+create table if not exists public.cena_continue_watching (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tmdb_id integer not null,
+  film jsonb not null,
+  position_minutes integer not null check (position_minutes >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, tmdb_id)
+);
+
+-- ---------- índices ----------
+create index if not exists cena_diary_user_data_idx
+  on public.cena_diary_entries (user_id, watched_on desc, created_at desc);
+create index if not exists cena_diary_user_filme_idx
+  on public.cena_diary_entries (user_id, tmdb_id);
+create index if not exists cena_watchlist_user_idx
+  on public.cena_watchlist (user_id, created_at desc);
+create index if not exists cena_lists_user_idx
+  on public.cena_lists (user_id, created_at desc);
+create index if not exists cena_list_items_lista_idx
+  on public.cena_list_items (list_id, position);
+create index if not exists cena_list_items_user_idx
+  on public.cena_list_items (user_id);
+create index if not exists cena_continue_user_idx
+  on public.cena_continue_watching (user_id, updated_at desc);
+
+-- ---------- updated_at automático ----------
+create or replace function public.cena_touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists cena_profiles_touch on public.cena_profiles;
+create trigger cena_profiles_touch
+  before update on public.cena_profiles
+  for each row execute function public.cena_touch_updated_at();
+
+drop trigger if exists cena_diary_touch on public.cena_diary_entries;
+create trigger cena_diary_touch
+  before update on public.cena_diary_entries
+  for each row execute function public.cena_touch_updated_at();
+
+drop trigger if exists cena_lists_touch on public.cena_lists;
+create trigger cena_lists_touch
+  before update on public.cena_lists
+  for each row execute function public.cena_touch_updated_at();
+
+-- ---------- perfil nasce junto com a conta ----------
+create or replace function public.cena_handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.cena_profiles (id, display_name)
+  values (new.id, coalesce(new.raw_user_meta_data ->> 'display_name', ''))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists cena_on_auth_user_created on auth.users;
+create trigger cena_on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.cena_handle_new_user();
+
+-- ---------- RLS: cada um só vê e mexe no que é seu ----------
+alter table public.cena_profiles enable row level security;
+alter table public.cena_diary_entries enable row level security;
+alter table public.cena_watchlist enable row level security;
+alter table public.cena_lists enable row level security;
+alter table public.cena_list_items enable row level security;
+alter table public.cena_favorites enable row level security;
+alter table public.cena_poster_choices enable row level security;
+alter table public.cena_continue_watching enable row level security;
+
+drop policy if exists "cena_profiles_own" on public.cena_profiles;
+create policy "cena_profiles_own" on public.cena_profiles
+  for all using (auth.uid() = id) with check (auth.uid() = id);
+
+drop policy if exists "cena_diary_own" on public.cena_diary_entries;
+create policy "cena_diary_own" on public.cena_diary_entries
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "cena_watchlist_own" on public.cena_watchlist;
+create policy "cena_watchlist_own" on public.cena_watchlist
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "cena_lists_own" on public.cena_lists;
+create policy "cena_lists_own" on public.cena_lists
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- item de lista: precisa ser do usuário E a lista precisa ser dele
+drop policy if exists "cena_list_items_own" on public.cena_list_items;
+create policy "cena_list_items_own" on public.cena_list_items
+  for all
+  using (
+    auth.uid() = user_id
+    and exists (select 1 from public.cena_lists l
+                where l.id = list_id and l.user_id = auth.uid())
+  )
+  with check (
+    auth.uid() = user_id
+    and exists (select 1 from public.cena_lists l
+                where l.id = list_id and l.user_id = auth.uid())
+  );
+
+drop policy if exists "cena_favorites_own" on public.cena_favorites;
+create policy "cena_favorites_own" on public.cena_favorites
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "cena_poster_choices_own" on public.cena_poster_choices;
+create policy "cena_poster_choices_own" on public.cena_poster_choices
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "cena_continue_own" on public.cena_continue_watching;
+create policy "cena_continue_own" on public.cena_continue_watching
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ---------- Storage: capas próprias ----------
+-- Bucket público de leitura (capa de filme não é dado sensível e
+-- assim a URL funciona em todas as telas sem assinar link).
+-- Escrita só na pasta do próprio usuário: <user_id>/<arquivo>.
+insert into storage.buckets (id, name, public)
+values ('cena-capas', 'cena-capas', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "cena_capas_leitura_publica" on storage.objects;
+create policy "cena_capas_leitura_publica" on storage.objects
+  for select using (bucket_id = 'cena-capas');
+
+drop policy if exists "cena_capas_envia_na_propria_pasta" on storage.objects;
+create policy "cena_capas_envia_na_propria_pasta" on storage.objects
+  for insert with check (
+    bucket_id = 'cena-capas'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
+
+drop policy if exists "cena_capas_atualiza_na_propria_pasta" on storage.objects;
+create policy "cena_capas_atualiza_na_propria_pasta" on storage.objects
+  for update using (
+    bucket_id = 'cena-capas'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  ) with check (
+    bucket_id = 'cena-capas'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
+
+drop policy if exists "cena_capas_apaga_na_propria_pasta" on storage.objects;
+create policy "cena_capas_apaga_na_propria_pasta" on storage.objects
+  for delete using (
+    bucket_id = 'cena-capas'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
