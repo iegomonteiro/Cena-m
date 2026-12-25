@@ -295,8 +295,11 @@ footer.site a{color:var(--soft);font-weight:600}
 @media(prefers-reduced-motion:reduce){.ptr{transition:none}.ptr.girando .ptr-icone{animation:none}}
 .noticias-lista{display:flex;flex-direction:column;gap:10px}
 .noticia-card{display:flex;gap:14px;align-items:center;padding:12px;background:var(--surface);border:1px solid rgba(242,239,233,.05);border-radius:16px;width:100%;color:var(--text)}
-.noticia-card img{width:96px;height:68px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface2)}
-.noticia-sem-img{width:96px;height:68px;flex:none;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.noticia-foto{width:96px;height:68px;flex:none;border-radius:10px;overflow:hidden;background:var(--surface2);display:flex}
+.noticia-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.noticia-sem-img{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.noticia-folha-foto{aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--surface2);display:flex}
+.noticia-folha-foto img{width:100%;height:100%;object-fit:cover;display:block}
 .noticia-titulo{display:block;font-weight:700;font-size:15px;line-height:1.35;margin:3px 0 4px}
 .stream-selo{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 9px 3px 4px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.02em;border:1px solid var(--line);color:var(--soft);background:var(--surface2);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stream-selo img{width:18px;height:18px;border-radius:5px;object-fit:cover;flex:none}
@@ -2151,6 +2154,142 @@ function ehDoGosto(titulo,resumo){
   });
   return nomes.some(n=>n&&n.length>3&&t.includes(n.toLowerCase()));
 }
+/* foto ilustrativa da notícia: quando o RSS vem sem imagem ou com imagem
+   quebrada, busca a obra citada no TMDB (backdrop, senão capa) só para
+   exemplificar. Sem casamento razoável, cartão limpo sem imagem. */
+const FOTO_NOTICIA_CACHE="cena-noticia-foto-v1";
+const fotoNoticiaEmVoo=new Map();
+let noticiasVisiveis=[],noticiaAberta=null;
+const normBusca=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+function titulosEntreAspas(texto){
+  const achados=[],re=/[‘'“"«]([^‘'“"«’'”"»]{2,80})[’'”"»]/g;let m;
+  while((m=re.exec(String(texto||"")))){
+    const t=m[1].trim().replace(/\s+/g," ");
+    if(t.length>=2&&/[a-zà-ÿ0-9]/i.test(t)&&!achados.some(a=>normBusca(a)===normBusca(t)))achados.push(t);
+  }
+  return achados;
+}
+function candidatosObraNoticia(n){
+  const lista=[];
+  const add=t=>{t=String(t||"").trim();if(t.length>=2&&!lista.some(a=>normBusca(a)===normBusca(t)))lista.push(t)};
+  titulosEntreAspas(n.titulo).forEach(add);
+  const paren=String(n.resumo||"").match(/\(([A-Z][^)]{2,60})\)/);
+  if(paren)add(paren[1]);
+  titulosEntreAspas(n.resumo).forEach(add);
+  const texto=" "+normBusca((n.titulo||"")+" "+(n.resumo||""))+" ";
+  [...(S.favorites||[]),...(S.diary||[]),...(S.watchlist||[]),...(S.wishlist||[])].forEach(row=>{
+    try{const f=filmeDe(row);
+      const nf=f.title?normBusca(f.title):"";
+      if(nf.length>3&&texto.includes(" "+nf+" ")&&!lista.some(a=>normBusca(a).startsWith(nf+" ")))add(f.title);
+    }catch(e){}
+  });
+  if(n.filme?.title)add(n.filme.title);
+  return lista.slice(0,4);
+}
+function lerCacheFotoNoticia(){try{return JSON.parse(localStorage.getItem(FOTO_NOTICIA_CACHE)||"{}")}catch(e){return{}}}
+function gravarCacheFotoNoticia(chave,imagem){
+  try{
+    const c=lerCacheFotoNoticia();c[chave]={quando:Date.now(),imagem};
+    const ks=Object.keys(c);
+    if(ks.length>300)ks.sort((a,b)=>c[a].quando-c[b].quando).slice(0,ks.length-300).forEach(k=>delete c[k]);
+    localStorage.setItem(FOTO_NOTICIA_CACHE,JSON.stringify(c));
+  }catch(e){}
+}
+function fotoCacheadaObra(titulo){
+  const reg=lerCacheFotoNoticia()[normBusca(titulo)];if(!reg)return undefined;
+  const ttl=reg.imagem?7*864e5:864e5;
+  return Date.now()-reg.quando<ttl?reg.imagem:undefined;
+}
+function fotoCacheadaNoticia(n){
+  for(const t of candidatosObraNoticia(n)){const f=fotoCacheadaObra(t);if(f)return f}
+  return null;
+}
+function escolherFotoTMDB(resultados,titulo){
+  const alvo=normBusca(titulo);
+  const cands=(resultados||[]).filter(r=>(r.media_type==="movie"||r.media_type==="tv")&&(r.backdrop_path||r.poster_path));
+  if(!cands.length)return null;
+  const pontuar=r=>{
+    const nomes=[r.title,r.name,r.original_title,r.original_name].filter(Boolean).map(normBusca);
+    let p=0;
+    if(nomes.includes(alvo))p+=100;
+    else if(nomes.some(x=>x.startsWith(alvo)||alvo.startsWith(x)))p+=50;
+    else if(nomes.some(x=>x.includes(alvo)||alvo.includes(x)))p+=25;
+    if(r.backdrop_path)p+=10;
+    p+=Math.min(20,(r.popularity||0)/10);
+    return p;
+  };
+  const melhor=cands.map(r=>({r,p:pontuar(r)})).sort((a,b)=>b.p-a.p)[0];
+  if(melhor.p<25)return null;
+  return melhor.r.backdrop_path?IMG+"w780"+melhor.r.backdrop_path:IMG+"w500"+melhor.r.poster_path;
+}
+async function buscarFotoObra(titulo){
+  const chave=normBusca(titulo);if(!chave)return null;
+  const cacheada=fotoCacheadaObra(titulo);if(cacheada!==undefined)return cacheada;
+  if(fotoNoticiaEmVoo.has(chave))return fotoNoticiaEmVoo.get(chave);
+  const promessa=(async()=>{
+    let imagem=null;
+    for(const idioma of [null,"en-US"]){
+      try{
+        const d=await tmdb("/search/multi",{query:titulo,include_adult:"false",...(idioma?{language:idioma}:{})});
+        imagem=escolherFotoTMDB(d.results,titulo);
+      }catch(e){}
+      if(imagem)break;
+    }
+    gravarCacheFotoNoticia(chave,imagem);
+    return imagem;
+  })();
+  fotoNoticiaEmVoo.set(chave,promessa);
+  try{return await promessa}finally{fotoNoticiaEmVoo.delete(chave)}
+}
+async function fotoIlustrativaNoticia(n){
+  if(n.imagemIlustrativa)return n.imagemIlustrativa;
+  const cacheada=fotoCacheadaNoticia(n);
+  if(cacheada){n.imagemIlustrativa=cacheada;return cacheada}
+  for(const titulo of candidatosObraNoticia(n)){
+    const foto=await buscarFotoObra(titulo).catch(()=>null);
+    if(foto){n.imagemIlustrativa=foto;return foto}
+  }
+  return null;
+}
+function imagemNoticia(n){
+  if(n.imagemQuebrada)return n.imagemIlustrativa||fotoCacheadaNoticia(n)||null;
+  return n.imagem||n.imagemIlustrativa||fotoCacheadaNoticia(n)||null;
+}
+function aplicarFotoNoticia(idx,url,n){
+  const slots=[...document.querySelectorAll('[data-foto-slot="'+idx+'"]')];
+  if(n&&noticiaAberta===n)
+    document.querySelectorAll("[data-foto-folha]").forEach(s=>{if(!slots.includes(s))slots.push(s)});
+  slots.forEach(slot=>{
+    if(url)slot.innerHTML='<img src="'+esc(url)+'" alt="" loading="lazy" data-not-idx="'+idx+'" data-foto-fallback="1" onerror="fotoNoticiaFalhou(this)">';
+    else slot.remove();
+  });
+}
+async function preencherFotosNoticias(itens){
+  const fila=[];
+  itens.forEach((n,i)=>{if(!imagemNoticia(n)&&candidatosObraNoticia(n).length)fila.push([n,i])});
+  let buscas=0;
+  await Promise.all(fila.map(async([n,i])=>{
+    if(!fotoCacheadaNoticia(n)){if(buscas>=12)return;buscas++}
+    const foto=await fotoIlustrativaNoticia(n).catch(()=>null);
+    aplicarFotoNoticia(i,foto,n);
+  }));
+}
+function fotoNoticiaFalhou(img){
+  const idx=Number(img.dataset.notIdx);
+  const slot=img.closest("[data-foto-slot],[data-foto-folha]");
+  const n=(slot&&slot.dataset.fotoFolha!==undefined&&noticiaAberta)?noticiaAberta:noticiasVisiveis[idx];
+  if(n)n.imagemQuebrada=true;
+  if(img.dataset.fotoFallback){
+    if(slot)slot.remove();else img.remove();
+    return;
+  }
+  img.dataset.fotoFallback="1";
+  if(slot)slot.innerHTML='<span class="noticia-sem-img">⌜⌟</span>';
+  if(!n){if(slot)slot.remove();return}
+  fotoIlustrativaNoticia(n)
+    .then(foto=>aplicarFotoNoticia(idx,foto,n))
+    .catch(()=>aplicarFotoNoticia(idx,null,n));
+}
 async function buscarRSS(fonte){
   const url="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(fonte.url);
   const ctrl=new AbortController();
@@ -2163,7 +2302,8 @@ async function buscarRSS(fonte){
     return (d.items||[]).slice(0,12).map(it=>{
       const titulo=limparHTML(it.title);
       const resumo=limparHTML(it.description||it.content).slice(0,320);
-      const img=it.thumbnail||(String(it.content||"").match(/<img[^>]+src="([^"]+)"/)||[])[1]||null;
+      const imgBruta=it.thumbnail||(String(it.content||"").match(/<img[^>]+src="([^"]+)"/)||[])[1]||null;
+      const img=imgBruta&&/^https?:\/\//.test(imgBruta)?imgBruta.replace(/&amp;/g,"&"):null;
       return {id:"rss:"+it.link,titulo,resumo,fonte:fonte.nome,data:it.pubDate,
         imagem:img,link:it.link,categoria:categoriaNoticia(titulo,resumo),
         favorito:ehDoGosto(titulo,resumo),filme:null};
@@ -2231,6 +2371,11 @@ function dataExplicitaNoticia(texto,hoje){
   if(d.getMonth()!==mes||d.getDate()!==dia)return null;
   return isoDe(ano,mes,dia);
 }
+const CANONICO_SERVICO={"apple tv":"Apple TV+","apple tv+":"Apple TV+","apple tv plus":"Apple TV+",
+  "max":"HBO Max","hbo max":"HBO Max","prime video":"Prime Video","amazon prime":"Prime Video",
+  "amazon prime video":"Prime Video","google tv":"Google TV","google play":"Google TV",
+  "google play movies":"Google TV"};
+const canonicoServico=nome=>CANONICO_SERVICO[String(nome||"").trim().toLowerCase()]||baseProvedor(nome).nome;
 function nomesServicosCitados(titulo,resumo){
   const texto=(titulo+" "+(resumo||"")).toLowerCase();
   const vistos=new Set(),nomes=[];
@@ -2238,15 +2383,17 @@ function nomesServicosCitados(titulo,resumo){
     const alvo=nome.toLowerCase();
     const achou=alvo==="max"?/\bhbo max\b|\bna max\b|\bda max\b|\bon max\b|\bto max\b/.test(texto):texto.includes(alvo);
     if(!achou)return;
-    const base=baseProvedor(nome).nome;
+    const base=canonicoServico(nome);
     if(vistos.has(base.toLowerCase()))return;
     vistos.add(base.toLowerCase());nomes.push(base);
   });
   return nomes;
 }
 function servicoComLogo(nome,catalogo){
-  const achado=(catalogo||[]).find(c=>c.nome&&c.nome.toLowerCase()===String(nome).toLowerCase());
-  return {nome,logo:achado?.logo||null};
+  const alvo=canonicoServico(nome);
+  const opcoes=(catalogo||[]).filter(c=>c.nome&&canonicoServico(c.nome)===alvo);
+  const achado=opcoes.find(c=>c.logo)||opcoes[0];
+  return {nome:alvo,logo:achado?.logo||null};
 }
 function classificarStreamingRSS(n,catalogo,hoje){
   hoje=hoje||new Date();
@@ -2372,7 +2519,7 @@ function seloStreamingHTML(n){
 }
 async function carregarNoticias(forcar){
   if(noticiasEstado.itens&&!forcar)return noticiasEstado.itens;
-  const chaveCache="cena-noticias-v2";
+  const chaveCache="cena-noticias-v3";
   if(!forcar)try{
     const salvo=JSON.parse(localStorage.getItem(chaveCache)||"null");
     if(salvo&&Date.now()-salvo.quando<30*60000&&salvo.itens?.length){
@@ -2473,7 +2620,7 @@ async function catalogoProvedores(){
   }catch(e){catalogoProvCache=[]}
   return catalogoProvCache;
 }
-const SERVICOS_CITAVEIS=["Netflix","Prime Video","Amazon Prime","HBO Max","Disney+","Apple TV+","Apple TV","Paramount+","Globoplay","Star+","MUBI","Crunchyroll","Telecine","Looke","Google TV","YouTube","Max"];
+const SERVICOS_CITAVEIS=["Netflix","Amazon Prime Video","Prime Video","Amazon Prime","HBO Max","Disney+","Apple TV+","Apple TV","Paramount+","Globoplay","Star+","MUBI","Crunchyroll","Telecine","Looke","Google Play Movies","Google Play","Google TV","YouTube","Max"];
 async function preencherNoticiaOnde(n){
   const el=$("#not-onde");if(!el)return;
   if(n.filme){preencherOnde(el,n.filme);return}
@@ -2513,12 +2660,17 @@ async function telaNoticias(){
     await carregarNoticias().catch(()=>{noticiasEstado.itens=[]});
   }
   const itens=filtrarNoticias(noticiasEstado.itens||[],noticiasEstado.filtro);
+  noticiasVisiveis=itens;
   const chip=(v,l)=>'<button class="chip '+(noticiasEstado.filtro===v?"on":"")+'" data-not-filtro="'+v+'">'+l+"</button>";
   const corpo=itens.length
     ?'<div class="noticias-lista">'+itens.map((n,i)=>
       '<button class="noticia-card" data-noticia="'+i+'">'+
-      (n.imagem?'<img src="'+esc(n.imagem)+'" alt="" loading="lazy" onerror="this.remove()">'
-        :'<span class="noticia-sem-img">⌜⌟</span>')+
+      ((imagemNoticia(n)||candidatosObraNoticia(n).length)
+        ?'<span class="noticia-foto" data-foto-slot="'+i+'" data-noticias-foto>'+
+          (imagemNoticia(n)
+            ?'<img src="'+esc(imagemNoticia(n))+'" alt="" loading="lazy" data-not-idx="'+i+'" onerror="fotoNoticiaFalhou(this)">'
+            :'<span class="noticia-sem-img">⌜⌟</span>')+"</span>"
+        :"")+
       '<span style="flex:1;min-width:0;text-align:left">'+
       '<span class="tiny muted" style="font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       (n.favorito?' · <span style="color:var(--amber)">SEU GOSTO</span>':"")+"</span>"+
@@ -2542,12 +2694,19 @@ async function telaNoticias(){
       chip("tudo","Tudo")+chip("streaming","Streaming")+chip("estreias","Estreias")+chip("series","Séries")+chip("favoritos","Seus favoritos")+
     "</div>"+corpo+"</div></main>");
   ligarPuxarNoticias($("#noticias-main"),$("[data-noticias-puxar]"));
+  preencherFotosNoticias(itens);
   $$("[data-not-filtro]").forEach(b=>b.onclick=()=>{
     noticiasEstado.filtro=b.dataset.notFiltro;telaNoticias()});
   $$("[data-noticia]").forEach(b=>b.onclick=()=>{
-    const n=itens[Number(b.dataset.noticia)];if(!n)return;
+    const idx=Number(b.dataset.noticia),n=itens[idx];if(!n)return;
+    noticiaAberta=n;
     abrirFolha(
-      (n.imagem?'<img src="'+esc(n.imagem)+'" alt="" style="width:100%;border-radius:14px;aspect-ratio:16/9;object-fit:cover">':"")+
+      ((imagemNoticia(n)||candidatosObraNoticia(n).length)
+        ?'<div class="noticia-folha-foto" data-foto-slot="'+idx+'" data-foto-folha data-noticias-foto>'+
+          (imagemNoticia(n)
+            ?'<img src="'+esc(imagemNoticia(n))+'" alt="" data-not-idx="'+idx+'" onerror="fotoNoticiaFalhou(this)">'
+            :'<span class="noticia-sem-img">⌜⌟</span>')+"</div>"
+        :"")+
       '<p class="tiny muted" style="margin-top:14px;font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       " · "+esc(tempoRelativo(n.data))+"</p>"+
       '<h2 style="margin-top:6px;font-size:22px;line-height:1.25">'+esc(n.titulo)+"</h2>"+
@@ -2559,6 +2718,9 @@ async function telaNoticias(){
       (n.filme?'<a class="btn btn-amber" href="'+rotaObra(n.filme)+'">Ver no CENA</a>':"")+
       (n.link?'<a class="btn btn-ghost" href="'+esc(n.link)+'" target="_blank" rel="noopener">Ler na fonte →</a>':"")+
       "</div>");
+    if(!imagemNoticia(n)&&candidatosObraNoticia(n).length)
+      fotoIlustrativaNoticia(n).then(foto=>aplicarFotoNoticia(idx,foto,n))
+        .catch(()=>aplicarFotoNoticia(idx,null,n));
     preencherNoticiaOnde(n);
     if(n.filme)preencherNotas($("#not-notas"),n.filme);
   });
