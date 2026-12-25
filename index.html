@@ -812,6 +812,11 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .sessoes-lista{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
   /* folhas (pessoa, recomendação) um pouco mais largas e centradas no desktop */
   .sheet{max-width:min(720px,100%)}
+  /* sem duplicar a barra superior: home sem marca/sino/busca/avatar repetidos,
+     diário sem marca na lateral de meses, perfil sem atalhos que a barra já tem */
+  .home-head .row{display:none}
+  .home-head{gap:0}
+  .perfil-atalhos{display:none}
 }
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -822,7 +827,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop></div>
+<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -6764,7 +6769,7 @@ function telaDiario(){
     grupos.get(chave).itens.push(e);
   });
   const lista=[...grupos.values()];
-  const navMeses='<aside class="diary-months-nav"><span class="brand" style="margin-bottom:14px">⌜CENA⌟</span>'+
+  const navMeses='<aside class="diary-months-nav" data-home-sem-duplicar>'+
     lista.map(g=>'<a href="#mes-'+g.ano+"-"+g.mes+'" data-mes-link>'+MESES[g.mes][0].toUpperCase()+MESES[g.mes].slice(1)+" "+g.ano+"</a>").join("")+"</aside>";
   const corpo=lista.map(g=>
     '<section id="mes-'+g.ano+"-"+g.mes+'" style="scroll-margin-top:24px"><h2 class="diary-month">'+
