@@ -499,8 +499,7 @@ function posterHTML(filme,extra){
   const inner=url
     ?'<img src="'+esc(url)+'" alt="Capa de '+esc(filme.title)+'" loading="lazy" onerror="this.remove()">'
     :'<span class="poster-fallback"><span class="t">'+esc(filme.title)+'</span><span class="y">'+esc(filme.year||"")+"</span></span>";
-  const selo=tipoDe(filme)==="tv"?'<span class="media-badge">SÉRIE</span>':"";
-  return '<span class="poster" data-title="'+esc(filme.title)+'" '+(extra||"")+">"+selo+inner+"</span>";
+  return '<span class="poster" data-title="'+esc(filme.title)+'" '+(extra||"")+">"+inner+"</span>";
 }
 function posterLink(filme,legenda){
   return '<div class="poster-cell"><a href="'+rotaObra(filme)+'" aria-label="'+esc(filme.title)+'">'+posterHTML(filme)+"</a>"+
@@ -1835,11 +1834,16 @@ function telaPerfil(){
     abrirFolha('<h2>'+(ehSerie?"Série favorita ":"Filme favorito ")+pos+'</h2><p class="small muted" style="margin-top:6px">Qual '+(ehSerie?"série":"filme")+' ocupa este lugar?</p>'+
       '<div class="form"><input class="input" id="fav-busca" type="search" placeholder="Nome '+(ehSerie?"da série":"do filme")+'…" aria-label="Buscar '+(ehSerie?"série":"filme")+'" autocomplete="off">'+
       '<div class="search-results" id="fav-resultados"></div>'+
-      (S.favorites.some(f=>f.position===pos&&tipoDe(f)===tipo)?'<button class="btn btn-ghost" id="fav-remover">Deixar este lugar vazio</button>':"")+"</div>");
+      (S.favorites.some(f=>f.position===pos&&tipoDe(f)===tipo)?'<button class="btn btn-ghost" id="fav-capa">Trocar capa</button><button class="btn btn-ghost" id="fav-remover">Deixar este lugar vazio</button>':"")+"</div>");
     ligarBuscaEscolha("fav-busca","fav-resultados",async f=>{
       try{await definirFavorito(pos,f,tipo);fecharFolha();toast("Favorito "+pos+" definido");telaPerfil()}
       catch(e){toast("Não deu: "+e.message)}
     },tipo);
+    const capaBtn=$("#fav-capa");
+    if(capaBtn)capaBtn.onclick=()=>{
+      const fav=S.favorites.find(f=>f.position===pos&&tipoDe(f)===tipo);
+      if(fav)abrirTrocarCapa(filmeDe(fav));
+    };
     const rem=$("#fav-remover");
     if(rem)rem.onclick=async()=>{await definirFavorito(pos,null,tipo);fecharFolha();telaPerfil()};
   });
