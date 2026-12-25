@@ -21,6 +21,7 @@
    configuração pendente em vez de fingir que funciona.
    ============================================================ */
 const CONFIG = {
+  OMDB_API_KEY: "fb8daeb1",  // notas IMDb/Rotten Tomatoes (grátis, 1.000/dia)
   SUPABASE_URL: "https://ywjvyohrgzlzoapjtbzt.supabase.co",       // ex.: "https://abcdefgh.supabase.co"
   SUPABASE_ANON_KEY: "sb_publishable_pXGlfxPXjsrYqTefQgpIGQ_Ejv0A2Cx",  // chave "anon public" do projeto
   TMDB_API_KEY: "b95abc849020d5b397b520523053433b"        // chave de API (v3) do TMDB
@@ -188,6 +189,13 @@ footer.site a{color:var(--soft);font-weight:600}
 .rec-titulo{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec-motivo{font-size:11px;color:var(--muted);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rec-match{font:800 30px Inter,system-ui,sans-serif;color:var(--amber);letter-spacing:-.02em}
+.notas-ext{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nota-ext{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid rgba(242,239,233,.07);border-radius:999px;padding:4px 11px 4px 5px;font-size:13px;font-weight:700;line-height:1.2}
+.nota-ext .nota-ext-tag{border-radius:6px;padding:2px 6px;font-size:11px;font-weight:800;letter-spacing:.02em;line-height:1.3}
+.nota-ext-imdb .nota-ext-tag{background:#F5C518;color:#141414}
+.nota-ext-rt{padding-left:8px}
+.nota-ext-rt svg{flex:none}
+.nota-ext-rt .nota-ext-nome{color:var(--muted);font-weight:600;font-size:12px}
 .rec-motivos{display:flex;flex-direction:column;gap:6px}
 .rec-motivos li{font-size:14px;color:var(--soft)}
 .rec-acoes{display:flex;flex-direction:column;gap:10px}
@@ -578,6 +586,7 @@ function normalizarObra(m,tipo){
     genres:m.genres||(m.genre_ids||[]).map(id=>({id,name:([...S.generosFilme,...S.generosSerie].find(g=>g.id===id)||{}).name||""})).filter(g=>g.name),
     genre_ids:m.genre_ids||(m.genres||[]).map(g=>g.id),
     vote_average:m.vote_average??null,popularity:m.popularity||0,directors,director:directors[0]||m.director||"",
+    imdb_id:m.imdb_id||m.external_ids?.imdb_id||null,
     cast:(m.credits?.cast||[]).slice(0,14).map(c=>({name:c.name,character:c.character||"",profile_path:c.profile_path||null}))
   };
 }
@@ -586,7 +595,7 @@ async function detalhesObra(id,tipo){
   tipo=tipo||"movie";
   const chave=chaveObra(id,tipo);
   if(S.filmeCache[chave]?.completo)return S.filmeCache[chave];
-  const m=await tmdb("/"+tipo+"/"+id,{append_to_response:"credits,watch/providers"});
+  const m=await tmdb("/"+tipo+"/"+id,{append_to_response:"credits,watch/providers,external_ids"});
   const f=normalizarObra(m,tipo);
   f.providers=m["watch/providers"]?.results?.BR||null;
   f.providersQuando=Date.now();
@@ -598,6 +607,87 @@ const detalhesFilme=id=>detalhesObra(id,"movie");
 async function garantirDetalhes(filme){
   if(filme?.completo)return filme;
   try{return await detalhesObra(filme.tmdb_id,tipoDe(filme))}catch(e){return filme}
+}
+
+/* ================= notas IMDb / Rotten Tomatoes (OMDb) =================
+   Busca só ao abrir folha/página (nunca em grade), com cache de
+   7 dias por título para respeitar o limite grátis de 1.000/dia.
+   Sem nota ou com falha: simplesmente não mostra selo nenhum. */
+const NOTAS_CACHE_KEY="cena-notas-v1";
+const NOTAS_TTL=7*24*60*60*1000,NOTAS_TTL_MISS=24*60*60*1000;
+const notasEmVoo=new Map();
+function parseOmdb(d){
+  if(!d||d.Response==="False")return null;
+  const imdb=parseFloat(d.imdbRating);
+  const rtBruto=(d.Ratings||[]).find(r=>r.Source==="Rotten Tomatoes");
+  const rt=rtBruto?parseInt(rtBruto.Value,10):NaN;
+  const notas={imdb:Number.isFinite(imdb)?imdb:null,rt:Number.isFinite(rt)?rt:null};
+  return (notas.imdb!=null||notas.rt!=null)?notas:null;
+}
+function lerCacheNotas(){
+  try{return JSON.parse(localStorage.getItem(NOTAS_CACHE_KEY)||"{}")}catch(e){return{}}
+}
+function gravarCacheNotas(chave,notas){
+  try{
+    const cache=lerCacheNotas();
+    cache[chave]={quando:Date.now(),notas};
+    const chaves=Object.keys(cache);
+    if(chaves.length>400)
+      chaves.sort((a,b)=>cache[a].quando-cache[b].quando)
+        .slice(0,chaves.length-400).forEach(k=>delete cache[k]);
+    localStorage.setItem(NOTAS_CACHE_KEY,JSON.stringify(cache));
+  }catch(e){}
+}
+async function buscarNotas(filme){
+  if(S.demo||!CONFIG.OMDB_API_KEY||!filme?.tmdb_id)return null;
+  const chave=chaveDe(filme);
+  const emCache=lerCacheNotas()[chave];
+  if(emCache&&Date.now()-emCache.quando<(emCache.notas?NOTAS_TTL:NOTAS_TTL_MISS))
+    return emCache.notas;
+  if(notasEmVoo.has(chave))return notasEmVoo.get(chave);
+  const promessa=(async()=>{
+    try{
+      let imdbId=filme.imdb_id||null;
+      if(!imdbId){
+        const ext=await tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/external_ids");
+        imdbId=ext?.imdb_id||null;
+        if(imdbId)filme.imdb_id=imdbId;
+      }
+      if(!imdbId){gravarCacheNotas(chave,null);return null}
+      const u=new URL("https://www.omdbapi.com/");
+      u.searchParams.set("apikey",CONFIG.OMDB_API_KEY);
+      u.searchParams.set("i",imdbId);
+      const r=await fetch(u);
+      if(!r.ok)throw new Error("OMDb respondeu "+r.status);
+      const notas=parseOmdb(await r.json());
+      gravarCacheNotas(chave,notas);
+      return notas;
+    }catch(e){return null}
+    finally{notasEmVoo.delete(chave)}
+  })();
+  notasEmVoo.set(chave,promessa);
+  return promessa;
+}
+const tomateSVG=fresco=>'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">'+
+  '<circle cx="12" cy="14" r="8" fill="'+(fresco?"#FA320A":"#6FA84C")+'"/>'+
+  '<path d="M12 7c-.6-2-2-3.2-4-3.6.8 1.2 1.8 2 3 2.4C9.6 6.4 8 6.6 6.6 7.6c1.8.7 3.6.7 5.4 0 1.8.7 3.6.7 5.4 0C16 6.6 14.4 6.4 13 5.8c1.2-.4 2.2-1.2 3-2.4-2 .4-3.4 1.6-4 3.6z" fill="#2E9E4F"/></svg>';
+function notasHTML(notas){
+  if(!notas)return"";
+  let html='<div class="notas-ext" data-notas-imdb-rt>';
+  if(notas.imdb!=null)
+    html+='<span class="nota-ext nota-ext-imdb" title="Nota no IMDb">'+
+      '<span class="nota-ext-tag">IMDb</span>'+fmtNota(Math.round(notas.imdb*10)/10)+'</span>';
+  if(notas.rt!=null)
+    html+='<span class="nota-ext nota-ext-rt" title="Rotten Tomatoes: '+notas.rt+'% de críticas positivas">'+
+      tomateSVG(notas.rt>=60)+notas.rt+'%'+
+      '<span class="nota-ext-nome">Rotten Tomatoes</span></span>';
+  return html+"</div>";
+}
+async function preencherNotas(el,filme){
+  if(!el||!filme)return;
+  const notas=await buscarNotas(filme);
+  if(!notas||!el.isConnected)return;
+  el.innerHTML=notasHTML(notas);
 }
 function snapshot(f){
   return {tmdb_id:f.tmdb_id,media_type:tipoDe(f),title:f.title,original_title:f.original_title||"",year:f.year||null,
@@ -821,6 +911,7 @@ function abrirRecomendado(item){
         f.vote_average?"TMDB "+fmtNota(Math.round(f.vote_average*10)/10):null].filter(Boolean).join(" · "))+'</p>'+
       '<p style="margin-top:10px"><span class="rec-match">'+item.match+'%</span> <span class="small muted">de match com seu gosto</span></p>'+
       '</div></div>'+
+    '<div id="rec-notas" style="margin-top:14px"></div>'+
     '<ul class="rec-motivos" style="margin-top:18px;list-style:none;padding:0">'+motivos+'</ul>'+
     '<div id="rec-onde" style="margin-top:14px"><p class="small muted">Procurando onde assistir…</p></div>'+
     (f.overview?'<p class="small muted" style="margin-top:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">'+esc(f.overview)+'</p>':"")+
@@ -831,6 +922,7 @@ function abrirRecomendado(item){
       '<a class="btn-quiet" href="'+rotaObra(f)+'">Ver detalhes →</a>'+
     '</div>');
   preencherOnde($("#rec-onde"),f);
+  preencherNotas($("#rec-notas"),f);
   $("#rec-quero").onclick=async e=>{
     e.currentTarget.disabled=true;
     try{
@@ -1152,10 +1244,12 @@ function desenharHoje(){
       '<span style="width:92px;flex:none">'+posterHTML(f)+"</span>"+
       '<div style="min-width:0;flex:1"><h2 class="titulo-obra" style="font-weight:700;font-size:22px">'+esc(f.title)+"</h2>"+
       '<p class="tiny muted" style="margin-top:4px">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,
-        (f.genres||[]).slice(0,2).map(g=>g.name).join(", "),f.runtime?fmtDur(f.runtime):null].filter(Boolean).join(" · "))+"</p>"+
+        (f.genres||[]).slice(0,2).map(g=>g.name).join(", "),f.runtime?fmtDur(f.runtime):null,
+        f.vote_average?"TMDB "+fmtNota(Math.round(f.vote_average*10)/10):null].filter(Boolean).join(" · "))+"</p>"+
       '<p style="margin-top:8px"><span class="rec-match" style="font-size:24px">'+item.match+'%</span> <span class="small muted">de match · '+esc(motivoCurto(item)||item.motivoTexto||"")+"</span></p>"+
       '<div id="hoje-onde" style="margin-top:10px"><p class="small muted">Procurando onde assistir…</p></div>'+
       "</div></div>"+
+    '<div id="hoje-notas" style="margin-top:12px"></div>'+
     '<div class="hoje-acoes">'+
       '<button class="btn btn-amber" id="hoje-quero">+ Quero ver</button>'+
       '<button class="btn btn-ghost" id="hoje-javi">Já vi</button>'+
@@ -1164,6 +1258,7 @@ function desenharHoje(){
     '<button class="btn-quiet" id="hoje-refazer" style="padding-left:0">Refazer as perguntas</button>';
   aplicarHoje();
   preencherOnde($("#hoje-onde",box),f);
+  preencherNotas($("#hoje-notas",box),f);
   $("#hoje-quero",box).onclick=async e=>{
     e.currentTarget.disabled=true;
     try{await alternarQueroVer(f);toast("Adicionado ao Quero ver");render()}
@@ -1816,12 +1911,14 @@ async function telaNoticias(){
       '<h2 style="margin-top:6px;font-size:22px;line-height:1.25">'+esc(n.titulo)+"</h2>"+
       (n.streaming?'<div>'+seloStreamingHTML(n)+"</div>":"")+
       (n.resumo?'<p class="small muted" style="margin-top:12px;line-height:1.6">'+esc(n.resumo)+"</p>":"")+
+      (n.filme?'<div id="not-notas" style="margin-top:14px"></div>':"")+
       '<div id="not-onde" style="margin-top:16px"></div>'+
       '<div class="rec-acoes" style="margin-top:20px">'+
       (n.filme?'<a class="btn btn-amber" href="'+rotaObra(n.filme)+'">Ver no CENA</a>':"")+
       (n.link?'<a class="btn btn-ghost" href="'+esc(n.link)+'" target="_blank" rel="noopener">Ler na fonte →</a>':"")+
       "</div>");
     preencherNoticiaOnde(n);
+    if(n.filme)preencherNotas($("#not-notas"),n.filme);
   });
 }
 
@@ -2506,6 +2603,7 @@ async function telaFilme(id,tipo){
     '<div class="film-head">'+posterHTML(filme)+
     '<div style="min-width:0;padding-bottom:6px"><h1>'+esc(filme.title)+"</h1>"+
     '<p class="film-meta">'+esc(meta)+"</p>"+
+    '<div id="filme-notas" style="margin-top:10px"></div>'+
     (ultima?.rating!=null?'<p class="nota-grande" style="margin-top:10px"><b>'+fmtNota(ultima.rating)+'<span>/10</span></b>'+starsHTML(ultima.rating,18)+'<span class="small muted">sua nota</span></p>':"")+
     "</div></div>"+
     '<div class="film-actions" data-acoes-cartao>'+
@@ -2532,6 +2630,7 @@ async function telaFilme(id,tipo){
     '<div class="stack" style="gap:28px;margin-top:20px">'+sessoes+"</div></main>");
   $$("[data-aba-filme]").forEach(b=>b.onclick=()=>{filmeAba=b.dataset.abaFilme;telaFilme(id,tipo)});
   if(filmeAba==="onde"&&!S.demo)preencherOnde($("#filme-onde"),filme);
+  preencherNotas($("#filme-notas"),filme);
   $("#f-registrar").onclick=()=>{
     if(!ehSerie){abrirRegistrar(filme);return}
     abrirFolha('<h2>'+esc(filme.title)+'</h2><p class="small muted" style="margin-top:6px">Como está esta série para você?</p>'+
