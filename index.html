@@ -193,7 +193,16 @@ footer.site a{color:var(--soft);font-weight:600}
 .rec-acoes{display:flex;flex-direction:column;gap:10px}
 .rec-acoes .btn{width:100%}
 /* pacote ambicioso */
-.hoje-card{background:linear-gradient(150deg,#241A0C,var(--surface) 62%);border:1px solid rgba(245,181,68,.22);border-radius:var(--r-card);padding:18px}
+.hoje-card{background:linear-gradient(150deg,#241A0C,var(--surface) 62%);border:1px solid rgba(245,181,68,.28);border-radius:var(--r-card);padding:0;overflow:hidden}
+.hoje-claquete{display:block;height:14px;background:repeating-linear-gradient(45deg,var(--amber) 0 16px,#171208 16px 32px);transform-origin:left center;transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.hoje-card.aberto .hoje-claquete{transform:rotate(-4deg) translateY(-2px)}
+.hoje-cab{display:flex;width:100%;text-align:left;color:var(--text);padding:0;align-items:stretch}
+.hoje-cab-main{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px;flex:1;min-width:0}
+.hoje-cab-frase{font:700 18px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.015em}
+.hoje-canhoto{flex:none;width:76px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;border-left:2px dashed rgba(242,239,233,.22);font-size:12px;font-weight:700;color:var(--amber)}
+.hoje-corpo{padding:2px 18px 18px;animation:hoje-abre .35s cubic-bezier(.2,.8,.3,1) both}
+@keyframes hoje-abre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.hoje-claquete{transition:none}.hoje-corpo{animation:none}}
 .hoje-progresso{display:flex;gap:6px;margin-top:14px}
 .hoje-progresso span{flex:1;height:4px;border-radius:4px;background:var(--line)}
 .hoje-progresso span.on{background:var(--amber)}
@@ -944,7 +953,7 @@ async function ondeAssistir(filme){
     return null;
   }catch(e){return null}
 }
-const hojeEstado={passo:0,clima:null,tempo:null,companhia:null,excluidos:new Set(),escolha:null};
+const hojeEstado={aberto:false,passo:0,clima:null,tempo:null,companhia:null,excluidos:new Set(),escolha:null};
 function desenharHoje(){
   const box=$("#hoje-box");if(!box)return;
   const passos=[
@@ -952,15 +961,23 @@ function desenharHoje(){
     {titulo:"2 · Quanto tempo você tem?",opcoes:[["curto","Pouco","até ~1h45"],["normal","Normal","um filme tranquilo"],["longo","Sem pressa","pode ser longo"]]},
     {titulo:"3 · Sozinho ou com a Bruna?",opcoes:[["sozinho","Sozinho","só eu e a tela"],["bruna","Com a Bruna","noite a dois"]]}
   ];
-  const cab='<p class="tiny" style="letter-spacing:.08em;font-weight:700;color:var(--amber)">PRA HOJE À NOITE</p>';
+  box.classList.toggle("aberto",hojeEstado.aberto);
+  const cab='<span class="hoje-claquete" aria-hidden="true"></span>'+
+    '<button class="hoje-cab" id="hoje-cab" type="button" aria-expanded="'+hojeEstado.aberto+'" aria-controls="hoje-corpo">'+
+    '<span class="hoje-cab-main"><span class="tiny" style="letter-spacing:.08em;font-weight:700;color:var(--amber)">PRA HOJE À NOITE</span>'+
+    '<span class="hoje-cab-frase">Uma escolha certeira, sem rolar 30 capas.</span></span>'+
+    '<span class="hoje-canhoto">'+(hojeEstado.aberto?"toque pra fechar":"toque pra escolher")+"</span></button>";
+  const ligarCab=()=>{const c=$("#hoje-cab",box);if(c)c.onclick=()=>{hojeEstado.aberto=!hojeEstado.aberto;desenharHoje()}};
+  if(!hojeEstado.aberto){box.innerHTML=cab;ligarCab();return}
   if(hojeEstado.passo<3){
     const p=passos[hojeEstado.passo];
-    box.innerHTML=cab+'<h2 style="font-size:20px;margin-top:4px">Uma escolha certeira, sem rolar 30 capas.</h2>'+
-      '<div class="hoje-progresso">'+[0,1,2].map(i=>'<span class="'+(i<=hojeEstado.passo?"on":"")+'"></span>').join("")+"</div>"+
+    box.innerHTML=cab+'<div class="hoje-corpo" id="hoje-corpo">'+
+      '<div class="hoje-progresso" style="margin-top:2px">'+[0,1,2].map(i=>'<span class="'+(i<=hojeEstado.passo?"on":"")+'"></span>').join("")+"</div>"+
       '<p style="font-weight:700;margin-top:12px">'+p.titulo+"</p>"+
       '<div class="hoje-grade">'+p.opcoes.map(([v,l,sub])=>
         '<button class="hoje-opcao" data-hoje="'+v+'"><strong>'+l+'</strong><span>'+sub+"</span></button>").join("")+"</div>"+
-      (hojeEstado.passo>0?'<button class="btn-quiet" id="hoje-voltar" style="padding-left:0">← Voltar</button>':"");
+      (hojeEstado.passo>0?'<button class="btn-quiet" id="hoje-voltar" style="padding-left:0">← Voltar</button>':"")+"</div>";
+    ligarCab();
     $$("[data-hoje]",box).forEach(b=>b.onclick=()=>{
       const v=b.dataset.hoje;
       if(hojeEstado.passo===0)hojeEstado.clima=v;
@@ -977,14 +994,14 @@ function desenharHoje(){
   }
   const item=hojeEstado.escolha;
   if(!item){
-    box.innerHTML=cab+'<h2 style="font-size:20px;margin-top:4px">Ainda não conheço seu gosto</h2>'+
+    box.innerHTML=cab+'<div class="hoje-corpo" id="hoje-corpo"><h2 style="font-size:20px;margin-top:4px">Ainda não conheço seu gosto</h2>'+
       '<p class="small muted" style="margin-top:6px">Favorite títulos ou avalie com 8 ou mais e eu escolho a sessão de hoje pra você.</p>'+
-      '<p style="margin-top:14px"><button class="btn btn-amber" data-acao="registrar">Registrar um título</button></p>';
-    ligarAcoesGlobais();return;
+      '<p style="margin-top:14px"><button class="btn btn-amber" data-acao="registrar">Registrar um título</button></p></div>';
+    ligarCab();ligarAcoesGlobais();return;
   }
   const f=item.filme;
-  box.innerHTML=cab+
-    '<div style="display:flex;gap:16px;margin-top:12px;align-items:flex-start">'+
+  box.innerHTML=cab+'<div class="hoje-corpo" id="hoje-corpo">'+
+    '<div style="display:flex;gap:16px;margin-top:8px;align-items:flex-start">'+
       '<span style="width:92px;flex:none">'+posterHTML(f)+"</span>"+
       '<div style="min-width:0;flex:1"><h2 class="titulo-obra" style="font-weight:700;font-size:22px">'+esc(f.title)+"</h2>"+
       '<p class="tiny muted" style="margin-top:4px">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,
@@ -997,7 +1014,8 @@ function desenharHoje(){
       '<button class="btn btn-ghost" id="hoje-javi">Já vi</button>'+
       '<button class="btn btn-ghost" id="hoje-outra">Outra opção</button>'+
     "</div>"+
-    '<button class="btn-quiet" id="hoje-refazer" style="padding-left:0">Refazer as perguntas</button>';
+    '<button class="btn-quiet" id="hoje-refazer" style="padding-left:0">Refazer as perguntas</button></div>';
+  ligarCab();
   ondeAssistir(f).then(txt=>{
     const el=$("#hoje-onde",box);
     if(el)el.textContent=txt||"Onde assistir no Brasil: ainda sem informação no TMDB.";
@@ -1792,7 +1810,7 @@ async function telaInicio(){
     (fotoPerfil()?'<a href="#/perfil" aria-label="Seu perfil">'+avatarHTML(true)+"</a>":"")+"</div>"+
     "<div><h1>"+saudacao()+", "+esc(primeiroNome())+'.</h1><p class="muted" style="margin-top:6px;font-size:14px">A sala está pronta. O que vai ser hoje?</p></div></header>';
   if(vazio)html+=secaoVaziaInicio();
-  else html+='<section class="sec hoje-card" data-ambicioso id="hoje-box"></section>';
+  else html+='<section class="sec hoje-card" data-ambicioso data-hoje-fechado id="hoje-box"></section>';
   if(seriesAssistindo.length||cont){
     html+='<section class="sec"><h2>Continuar vendo</h2><div style="display:flex;flex-direction:column;gap:10px">'+
       seriesAssistindo.map(e=>{const f=filmeDe(e);return '<a class="continue-card" href="'+rotaObra(f)+'">'+
