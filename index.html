@@ -2870,9 +2870,7 @@ function retrospectiva(){
   const doAno=S.diary.filter(e=>parseData(e.watched_on).getFullYear()===st.ano);
   const avaliadas=doAno.filter(e=>e.rating!=null);
   const melhor=avaliadas.slice().sort((a,b)=>Number(b.rating)-Number(a.rating))[0]||null;
-  const seriesConcluidas=new Set(doAno.filter(e=>tipoDe(e)==="tv"&&e.status==="concluida")
-    .map(e=>chaveDe(e))).size;
-  return {...st,melhor,seriesConcluidas,
+  return {...st,melhor,
     generoTop:st.generos[0]?.[0]||null};
 }
 function retrospectivaHTML(){
@@ -2886,7 +2884,7 @@ function retrospectivaHTML(){
       '<div class="ano-item"><b>'+r.sessoes+'</b><span>sessões</span></div>'+
       '<div class="ano-item"><b>'+r.horas+'h</b><span>horas de filme</span></div>'+
       '<div class="ano-item"><b>'+(r.media!=null?fmtNota(Math.round(r.media*10)/10)+"/10":"—")+'</b><span>nota média</span></div>'+
-      '<div class="ano-item"><b>'+r.seriesConcluidas+'</b><span>séries concluídas</span></div>'+
+      '<div class="ano-item"><b>'+r.series+'</b><span>séries</span></div>'+
     "</div>"+
     (r.generoTop?'<p class="small" style="margin-top:10px">Gênero do ano: <strong>'+esc(r.generoTop)+"</strong>.</p>":"")+
     (melhor?'<div style="display:flex;gap:14px;align-items:center;margin-top:12px">'+
@@ -6902,9 +6900,11 @@ function estatisticas(){
   const ano=new Date().getFullYear();
   const doAno=S.diary.filter(e=>parseData(e.watched_on).getFullYear()===ano);
   const filmesAno=doAno.filter(e=>tipoDe(e)==="movie");
-  const seriesAno=doAno.filter(e=>tipoDe(e)==="tv"&&e.status==="concluida");
+  const seriesAno=doAno.filter(e=>tipoDe(e)==="tv");
   const filmes=new Set(filmesAno.map(e=>chaveDe(e))).size;
   const series=new Set(seriesAno.map(e=>chaveDe(e))).size;
+  const seriesConcluidas=new Set(seriesAno.filter(e=>e.status==="concluida")
+    .map(e=>chaveDe(e))).size;
   const horas=filmesAno.reduce((s,e)=>s+(filmeDe(e).runtime||0),0)/60;
   const avaliadas=doAno.filter(e=>e.rating!=null&&(tipoDe(e)==="movie"||e.status==="concluida"));
   const notas=avaliadas.map(e=>Number(e.rating));
@@ -6919,7 +6919,7 @@ function estatisticas(){
     doAno.forEach(e=>extrair(filmeDe(e)).forEach(k=>{if(k)map[k]=(map[k]||0)+1}));
     return Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,5);
   };
-  return {ano,sessoes:doAno.length,filmes,series,horas:Math.round(horas),media,dist,
+  return {ano,sessoes:doAno.length,filmes,series,seriesConcluidas,horas:Math.round(horas),media,dist,
     generos:contar(f=>(f.genres||[]).map(g=>g.name)),
     diretores:diretoresAvaliados()};
 }
@@ -6995,13 +6995,14 @@ function telaPerfil(){
     perfilGostoHTML()+
     retrospectivaHTML()+
     '<div class="profile-cols"><div class="stack" style="gap:26px">'+
-      '<section class="sec"><h2 class="sec-label">Seu ano</h2><div class="ano-faixa">'+
+      '<section class="sec" data-seu-ano-series><h2 class="sec-label">Seu ano</h2><div class="ano-faixa">'+
         '<div class="ano-item"><b>'+st.filmes+'</b><span>filmes</span></div>'+
-        '<div class="ano-item"><b>'+st.series+'</b><span>séries concluídas</span></div>'+
-        '<div class="ano-item"><b>'+st.horas+'h</b><span>horas assistidas</span></div>'+
+        '<div class="ano-item"><b>'+st.series+'</b><span>séries</span></div>'+
+        '<div class="ano-item"><b>'+st.horas+'h</b><span>horas de filme</span></div>'+
         '<div class="ano-item"><b>'+(st.media!=null?fmtNota(Math.round(st.media*10)/10)+"/10":"—")+'</b><span>nota média</span></div>'+
       "</div>"+
-      '<p class="tiny muted">'+st.sessoes+" sess"+(st.sessoes===1?"ão":"ões")+(st.sessoes===1?" registrada em ":" registradas em ")+st.ano+".</p></section>"+
+      '<p class="tiny muted">'+st.sessoes+" sess"+(st.sessoes===1?"ão":"ões")+(st.sessoes===1?" registrada em ":" registradas em ")+st.ano+
+        (st.series?" · "+st.seriesConcluidas+" série"+(st.seriesConcluidas===1?" concluída":"s concluídas"):"")+".</p></section>"+
       (mostrarNotas?'<section class="sec"><h2 class="sec-label">Distribuição de notas</h2>'+
         '<div class="dist-legenda"><span><span class="dot dot-filme"></span>Filmes</span><span><span class="dot dot-serie"></span>Séries</span></div>'+
         '<div class="bars">'+[1,2,3,4,5].map(barra).join("")+[6,7,8,9,10].map(barra).join("")+"</div>"+
