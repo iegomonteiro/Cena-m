@@ -214,6 +214,29 @@ footer.site a{color:var(--soft);font-weight:600}
 .gosto-row{display:grid;grid-template-columns:110px 1fr 38px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
 .gosto-track{height:8px;border-radius:8px;background:var(--line);overflow:hidden;display:block}
 .gosto-track span{display:block;height:100%;background:var(--amber);border-radius:8px}
+/* ingresso do perfil de gosto (protótipo cena-ambicioso aprovado) */
+.ingresso{position:relative;display:flex;width:100%;text-align:left;background:linear-gradient(150deg,#241A0C,var(--surface) 62%);border:1px solid rgba(245,181,68,.28);border-radius:var(--r-card);overflow:hidden;color:var(--text);padding:0}
+.ingresso-claquete{display:block;height:14px;background:repeating-linear-gradient(45deg,var(--amber) 0 16px,#171208 16px 32px);transform-origin:left center;transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.ingresso.aberto .ingresso-claquete{transform:rotate(-4deg) translateY(-2px)}
+.ingresso-main{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px;flex:1;min-width:0}
+.ingresso-gancho{font:600 19px/1.25 Newsreader,Georgia,serif}
+.ingresso-top{font-size:13px;color:var(--muted)}
+.ingresso-canhoto{flex:none;width:76px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;border-left:2px dashed rgba(242,239,233,.22);font-size:12px;font-weight:700;color:var(--amber)}
+.ingresso-carimbo{position:absolute;right:88px;top:34px;padding:3px 10px;border:2px solid var(--amber);border-radius:8px;color:var(--amber);font:800 15px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:0;transform:rotate(-14deg) scale(1.7);pointer-events:none}
+.ingresso.aberto .ingresso-carimbo{animation:ingresso-carimbo .4s .15s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes ingresso-carimbo{to{opacity:.92;transform:rotate(-12deg) scale(1)}}
+.ingresso-corpo{padding:16px 4px 2px}
+.ingresso-corpo .gosto-track span{width:0;transition:width .7s cubic-bezier(.2,.8,.3,1)}
+.ingresso-corpo.aberto .gosto-track span{width:var(--w)}
+.radar-poligono{transform-origin:90px 90px}
+.ingresso-corpo.aberto .radar-poligono{animation:radar-desenha .7s cubic-bezier(.2,.8,.3,1) both}
+@keyframes radar-desenha{from{transform:scale(.15);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+.ingresso-claquete,.ingresso-corpo .gosto-track span{transition:none}
+.ingresso.aberto .ingresso-carimbo{animation:none;opacity:.92;transform:rotate(-12deg)}
+.ingresso-corpo.aberto .radar-poligono{animation:none}
+.ingresso-corpo .gosto-track span{width:var(--w)}
+}
 .noticias-lista{display:flex;flex-direction:column;gap:10px}
 .noticia-card{display:flex;gap:14px;align-items:center;padding:12px;background:var(--surface);border:1px solid rgba(242,239,233,.05);border-radius:16px;width:100%;color:var(--text)}
 .noticia-card img{width:96px;height:68px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface2)}
@@ -1113,7 +1136,7 @@ function radarGenerosHTML(perfil){
     anel(1)+anel(0.66)+anel(0.33)+
     top.map((_,i)=>'<line x1="'+cx+'" y1="'+cy+'" x2="'+ponto(i,1).split(",")[0]+'" y2="'+ponto(i,1).split(",")[1]+'" stroke="rgba(242,239,233,.12)"/>').join("")+
     '<polygon points="'+top.map(([_,v],i)=>ponto(i,Math.max(0.12,v/max))).join(" ")+
-    '" fill="rgba(245,181,68,.28)" stroke="var(--amber)" stroke-width="2"/>'+
+    '" class="radar-poligono" fill="rgba(245,181,68,.28)" stroke="var(--amber)" stroke-width="2"/>'+
     top.map(([nome],i)=>{
       const [x,y]=ponto(i,1.18).split(",");
       return '<text x="'+x+'" y="'+y+'" text-anchor="middle" class="radar-rotulo">'+esc(nome.split(" ")[0])+"</text>";
@@ -1121,26 +1144,43 @@ function radarGenerosHTML(perfil){
 }
 function perfilGostoHTML(){
   const perfil=perfilGosto();
+  const ingresso=(gancho,topo,corpo)=>
+    '<section class="sec" data-ambicioso data-ingresso-gosto>'+
+    '<button type="button" class="ingresso" id="ingresso-gosto" aria-expanded="false" aria-controls="ingresso-corpo">'+
+    '<span style="flex:1;min-width:0;display:flex;flex-direction:column"><span class="ingresso-claquete" aria-hidden="true"></span>'+
+    '<span class="ingresso-main"><span class="sec-label">Seu perfil de gosto</span>'+
+    '<span class="ingresso-gancho">'+gancho+"</span>"+
+    (topo?'<span class="ingresso-top">'+topo+"</span>":"")+
+    '</span></span>'+
+    '<span class="ingresso-canhoto" id="ingresso-dica">toque pra abrir</span>'+
+    '<span class="ingresso-carimbo" aria-hidden="true">Ação!</span></button>'+
+    '<div class="ingresso-corpo" id="ingresso-corpo" hidden>'+corpo+"</div></section>";
   if(!perfil.sinais||!perfil.generos.length)
-    return '<section class="sec" data-ambicioso><h2 class="sec-label">Seu perfil de gosto</h2>'+
-      '<p class="small muted">Favorite títulos e registre o que assistir — seu mapa de gosto nasce daí e melhora a cada registro.</p></section>';
+    return ingresso("Seu mapa de gosto nasce aqui","Favorite títulos e registre o que assistir",
+      '<p class="small muted">Seu mapa de gosto nasce dos favoritos, das notas e das curtidas — e melhora a cada registro. Favorite um título ou registre uma sessão pra revelar o seu.</p>');
   const totalGeneros=perfil.generos.reduce((s,[,v])=>s+v,0)||1;
+  const pctDe=v=>Math.round(v/totalGeneros*100);
   const barras=perfil.generos.slice(0,5).map(([nome,v])=>{
-    const pct=Math.round(v/totalGeneros*100);
-    return '<div class="gosto-row"><span>'+esc(nome)+'</span><span class="gosto-track"><span style="width:'+pct+'%"></span></span><span class="muted">'+pct+"%</span></div>";
+    const pct=pctDe(v);
+    return '<div class="gosto-row"><span>'+esc(nome)+'</span><span class="gosto-track"><span style="--w:'+pct+'%"></span></span><span class="muted">'+pct+"%</span></div>";
   }).join("");
   const lista=(titulo,itens)=>itens.length
     ?'<p class="small" style="margin-top:10px"><span class="muted">'+titulo+':</span> '+
       itens.slice(0,4).map(([n])=>esc(String(n))).join(" · ")+"</p>":"";
-  return '<section class="sec" data-ambicioso><h2 class="sec-label">Seu perfil de gosto</h2>'+
-    '<div class="gosto-cols">'+radarGenerosHTML(perfil)+
+  const clima=perfil.climaDominante?CLIMAS[perfil.climaDominante]:null;
+  const gancho=clima
+    ?esc(clima.rotulo.toLowerCase())+" — "+esc(clima.sub)
+    :esc(perfil.generos[0][0])+" é a sua cara";
+  const topo=perfil.generos.slice(0,2).map(([nome,v])=>esc(nome)+" "+pctDe(v)+"%").join(" · ");
+  const corpo='<div class="gosto-cols">'+radarGenerosHTML(perfil)+
     '<div style="flex:1;min-width:0">'+barras+
-    (perfil.climaDominante?'<p class="small" style="margin-top:12px">Seu clima dominante: <strong>'+
-      CLIMAS[perfil.climaDominante].rotulo.toLowerCase()+"</strong> — "+CLIMAS[perfil.climaDominante].sub+".</p>":"")+
+    (clima?'<p class="small" style="margin-top:12px">Seu clima dominante: <strong>'+
+      clima.rotulo.toLowerCase()+"</strong> — "+clima.sub+".</p>":"")+
     lista("Diretores e criadores",perfil.diretores)+
     lista("Décadas",perfil.decadas.map(([d,v])=>[d+"s",v]))+
     '<p class="tiny muted" style="margin-top:10px">Calculado dos seus favoritos, notas e curtidas. Melhora conforme você registra.</p>'+
-    "</div></div></section>";
+    "</div></div>";
+  return ingresso(gancho,topo,corpo);
 }
 function retrospectiva(){
   const st=estatisticas();
@@ -2631,6 +2671,15 @@ function telaPerfil(){
         :"")+
     "</div></div>"+
     "</div></main>");
+  const ingressoBtn=$("#ingresso-gosto");
+  if(ingressoBtn)ingressoBtn.onclick=()=>{
+    const corpo=$("#ingresso-corpo"),abrir=corpo.hidden;
+    corpo.hidden=!abrir;
+    ingressoBtn.classList.toggle("aberto",abrir);
+    corpo.classList.toggle("aberto",abrir);
+    ingressoBtn.setAttribute("aria-expanded",String(abrir));
+    $("#ingresso-dica").textContent=abrir?"toque pra fechar":"toque pra abrir";
+  };
   const fotoBtn=$("#perfil-foto-btn");
   fotoBtn.onclick=ev=>{
     if(fotoBtn.classList.contains("revealed")){abrirEditarPerfil();return}
