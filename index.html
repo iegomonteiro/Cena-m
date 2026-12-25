@@ -2947,11 +2947,11 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
       '<div class="toggle-row">'+
         '<button class="chip" id="reg-coracao" type="button">'+heartSVG(false,16)+" Curti</button>"+
         (ehSerie?"":'<button class="chip" id="reg-rewatch" type="button">↻ Assisti de novo</button>')+"</div>"+
-      '<label class="field">Review<textarea class="input" id="reg-review" placeholder="O que ficou "+(ehSerie?"da série":"do filme")+"? (opcional)">'+esc(existente?.review||"")+"</textarea></label>"+
+      '<label class="field">Review<textarea class="input" id="reg-review" placeholder="O que você achou?">'+esc(existente?.review||"")+"</textarea></label>"+
       '<label class="field">Tags<input class="input" id="reg-tags" type="text" placeholder="ex.: cinema, chorar, rever" value="'+esc((existente?.tags||[]).join(", "))+'"></label>'+
       '<label class="field">Com quem<input class="input" id="reg-comquem" type="text" placeholder="ex.: Bruna (opcional)" value="'+esc(existente?.with_whom||"")+'"></label>'+
       '<div class="field">Onde<div class="toggle-row" id="reg-onde">'+
-        ["Cinema","Streaming","HAVEN"].map(o=>'<button class="chip" type="button" data-onde="'+o+'">'+o+"</button>").join("")+
+        ["Cinema","Streaming","HAVEN","DVD","Blu-ray"].map(o=>'<button class="chip" type="button" data-onde="'+o+'">'+o+"</button>").join("")+
         "</div></div>"+
       '<div id="reg-erro"></div>'+
       '<button class="btn btn-amber" id="reg-salvar">'+(existente?"Salvar alterações":"Salvar no diário")+"</button>"+
