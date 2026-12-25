@@ -275,6 +275,12 @@ footer.site a{color:var(--soft);font-weight:600}
 .noticia-card img{width:96px;height:68px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface2)}
 .noticia-sem-img{width:96px;height:68px;flex:none;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .noticia-titulo{display:block;font-weight:700;font-size:15px;line-height:1.35;margin:3px 0 4px}
+.stream-selo{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 9px 3px 4px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.02em;border:1px solid var(--line);color:var(--soft);background:var(--surface2);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stream-selo img{width:18px;height:18px;border-radius:5px;object-fit:cover;flex:none}
+.stream-selo .stream-ini{width:18px;height:18px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--surface);color:var(--amber);font-size:10px;font-weight:800}
+.stream-chegou{color:#7EE2A8;border-color:rgba(126,226,168,.4);background:rgba(126,226,168,.08)}
+.stream-chegando{color:var(--amber);border-color:rgba(245,181,68,.45);background:rgba(245,181,68,.1)}
+.stream-vod{color:#A8CCFF;border-color:rgba(120,180,255,.4);background:rgba(120,180,255,.1)}
 /* filme */
 .film-hero{position:relative;margin:-28px -20px 0;padding:28px 20px 0;overflow:hidden}
 @media(min-width:900px){.film-hero{margin:-40px -56px 0;padding:40px 56px 0}}
@@ -1460,9 +1466,176 @@ async function noticiasTMDB(){
   await Promise.all(tarefas);
   return itens;
 }
+/* streaming nas notícias: chegadas, datas e mídia digital/VOD */
+const MESES_NOTICIA={janeiro:0,fevereiro:1,"março":2,marco:2,abril:3,maio:4,junho:5,julho:6,agosto:7,setembro:8,outubro:9,novembro:10,dezembro:11,
+  january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11,
+  jan:0,feb:1,mar:2,apr:3,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
+const isoDe=(a,m,d)=>a+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+const fmtDataCurta=iso=>iso?iso.slice(8,10)+"/"+iso.slice(5,7):"";
+function dataExplicitaNoticia(texto,hoje){
+  hoje=hoje||new Date();
+  const t=" "+String(texto||"").toLowerCase()+" ";
+  let dia=null,mes=null,ano=null,m;
+  if((m=t.match(/(\d{1,2})(?:º)?\s+de\s+(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(\d{4}))?/))){
+    dia=Number(m[1]);mes=MESES_NOTICIA[m[2]];ano=m[3]?Number(m[3]):null;
+  }else if((m=t.match(/(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/))){
+    mes=MESES_NOTICIA[m[1]];dia=Number(m[2]);ano=m[3]?Number(m[3]):null;
+  }else if((m=t.match(/(?:dia|em|on)\s+(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/))){
+    dia=Number(m[1]);mes=Number(m[2])-1;ano=m[3]?Number(m[3]):null;
+    if(ano&&ano<100)ano+=2000;
+  }
+  if(dia===null||mes===null||mes<0||mes>11||dia<1||dia>31)return null;
+  if(!ano){
+    ano=hoje.getFullYear();
+    const cand=new Date(ano,mes,dia);
+    if(hoje-cand>60*864e5)ano++;
+  }
+  const d=new Date(ano,mes,dia);
+  if(d.getMonth()!==mes||d.getDate()!==dia)return null;
+  return isoDe(ano,mes,dia);
+}
+function nomesServicosCitados(titulo,resumo){
+  const texto=(titulo+" "+(resumo||"")).toLowerCase();
+  const vistos=new Set(),nomes=[];
+  SERVICOS_CITAVEIS.forEach(nome=>{
+    const alvo=nome.toLowerCase();
+    const achou=alvo==="max"?/\bhbo max\b|\bna max\b|\bda max\b|\bon max\b|\bto max\b/.test(texto):texto.includes(alvo);
+    if(!achou)return;
+    const base=baseProvedor(nome).nome;
+    if(vistos.has(base.toLowerCase()))return;
+    vistos.add(base.toLowerCase());nomes.push(base);
+  });
+  return nomes;
+}
+function servicoComLogo(nome,catalogo){
+  const achado=(catalogo||[]).find(c=>c.nome&&c.nome.toLowerCase()===String(nome).toLowerCase());
+  return {nome,logo:achado?.logo||null};
+}
+function classificarStreamingRSS(n,catalogo,hoje){
+  hoje=hoje||new Date();
+  const texto=(n.titulo+" "+(n.resumo||"")).toLowerCase();
+  const servicos=nomesServicosCitados(n.titulo,n.resumo);
+  if(!servicos.length)return null;
+  const ehVod=/mídia digital|midia digital|aluguel digital|compra digital|digital release|em vod|on vod|para alugar|para comprar|alugar ou comprar/.test(texto);
+  const ehChegada=/estreia|estreou|chega|chegou|chegando|entrou|entra|disponível|disponivel|lançou|adicionad|catálogo|catalogo|now streaming|arrives|arrived|coming to|lands on|now available|debut|premier/.test(texto);
+  if(!ehVod&&!ehChegada)return null;
+  const servico=servicoComLogo(servicos[0],catalogo);
+  const data=dataExplicitaNoticia(n.titulo+" "+(n.resumo||""),hoje);
+  const hojeISO=isoDe(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());
+  const futuro=data&&data>hojeISO,passado=data&&data<=hojeISO;
+  const breve=/em breve|coming soon/.test(texto);
+  const jaChegou=passado||/estreou|chegou|entrou|já está|ja esta|já disponível|ja disponivel|acabou de|now streaming|now available|arrived|lançou|\bhoje\b|today/.test(texto);
+  if(ehVod){
+    if(futuro)return {estado:"vod-futuro",rotulo:"Mídia digital em "+fmtDataCurta(data),servico,dataAlvo:data};
+    if(jaChegou)return {estado:"vod",rotulo:"Já em VOD",servico,dataAlvo:data||null};
+    if(breve)return {estado:"breve",rotulo:"Mídia digital em breve",servico,dataAlvo:null};
+    return {estado:"breve",rotulo:"Chegando em mídia digital",servico,dataAlvo:null};
+  }
+  if(futuro)return {estado:"chegando",rotulo:"Chegando em "+fmtDataCurta(data),servico,dataAlvo:data};
+  if(jaChegou)return {estado:"chegou",rotulo:"Chegou ao "+servico.nome,servico,dataAlvo:data||null};
+  if(breve)return {estado:"breve",rotulo:"Chegando em breve",servico,dataAlvo:null};
+  return {estado:"chegando",rotulo:"Chegando ao "+servico.nome,servico,dataAlvo:null};
+}
+function estadoDigitalTMDB(dados,hojeISO){
+  const regioes=dados?.results||[];
+  const reg=regioes.find(r=>r.iso_3166_1==="BR")||regioes.find(r=>r.iso_3166_1==="US");
+  if(!reg)return null;
+  const datas=(reg.release_dates||[]).filter(r=>r.type===4&&r.release_date)
+    .map(r=>String(r.release_date).slice(0,10)).sort();
+  if(!datas.length)return null;
+  const limite=new Date(hojeISO+"T12:00:00").getTime()-14*864e5;
+  const passadas=datas.filter(d=>d<=hojeISO);
+  const recente=passadas.length&&new Date(passadas[passadas.length-1]+"T12:00:00").getTime()>=limite
+    ?passadas[passadas.length-1]:null;
+  const futuro=datas.find(d=>d>hojeISO)||null;
+  if(!recente&&!futuro)return null;
+  return {recente,futuro,regiao:reg.iso_3166_1};
+}
+async function enriquecerStreamingTMDB(itens){
+  const hojeISO=new Date().toISOString().slice(0,10);
+  const candidatos=new Map();
+  const origens=[[S.watchlist,"quero","Seu Quero ver"],[S.wishlist,"desejos","Sua Lista de desejos"],[S.favorites,"favorito","Seu favorito"]];
+  for(const [lista,origem,rotulo] of origens){
+    for(const row of lista||[]){
+      if(candidatos.size>=15)break;
+      const filme=filmeDe(row),chave=chaveDe(filme);
+      if(!candidatos.has(chave))candidatos.set(chave,{filme,origem,rotulo,existente:null});
+    }
+  }
+  let doTMDB=0;
+  for(const item of itens){
+    if(!item.filme||tipoDe(item.filme)!=="movie")continue;
+    const chave=chaveDe(item.filme);
+    if(candidatos.has(chave)){candidatos.get(chave).existente=item;continue}
+    if(doTMDB>=10)continue;
+    doTMDB++;
+    candidatos.set(chave,{filme:item.filme,origem:"tmdb",rotulo:"Mídia digital",existente:item});
+  }
+  const novos=await Promise.all([...candidatos.values()].map(async c=>{
+    try{
+      const filme=c.filme,doUsuario=c.origem!=="tmdb";
+      const [prov,dig]=await Promise.all([
+        doUsuario?buscarProvedores(filme).catch(()=>null):Promise.resolve(undefined),
+        tipoDe(filme)==="movie"?tmdb("/movie/"+filme.tmdb_id+"/release_dates").catch(()=>null):Promise.resolve(null)
+      ]);
+      const grupos=prov!==undefined?agruparProvedores(prov):null;
+      const grupoStreaming=(grupos||[]).find(g=>g.chave==="streaming");
+      const grupoVod=(grupos||[]).find(g=>g.chave==="vod");
+      const digital=dig?estadoDigitalTMDB(dig,hojeISO):null;
+      let stream=null;
+      if(doUsuario&&grupoStreaming?.itens.length){
+        const servico=grupoStreaming.itens[0];
+        stream={estado:"chegou",rotulo:"Chegou ao "+servico.nome,servico:{nome:servico.nome,logo:servico.logo},dataAlvo:null};
+      }else if(digital?.recente){
+        let vodItens=grupoVod?.itens||[];
+        if(prov===undefined){
+          const p2=await buscarProvedores(filme).catch(()=>null);
+          vodItens=(agruparProvedores(p2)||[]).find(g=>g.chave==="vod")?.itens||[];
+        }
+        const servico=vodItens[0]?{nome:vodItens[0].nome,logo:vodItens[0].logo}:null;
+        stream={estado:"vod-recente",rotulo:"Acabou de sair em mídia digital",servico,dataAlvo:digital.recente,
+          nota:digital.regiao==="US"?"data dos EUA":null};
+      }else if(digital?.futuro){
+        stream={estado:"vod-futuro",rotulo:"Mídia digital em "+fmtDataCurta(digital.futuro),servico:null,dataAlvo:digital.futuro,
+          nota:digital.regiao==="US"?"data dos EUA":null};
+      }else if(doUsuario&&grupoVod?.itens.length){
+        const servico=grupoVod.itens[0];
+        stream={estado:"vod",rotulo:"Já em VOD",servico:{nome:servico.nome,logo:servico.logo},dataAlvo:null};
+      }
+      if(!stream)return null;
+      if(c.existente){
+        c.existente.streaming=stream;
+        if(doUsuario)c.existente.favorito=true;
+        return null;
+      }
+      const frase=c.origem==="quero"?"Está no seu Quero ver. "
+        :c.origem==="desejos"?"Está na sua Lista de desejos. "
+        :c.origem==="favorito"?"É um dos seus favoritos. ":"";
+      return {id:"stream:"+chaveDe(filme),titulo:filme.title,
+        resumo:frase+(filme.overview||""),
+        fonte:"TMDB · "+c.rotulo,data:hojeISO,
+        imagem:filme.backdrop_path?IMG+"w780"+filme.backdrop_path:(filme.poster_path?IMG+"w500"+filme.poster_path:null),
+        link:null,categoria:tipoDe(filme)==="tv"?"series":"estreias",
+        favorito:doUsuario||ehDoGosto(filme.title,filme.overview||""),filme,streaming:stream};
+    }catch(e){return null}
+  }));
+  return novos.filter(Boolean);
+}
+function seloStreamingHTML(n){
+  const st=n.streaming;if(!st)return "";
+  const classe=st.estado==="chegou"?"stream-chegou"
+    :(st.estado==="chegando"||st.estado==="breve")?"stream-chegando":"stream-vod";
+  const logo=st.servico
+    ?(st.servico.logo
+      ?'<img src="'+IMG+"w92"+esc(st.servico.logo)+'" alt="" loading="lazy" onerror="this.remove()">'
+      :'<span class="stream-ini">'+esc((st.servico.nome||"?")[0])+"</span>")
+    :"";
+  return '<span class="stream-selo '+classe+'" data-noticias-streaming>'+logo+
+    "<span>"+esc(st.rotulo)+(st.nota?" · "+esc(st.nota):"")+"</span></span>";
+}
 async function carregarNoticias(forcar){
   if(noticiasEstado.itens&&!forcar)return noticiasEstado.itens;
-  const chaveCache="cena-noticias-v1";
+  const chaveCache="cena-noticias-v2";
   if(!forcar)try{
     const salvo=JSON.parse(localStorage.getItem(chaveCache)||"null");
     if(salvo&&Date.now()-salvo.quando<30*60000&&salvo.itens?.length){
@@ -1476,11 +1649,18 @@ async function carregarNoticias(forcar){
   let itens=[];
   rss.forEach(r=>{if(r.status==="fulfilled")itens.push(...r.value)});
   itens.push(...tmdbItens);
-  const vistos=new Set();
+  const catalogo=await catalogoProvedores().catch(()=>[]);
+  itens.forEach(i=>{
+    if(i.link){const st=classificarStreamingRSS(i,catalogo);if(st)i.streaming=st}
+  });
+  const novosStreaming=await enriquecerStreamingTMDB(itens).catch(()=>[]);
+  itens.push(...novosStreaming);
+  const vistos=new Set(),hojeISO=new Date().toISOString().slice(0,10);
+  const dataOrdem=i=>{const d=String(i.data||"");return d>hojeISO?hojeISO:d};
   itens=itens.filter(i=>{
     const k=i.titulo.toLowerCase();
     if(vistos.has(k))return false;vistos.add(k);return true;
-  }).sort((a,b)=>(b.favorito-a.favorito)||String(b.data).localeCompare(String(a.data)));
+  }).sort((a,b)=>(b.favorito-a.favorito)||dataOrdem(b).localeCompare(dataOrdem(a)));
   if(forcar&&!itens.length)throw new Error("sem notícias frescas");
   noticiasEstado.itens=itens;
   try{localStorage.setItem(chaveCache,JSON.stringify({quando:Date.now(),itens}))}catch(e){}
@@ -1547,6 +1727,7 @@ async function catalogoProvedores(){
     ]);
     const mapa=new Map();
     [...(a.results||[]),...(b.results||[])].forEach(pr=>{
+      if(!pr.provider_name)return;
       const {nome}=baseProvedor(pr.provider_name);
       if(!mapa.has(nome.toLowerCase()))
         mapa.set(nome.toLowerCase(),{nome,logo:pr.logo_path||null});
@@ -1559,29 +1740,28 @@ const SERVICOS_CITAVEIS=["Netflix","Prime Video","Amazon Prime","HBO Max","Disne
 async function preencherNoticiaOnde(n){
   const el=$("#not-onde");if(!el)return;
   if(n.filme){preencherOnde(el,n.filme);return}
-  const texto=(n.titulo+" "+(n.resumo||"")).toLowerCase();
-  const citados=SERVICOS_CITAVEIS.filter(nome=>{
-    const alvo=nome.toLowerCase();
-    if(alvo==="max")return /\bhbo max\b|\bna max\b|\bda max\b/.test(texto);
-    return texto.includes(alvo);
-  });
+  const citados=nomesServicosCitados(n.titulo,n.resumo);
   if(!citados.length)return;
   const catalogo=await catalogoProvedores();
   if(!el.isConnected)return;
-  const vistos=new Set(),itens=[];
-  citados.forEach(nome=>{
-    const base=baseProvedor(nome).nome;
-    if(vistos.has(base.toLowerCase()))return;
-    vistos.add(base.toLowerCase());
-    const achado=catalogo.find(c=>c.nome.toLowerCase()===base.toLowerCase());
-    itens.push({nome:base,logo:achado?.logo||null,nota:null});
-  });
+  const itens=citados.map(nome=>({...servicoComLogo(nome,catalogo),nota:null}));
   if(!itens.length)return;
   el.innerHTML='<div class="prov-grupos" data-provedores-logo><div>'+
     '<p class="prov-grupo-rotulo">Serviço citado na notícia</p>'+
     '<div class="prov-selos">'+itens.map(seloProvedorHTML).join("")+"</div></div></div>";
 }
+function ordenarStreaming(a,b){
+  if(b.favorito!==a.favorito)return b.favorito-a.favorito;
+  const grupo=i=>["chegou","vod","vod-recente"].includes(i.streaming.estado)?0
+    :i.streaming.estado==="breve"?2:1;
+  const ga=grupo(a),gb=grupo(b);
+  if(ga!==gb)return ga-gb;
+  if(ga===0)return String(b.streaming.dataAlvo||b.data||"").localeCompare(String(a.streaming.dataAlvo||a.data||""));
+  if(ga===1)return String(a.streaming.dataAlvo||"9999-12-31").localeCompare(String(b.streaming.dataAlvo||"9999-12-31"));
+  return String(b.data||"").localeCompare(String(a.data||""));
+}
 function filtrarNoticias(itens,filtro){
+  if(filtro==="streaming")return itens.filter(i=>i.streaming).sort(ordenarStreaming);
   if(filtro==="favoritos")return itens.filter(i=>i.favorito);
   if(filtro==="estreias")return itens.filter(i=>i.categoria==="estreias");
   if(filtro==="series")return itens.filter(i=>i.categoria==="series");
@@ -1606,11 +1786,15 @@ async function telaNoticias(){
       '<span class="tiny muted" style="font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       (n.favorito?' · <span style="color:var(--amber)">SEU GOSTO</span>':"")+"</span>"+
       '<span class="noticia-titulo">'+esc(n.titulo)+"</span>"+
-      '<span class="tiny muted">'+esc(tempoRelativo(n.data))+"</span>"+
+      seloStreamingHTML(n)+
+      ((!n.streaming||(n.link&&["chegou","vod","vod-recente"].includes(n.streaming.estado)))
+        ?'<span class="tiny muted" style="display:block;margin-top:4px">'+esc(tempoRelativo(n.data))+"</span>":"")+
       "</span></button>").join("")+"</div>"
     :'<p class="muted" style="padding:24px 0">'+
       (noticiasEstado.filtro==="favoritos"
         ?"Nenhuma notícia ligada aos seus favoritos agora. Volta daqui a pouco."
+        :noticiasEstado.filtro==="streaming"
+        ?"Nenhuma chegada a streaming ou mídia digital agora. Puxa pra atualizar daqui a pouco."
         :"Nada por aqui com esse filtro agora.")+"</p>";
   casca("noticias",'<main class="wrap" id="noticias-main"><div class="ptr" data-noticias-puxar="1" aria-hidden="true">'+
     '<span class="ptr-icone"></span><span data-ptr-texto>Puxe para atualizar</span></div>'+
@@ -1618,7 +1802,7 @@ async function telaNoticias(){
     '<header><h1 class="page-title">Notícias</h1>'+
     '<p class="muted" style="margin-top:6px;font-size:14px">Cinema e séries, com o seu gosto primeiro.</p></header>'+
     '<div class="chips" role="group" aria-label="Filtro de notícias">'+
-      chip("tudo","Tudo")+chip("estreias","Estreias")+chip("series","Séries")+chip("favoritos","Seus favoritos")+
+      chip("tudo","Tudo")+chip("streaming","Streaming")+chip("estreias","Estreias")+chip("series","Séries")+chip("favoritos","Seus favoritos")+
     "</div>"+corpo+"</div></main>");
   ligarPuxarNoticias($("#noticias-main"),$("[data-noticias-puxar]"));
   $$("[data-not-filtro]").forEach(b=>b.onclick=()=>{
@@ -1630,6 +1814,7 @@ async function telaNoticias(){
       '<p class="tiny muted" style="margin-top:14px;font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       " · "+esc(tempoRelativo(n.data))+"</p>"+
       '<h2 style="margin-top:6px;font-size:22px;line-height:1.25">'+esc(n.titulo)+"</h2>"+
+      (n.streaming?'<div>'+seloStreamingHTML(n)+"</div>":"")+
       (n.resumo?'<p class="small muted" style="margin-top:12px;line-height:1.6">'+esc(n.resumo)+"</p>":"")+
       '<div id="not-onde" style="margin-top:16px"></div>'+
       '<div class="rec-acoes" style="margin-top:20px">'+
