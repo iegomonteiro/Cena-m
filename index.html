@@ -506,17 +506,19 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 @keyframes pessoa-brilho{from{background-position:180% 0}to{background-position:-20% 0}}
 @media (prefers-reduced-motion:reduce){.pessoa-esqueleto{animation:none}}
 body.no-anim .pessoa-esqueleto{animation:none}
-/* retrospectiva fechada: tira de filme que desenrola no toque.
-   Fechada, os quadros ficam escuros e vazios; as capas só surgem
-   quando abre, acendendo quadro a quadro atrás do feixe. */
+/* retrospectiva escondida: faixa compacta tipo ingresso fechado.
+   Fechada, só as perfurações finas da tira aparecem — nada de
+   quadros vazios grandes; no toque desenrola e as capas acendem
+   quadro a quadro atrás do feixe. */
 .retro-cartao{position:relative;background:linear-gradient(150deg,#241A0C,var(--surface) 64%);border:1px solid var(--accent);border-radius:var(--r-card);overflow:hidden}
 .retro-tira-btn{position:relative;display:flex;flex-direction:column;width:100%;text-align:left;color:var(--text);padding:0;overflow:hidden}
-.retro-perf{display:block;height:12px;flex:none;background-image:radial-gradient(circle,var(--bg) 2.6px,transparent 3.2px);background-size:16px 12px;background-position:center;background-repeat:repeat-x;opacity:.9}
-.retro-tira-topo{display:flex;align-items:center;gap:12px;padding:10px 16px 4px}
+.retro-perf{display:block;height:10px;flex:none;background-image:radial-gradient(circle,var(--bg) 2.2px,transparent 2.8px);background-size:15px 10px;background-position:center;background-repeat:repeat-x;opacity:.85}
+.retro-tira-topo{display:flex;align-items:center;gap:12px;padding:12px 16px}
 .retro-tira-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .retro-tira-sub{font-size:13px;color:var(--muted)}
 .retro-tira-dica{flex:none;font-size:12px;font-weight:700;color:var(--accent);text-align:right;max-width:84px}
-.retro-quadros{display:flex;gap:6px;padding:8px 16px 12px}
+.retro-quadros{display:flex;gap:6px;padding:0 16px;max-height:0;opacity:0;overflow:hidden;transition:max-height .55s cubic-bezier(.2,.8,.3,1),opacity .35s ease,padding .55s cubic-bezier(.2,.8,.3,1)}
+.retro-cartao.aberto .retro-quadros{max-height:84px;opacity:1;padding:2px 16px 12px}
 .retro-quadro{flex:1;min-width:0;height:46px;border-radius:5px;overflow:hidden;background:#0B0E14;border:1px solid rgba(242,239,233,.14);display:block}
 .retro-quadro .poster{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;opacity:0;transform:scale(1.14);filter:brightness(.4);transition:opacity .45s ease,transform .55s cubic-bezier(.2,.8,.3,1),filter .45s ease}
 .retro-cartao.aberto .retro-quadro .poster{opacity:1;transform:scale(1);filter:brightness(1)}
@@ -532,7 +534,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 .retro-cartao-ctas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .retro-cartao-ctas .btn{min-height:48px;padding:0 10px}
 @media(prefers-reduced-motion:reduce){
-.retro-quadro .poster{transition:none}
+.retro-quadros,.retro-quadro .poster{transition:none}
 .retro-cartao.aberto .retro-feixe{animation:none;opacity:0}
 }
 .topbar-perfil{display:flex;align-items:center;gap:12px}
@@ -786,8 +788,9 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .perfil-banner-upload{height:176px}
   /* retrospectiva: cartão centralizado, quadros em retrato de capa */
   .retro-cartao{width:min(760px,100%);margin-inline:auto}
-  .retro-tira-topo{padding:14px 22px 6px}
-  .retro-quadros{justify-content:center;gap:10px;padding:10px 22px 16px}
+  .retro-tira-topo{padding:14px 22px}
+  .retro-quadros{justify-content:center;gap:10px;padding:0 22px}
+  .retro-cartao.aberto .retro-quadros{max-height:196px;padding:4px 22px 16px}
   .retro-quadro{flex:0 1 96px;height:auto;aspect-ratio:2/3;border-radius:8px}
   .retro-tira-corpo{padding:0 22px 20px}
   .retro-cartao-ctas{max-width:520px;margin-inline:auto}
@@ -3796,7 +3799,7 @@ function retroCartaoHTML(){
     '<span class="retro-quadro">'+(favoritos[i]?posterHTML(filmeDe(favoritos[i])):"")+"</span>").join("");
   const mesNome=meses[0].rotulo.split(" de ")[0];
   return '<section class="retro-cartao dispensavel'+(cartaoEscondidoHoje("retro")?" escondido-hoje":"")+
-    '" data-retrospectiva data-perfil-completo data-retro-fechada data-arrastar-dispensar="retro">'+
+    '" data-retrospectiva data-perfil-completo data-retro-fechada data-retro-escondida data-arrastar-dispensar="retro">'+
     '<button type="button" class="retro-tira-btn" id="retro-tira-btn" aria-expanded="false" aria-controls="retro-tira-corpo">'+
       '<span class="retro-perf" aria-hidden="true"></span>'+
       '<span class="retro-tira-topo"><span class="retro-tira-texto">'+
