@@ -497,6 +497,71 @@ footer.site a{color:var(--soft);font-weight:600}
 .chips,.cast-row{max-width:100%}
 @media(max-width:899px){.input,select.input,textarea.input{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* retrospectiva mensal/anual — story em tela cheia com trilha gerada */
+.retro-entrada{position:relative;display:flex;width:100%;text-align:left;align-items:center;gap:14px;background:linear-gradient(150deg,#241A0C,var(--surface) 64%);border:1px solid rgba(245,181,68,.3);border-radius:var(--r-card);padding:16px;color:var(--text);overflow:hidden}
+.retro-entrada .retro-play{width:46px;height:46px;flex:none;border-radius:50%;background:var(--amber);color:#1A1206;display:flex;align-items:center;justify-content:center;font-size:17px}
+.retro-entrada b{display:block;font:800 17px Inter,system-ui,sans-serif;letter-spacing:-.01em}
+.retro-entrada span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.retro-overlay{position:fixed;inset:0;z-index:80;background:#07090D;color:var(--text);overflow:hidden;overscroll-behavior:contain;font-family:Inter,system-ui,sans-serif}
+.retro-overlay[hidden]{display:none}
+.retro-palco{position:absolute;inset:0;max-width:560px;margin:0 auto;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#1B2230 0%,#0B0E13 58%)}
+@media(min-width:700px){.retro-palco{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+.retro-grao{position:absolute;inset:0;pointer-events:none;opacity:.5;background-image:radial-gradient(rgba(242,239,233,.05) 1px,transparent 1px);background-size:3px 3px;mix-blend-mode:overlay}
+.retro-topo{position:absolute;top:0;left:0;right:0;z-index:5;padding:calc(12px + env(safe-area-inset-top)) 16px 0}
+.retro-progressos{display:flex;gap:5px}
+.retro-progressos i{flex:1;height:3px;border-radius:3px;background:rgba(242,239,233,.22);overflow:hidden;position:relative}
+.retro-progressos i b{position:absolute;inset:0;width:0;background:var(--amber);border-radius:3px}
+.retro-barra{display:flex;align-items:center;gap:10px;margin-top:12px}
+.retro-barra .brand{font-size:15px}
+.retro-barra .retro-periodo-rotulo{font-size:13px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.retro-icone{width:40px;height:40px;flex:none;border-radius:50%;background:rgba(23,29,39,.82);border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;font-size:16px}
+.retro-cena{position:absolute;inset:0;padding:calc(104px + env(safe-area-inset-top)) 24px calc(86px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;gap:16px;animation:retroEntra .55s cubic-bezier(.2,.8,.3,1)}
+@keyframes retroEntra{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.retro-kicker{font:700 12px Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+.retro-titulo{font:800 38px/1.08 Inter,system-ui,sans-serif;letter-spacing:-.025em;text-wrap:balance;overflow-wrap:break-word}
+.retro-titulo.menor{font-size:30px}
+.retro-sub{font-size:16px;color:var(--soft);line-height:1.5;text-wrap:balance}
+.retro-numero{font:800 76px/1 Inter,system-ui,sans-serif;letter-spacing:-.04em;color:var(--amber)}
+.retro-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.retro-stat{background:rgba(23,29,39,.86);border:1px solid rgba(242,239,233,.08);border-radius:16px;padding:16px;min-width:0}
+.retro-stat b{font:800 30px Inter,system-ui,sans-serif;display:block;letter-spacing:-.02em}
+.retro-stat span{font-size:12px;color:var(--muted);display:block;margin-top:3px;line-height:1.35}
+.retro-parede{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;transform:rotate(-3deg) scale(1.04)}
+.retro-parede .poster{box-shadow:0 16px 34px rgba(0,0,0,.5);animation:retroFlutua 5s ease-in-out infinite alternate}
+.retro-parede .poster:nth-child(2n){animation-delay:-1.6s}
+.retro-parede .poster:nth-child(3n){animation-delay:-3.1s}
+@keyframes retroFlutua{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+.retro-capa-grande{width:min(58vw,240px);margin:0 auto;position:relative}
+.retro-capa-grande .poster{border-radius:16px;animation:retroKen 6s ease-out forwards}
+@keyframes retroKen{from{transform:scale(1)}to{transform:scale(1.07)}}
+.retro-barras{display:flex;flex-direction:column;gap:14px}
+.retro-barra-genero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;font-size:15px}
+.retro-barra-genero .trilho{grid-column:1/-1;height:10px;border-radius:6px;background:rgba(242,239,233,.12);overflow:hidden}
+.retro-barra-genero .trilho i{display:block;height:100%;width:0;background:var(--amber);border-radius:6px;transition:width 1s cubic-bezier(.2,.8,.3,1)}
+.retro-barra-genero:nth-child(2) .trilho i{background:var(--teal)}
+.retro-barra-genero:nth-child(3) .trilho i{background:var(--coral)}
+.retro-lista{display:flex;flex-direction:column}
+.retro-lista .linha{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid rgba(242,239,233,.1);font-size:16px}
+.retro-lista .linha b{color:var(--amber);white-space:nowrap}
+.retro-creditos{overflow:hidden;flex:1;min-height:0;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.retro-creditos-interno{animation:retroRola var(--retro-creditos-tempo,14s) linear forwards;text-align:center;padding:24px 0}
+@keyframes retroRola{from{transform:translateY(55%)}to{transform:translateY(-100%)}}
+.retro-creditos p{margin:0 0 18px}
+.retro-creditos .papel{font:700 11px Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.retro-creditos .nome{font:700 19px Inter,system-ui,sans-serif;letter-spacing:-.01em;margin-top:3px}
+.retro-resumo{background:linear-gradient(160deg,#2A1D0B,var(--surface) 68%);border:1px solid rgba(245,181,68,.35);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.retro-resumo .capas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.retro-rodape{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;background:linear-gradient(transparent,rgba(7,9,13,.88) 42%)}
+.retro-faixa{flex:1;min-width:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.retro-faixa b{color:var(--soft);font-weight:600}
+.retro-seletor{position:absolute;inset:0;z-index:6;padding:calc(28px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;gap:18px;background:radial-gradient(120% 90% at 50% 0%,#1B2230 0%,#0B0E13 58%)}
+.retro-seletor[hidden]{display:none}
+.retro-opcoes{display:flex;flex-wrap:wrap;gap:9px}
+.retro-opcoes .chip{min-height:44px;padding:0 16px;font-size:14px}
+.retro-assistir{min-height:56px;border-radius:16px;background:var(--amber);color:#1A1206;font:800 17px Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.retro-notas-linha{display:flex;gap:12px;flex-wrap:wrap}
+.retro-notas-linha .retro-stat{flex:1;min-width:120px;text-align:center}
+@media(prefers-reduced-motion:reduce){.retro-parede .poster,.retro-capa-grande .poster,.retro-creditos-interno,.retro-cena{animation:none!important}}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1496,6 +1561,543 @@ function retrospectivaHTML(){
       '<p class="small muted">Sua nota: '+fmtNota(r.melhor.rating)+"/10</p></div></div>":"")+
     "</section>";
 }
+/* ================= retrospectiva mensal e anual =================
+   Story em tela cheia com os dados reais do diário e trilha original
+   gerada ao vivo com WebAudio, no clima dos gêneros do período.
+   Período com pouco dado: cena sem base some ou vira "começo da
+   história" com favoritos/gosto — nenhum número inventado. */
+const RETRO_ONDE=["Cinema","Streaming","HAVEN","DVD","Blu-ray"];
+const RETRO_CLIMAS={
+  viagem:{faixa:"Sintetizador de viagem no tempo",generos:[878,12,14]},
+  heroi:{faixa:"Tema de herói com coração",generos:[28,12,14]},
+  tensao:{faixa:"Pulso de tensão",generos:[53,27,9648,80,10752]},
+  piano:{faixa:"Piano para dois",generos:[10749,18,35,10751,16,10402]}
+};
+function retroPeriodos(){
+  const agora=new Date(),meses=new Map(),anos=new Map();
+  const addMes=(a,m)=>meses.set(a+"-"+m,{tipo:"mes",ano:a,mes:m,
+    rotulo:MESES[m].replace(/^./,c=>c.toUpperCase())+" de "+a,
+    curto:MESES_CURTOS[m]+" "+a});
+  const addAno=a=>anos.set(a,{tipo:"ano",ano:a,mes:null,rotulo:""+a,curto:""+a});
+  addMes(agora.getFullYear(),agora.getMonth());addAno(agora.getFullYear());
+  S.diary.forEach(e=>{const d=parseData(e.watched_on);
+    if(!isNaN(d)){addMes(d.getFullYear(),d.getMonth());addAno(d.getFullYear())}});
+  const ordMes=[...meses.values()].sort((a,b)=>b.ano-a.ano||b.mes-a.mes);
+  const ordAno=[...anos.values()].sort((a,b)=>b.ano-a.ano);
+  return {meses:ordMes,anos:ordAno};
+}
+function retroEntradas(periodo){
+  return S.diary.filter(e=>{
+    const d=parseData(e.watched_on);if(isNaN(d))return false;
+    return d.getFullYear()===periodo.ano&&(periodo.tipo==="ano"||d.getMonth()===periodo.mes);
+  }).slice().sort((a,b)=>String(a.watched_on).localeCompare(String(b.watched_on)));
+}
+function retroContar(itens){
+  const map=new Map();
+  itens.forEach(k=>{if(k)map.set(k,(map.get(k)||0)+1)});
+  return [...map.entries()].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0])));
+}
+function retroClimaDeGeneros(idsContados){
+  let melhor="viagem",pontos=-1;
+  for(const [clima,def] of Object.entries(RETRO_CLIMAS)){
+    const p=idsContados.reduce((s,[id,n])=>s+(def.generos.includes(id)?n:0),0);
+    if(p>pontos){pontos=p;melhor=clima}
+  }
+  return melhor;
+}
+function retroDados(periodo){
+  const entradas=retroEntradas(periodo);
+  const favChaves=new Set(S.favorites.map(f=>chaveDe(filmeDe(f))));
+  const obrasMap=new Map();
+  entradas.forEach(e=>{
+    const f=filmeDe(e),k=chaveDe(f);
+    if(!obrasMap.has(k))obrasMap.set(k,{filme:f,entradas:[]});
+    obrasMap.get(k).entradas.push(e);
+  });
+  const obras=[...obrasMap.values()];
+  const filmes=obras.filter(o=>tipoDe(o.filme)==="movie").length;
+  const series=obras.filter(o=>tipoDe(o.filme)==="tv").length;
+  const minutos=entradas.reduce((s,e)=>s+(tipoDe(e)==="movie"?(filmeDe(e).runtime||0):0),0);
+  const avaliadas=entradas.filter(e=>e.rating!=null);
+  const media=avaliadas.length?avaliadas.reduce((s,e)=>s+Number(e.rating),0)/avaliadas.length:null;
+  const generos=retroContar(entradas.flatMap(e=>(filmeDe(e).genres||[]).map(g=>g.name)));
+  const generoIds=retroContar(entradas.flatMap(e=>generosDe(filmeDe(e))));
+  const melhorEntrada=avaliadas.slice().sort((a,b)=>
+    Number(b.rating)-Number(a.rating)||
+    Number(Boolean(b.liked))-Number(Boolean(a.liked))||
+    Number(favChaves.has(chaveDe(filmeDe(b))))-Number(favChaves.has(chaveDe(filmeDe(a)))))[0]||null;
+  const diretoresMap=new Map();
+  obras.forEach(o=>{
+    const f=o.filme,nomes=f.directors?.length?f.directors:(f.director?[f.director]:[]);
+    const melhorNota=Math.max(0,...o.entradas.map(e=>Number(e.rating)||0));
+    nomes.forEach(nome=>{
+      if(!nome)return;
+      const atual=diretoresMap.get(nome)||{n:0,score:0};
+      atual.n++;atual.score+=melhorNota+(favChaves.has(chaveDe(f))?5:0);
+      diretoresMap.set(nome,atual);
+    });
+  });
+  const diretores=[...diretoresMap.entries()]
+    .sort((a,b)=>b[1].n-a[1].n||b[1].score-a[1].score)
+    .map(([nome,v])=>[nome,v.n]);
+  const decadas=retroContar(obras.map(o=>o.filme.year?Math.floor(o.filme.year/10)*10:null));
+  const onde=RETRO_ONDE.map(nome=>[nome,entradas.filter(e=>e.where_watched===nome).length])
+    .filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
+  const companhias=retroContar(entradas.map(e=>(e.with_whom||"").trim()).filter(Boolean));
+  const dias=[...new Set(entradas.map(e=>String(e.watched_on).slice(0,10)))].sort();
+  let sequencia=dias.length?1:0,atual=dias.length?1:0;
+  for(let i=1;i<dias.length;i++){
+    const diff=Math.round((parseData(dias[i])-parseData(dias[i-1]))/864e5);
+    atual=diff===1?atual+1:1;sequencia=Math.max(sequencia,atual);
+  }
+  const perfil=perfilGosto();
+  const clima=generoIds.length?retroClimaDeGeneros(generoIds)
+    :(perfil.climaDominante==="tensao"?"tensao":perfil.climaDominante==="chorar"||perfil.climaDominante==="leve"||perfil.climaDominante==="rir"?"piano":"viagem");
+  return {periodo,entradas,obras,sessoes:entradas.length,filmes,series,
+    horas:minutos/60,minutos,media,generos,generoIds,
+    melhor:melhorEntrada?{entrada:melhorEntrada,filme:filmeDe(melhorEntrada)}:null,
+    diretores,decadas,onde,companhias,sequencia,clima,perfil,externas:null,
+    favoritos:S.favorites.map(f=>filmeDe(f))};
+}
+function retroCenas(d){
+  const cenas=[{id:"abertura",clima:d.clima}];
+  if(d.sessoes)cenas.push({id:"numeros",clima:d.clima});
+  else cenas.push({id:"comeco",clima:d.clima});
+  if(d.generos.length)cenas.push({id:"generos",clima:d.clima});
+  else if(d.perfil.generos.length)cenas.push({id:"gosto",clima:d.clima});
+  if(d.melhor)cenas.push({id:"obra",clima:generosDe(d.melhor.filme).includes(28)?"heroi":d.clima});
+  else if(d.favoritos.length)cenas.push({id:"favorito",clima:"heroi"});
+  if(d.diretores.length)cenas.push({id:"diretor",clima:d.clima});
+  if(d.decadas.length&&d.obras.length>1)cenas.push({id:"decada",clima:"viagem"});
+  if(d.onde.length)cenas.push({id:"onde",clima:d.clima});
+  if(d.companhias.length)cenas.push({id:"companhia",clima:"piano"});
+  if(d.media!=null)cenas.push({id:"notas",clima:d.clima});
+  if(d.sequencia>=2)cenas.push({id:"sequencia",clima:"tensao"});
+  cenas.push({id:"creditos",clima:"piano"});
+  cenas.push({id:"resumo",clima:d.clima});
+  return cenas;
+}
+const retroCapas=d=>{
+  const vistas=new Set(),capas=[];
+  [...d.obras.map(o=>o.filme),...d.favoritos].forEach(f=>{
+    const k=chaveDe(f);if(vistas.has(k))return;vistas.add(k);capas.push(f);
+  });
+  return capas;
+};
+const retroPlural=(n,um,muitos)=>n+" "+(n===1?um:muitos);
+function retroCenaHTML(cena,d){
+  const p=d.periodo,capas=retroCapas(d);
+  const parede=capas.slice(0,8);
+  const paredeHTML=parede.length
+    ?'<div class="retro-parede">'+parede.map(f=>posterHTML(f)).join("")+"</div>":"";
+  if(cena.id==="abertura")return '<p class="retro-kicker">⌜CENA⌟ apresenta</p>'+paredeHTML+
+    '<h2 class="retro-titulo">Sua retrospectiva de '+esc(p.tipo==="mes"?MESES[p.mes]:p.ano)+"</h2>"+
+    '<p class="retro-sub">'+(d.sessoes
+      ?retroPlural(d.sessoes,"sessão registrada","sessões registradas")+" no seu diário. Aperta o play na memória."
+      :"O começo da sua história no CENA, com os favoritos que já dizem quem você é.")+"</p>";
+  if(cena.id==="comeco")return '<p class="retro-kicker">O começo da história</p>'+
+    '<h2 class="retro-titulo">Toda maratona começa com a primeira sessão.</h2>'+
+    '<p class="retro-sub">Em '+esc(p.rotulo.toLowerCase())+" seu diário ainda está nascendo. "+
+    (d.favoritos.length?"Mas seus favoritos já contam o enredo: "+esc(d.favoritos.slice(0,3).map(f=>f.title).join(", "))+"."
+      :"Favorite seus títulos e registre a primeira sessão pra retrospectiva ganhar corpo.")+"</p>"+paredeHTML;
+  if(cena.id==="numeros"){
+    const stats=[
+      [d.sessoes,retroPlural(d.sessoes,"sessão","sessões").replace(/^\d+ /,"")+" no diário"],
+      [d.obras.length,retroPlural(d.obras.length,"obra","obras").replace(/^\d+ /,"")+" diferentes"],
+      d.minutos?[Math.round(d.horas*10)/10,"horas de filme"]:[d.filmes,retroPlural(d.filmes,"filme","filmes").replace(/^\d+ /,"")],
+      [d.series,retroPlural(d.series,"série","séries").replace(/^\d+ /,"")]
+    ];
+    return '<p class="retro-kicker">'+esc(p.rotulo)+" em números</p>"+
+      '<div class="retro-numero" data-conta="'+d.sessoes+'">0</div>'+
+      '<p class="retro-sub">'+retroPlural(d.sessoes,"vez","vezes")+" você apertou o play e registrou.</p>"+
+      '<div class="retro-grade">'+stats.map(([n,r])=>
+        '<div class="retro-stat"><b data-conta="'+n+'">0</b><span>'+esc(r)+"</span></div>").join("")+"</div>";
+  }
+  if(cena.id==="generos"||cena.id==="gosto"){
+    const lista=(cena.id==="generos"?d.generos:d.perfil.generos).slice(0,4);
+    const max=lista[0][1];
+    return '<p class="retro-kicker">'+(cena.id==="generos"?"Seu gênero dominante":"Seu perfil de gosto")+"</p>"+
+      '<h2 class="retro-titulo">'+esc(lista[0][0])+"</h2>"+
+      '<p class="retro-sub">'+(cena.id==="generos"
+        ?"Foi o clima que mais apareceu nas suas sessões."
+        :"Calculado dos seus favoritos, notas e curtidas.")+"</p>"+
+      '<div class="retro-barras">'+lista.map(([nome,n])=>
+        '<div class="retro-barra-genero"><span>'+esc(nome)+'</span><b>'+
+        (cena.id==="generos"?retroPlural(n,"sessão","sessões"):Math.round(n/d.perfil.generos.reduce((s,[,v])=>s+v,0)*100)+"%")+
+        '</b><span class="trilho"><i data-largura="'+Math.round(n/max*100)+'"></i></span></div>').join("")+"</div>";
+  }
+  if(cena.id==="obra"||cena.id==="favorito"){
+    const filme=cena.id==="obra"?d.melhor.filme:d.favoritos[0];
+    const nota=cena.id==="obra"?d.melhor.entrada.rating:null;
+    return '<p class="retro-kicker">'+(cena.id==="obra"?"A obra que definiu o período":"Um favorito pra chamar de seu")+"</p>"+
+      '<div class="retro-capa-grande">'+posterHTML(filme)+"</div>"+
+      '<h2 class="retro-titulo menor" style="text-align:center">'+esc(filme.title)+"</h2>"+
+      '<p class="retro-sub" style="text-align:center">'+
+      (nota!=null?"Sua nota: <b>"+fmtNota(nota)+"/10</b> — "+esc(notaPalavra(nota))
+        :esc([filme.year,(filme.genres||[])[0]?.name].filter(Boolean).join(" · ")))+"</p>";
+  }
+  if(cena.id==="diretor"){
+    const [nome,n]=d.diretores[0];
+    return '<p class="retro-kicker">Diretor ou criador do período</p>'+
+      '<h2 class="retro-titulo">'+esc(nome)+"</h2>"+
+      '<p class="retro-sub">'+retroPlural(n,"obra","obras")+" no seu diário "+
+      (p.tipo==="mes"?"neste mês":"neste ano")+". Nome pra ficar de olho nos próximos lançamentos.</p>"+
+      (d.diretores.length>1?'<div class="retro-lista">'+d.diretores.slice(0,3).map(([nm,q])=>
+        '<div class="linha"><span>'+esc(nm)+"</span><b>"+retroPlural(q,"obra","obras")+"</b></div>").join("")+"</div>":"");
+  }
+  if(cena.id==="decada"){
+    const [dec,n]=d.decadas[0];
+    return '<p class="retro-kicker">Viagem no tempo</p>'+
+      '<div class="retro-numero">Anos '+dec+"</div>"+
+      '<p class="retro-sub">'+retroPlural(n,"obra","obras")+" do período vieram dessa década. "+
+      (dec<2000?"Você não assiste só lançamento: você escava clássico.":"Seu gosto mora bem aí.")+"</p>";
+  }
+  if(cena.id==="onde"){
+    const [nome,n]=d.onde[0];
+    const frase={Cinema:"A tela grande chamou e você foi.",Streaming:"O sofá venceu — e venceu bem.",
+      HAVEN:"Sessão na sala Filminho, do seu jeito.",DVD:"Mídia física, ritual completo.",
+      "Blu-ray":"Mídia física em alta definição, como manda o figurino."}[nome]||"";
+    return '<p class="retro-kicker">Onde você assistiu</p>'+
+      '<h2 class="retro-titulo">'+esc(nome)+"</h2>"+
+      '<p class="retro-sub">'+frase+"</p>"+
+      '<div class="retro-lista">'+d.onde.map(([nm,q])=>
+        '<div class="linha"><span>'+esc(nm)+"</span><b>"+retroPlural(q,"sessão","sessões")+"</b></div>").join("")+"</div>";
+  }
+  if(cena.id==="companhia"){
+    const [nome,n]=d.companhias[0];
+    const bruna=/bruna/i.test(nome);
+    return '<p class="retro-kicker">'+(bruna?"Noite a dois":"Boa companhia")+"</p>"+
+      '<h2 class="retro-titulo">Com '+esc(nome)+"</h2>"+
+      '<p class="retro-sub">'+retroPlural(n,"sessão","sessões")+" juntos no período."+
+      (bruna?" Sala Filminho aberta, filme rodando, ninguém mexendo no celular.":"")+"</p>"+
+      (d.companhias.length>1?'<div class="retro-lista">'+d.companhias.slice(0,3).map(([nm,q])=>
+        '<div class="linha"><span>'+esc(nm)+"</span><b>"+q+"</b></div>").join("")+"</div>":"");
+  }
+  if(cena.id==="notas"){
+    const ext=d.externas;
+    const cartoes=['<div class="retro-stat"><b>'+fmtNota(Math.round(d.media*10)/10)+'</b><span>sua nota média</span></div>'];
+    if(ext?.imdb!=null)cartoes.push('<div class="retro-stat"><b>'+fmtNota(Math.round(ext.imdb*10)/10)+'</b><span>IMDb das mesmas obras</span></div>');
+    if(ext?.rt!=null)cartoes.push('<div class="retro-stat"><b>'+Math.round(ext.rt)+'%</b><span>Rotten Tomatoes</span></div>');
+    const veredito=ext?.imdb!=null
+      ?(d.media>=ext.imdb?"Você foi mais generoso que a multidão do IMDb."
+        :"Você foi mais exigente que a multidão do IMDb.")
+      :"Sua régua, suas regras.";
+    return '<p class="retro-kicker">Sua régua</p>'+
+      '<h2 class="retro-titulo menor">'+veredito+"</h2>"+
+      '<div class="retro-notas-linha">'+cartoes.join("")+"</div>"+
+      '<p class="retro-sub">Média das suas notas nas obras avaliadas do período.</p>';
+  }
+  if(cena.id==="sequencia")return '<p class="retro-kicker">Maratona</p>'+
+    '<div class="retro-numero" data-conta="'+d.sequencia+'">0</div>'+
+    '<p class="retro-sub">dias seguidos registrando sessão. Isso não é hobby, é compromisso.</p>';
+  if(cena.id==="creditos"){
+    const obras=d.obras.length?d.obras.map(o=>o.filme):d.favoritos;
+    const linhas=obras.map(f=>'<p><span class="papel">'+esc([f.year,(f.genres||[])[0]?.name].filter(Boolean).join(" · ")||"Obra")+
+      '</span><br><span class="nome">'+esc(f.title)+"</span></p>").join("");
+    return '<p class="retro-kicker" style="text-align:center">Créditos finais</p>'+
+      '<div class="retro-creditos"><div class="retro-creditos-interno" style="--retro-creditos-tempo:'+
+      Math.max(8,obras.length*2.4)+'s">'+
+      '<p><span class="papel">Estrelando</span><br><span class="nome">'+esc(primeiroNome())+"</span></p>"+
+      linhas+
+      '<p><span class="papel">Trilha original gerada no CENA</span><br><span class="nome">'+
+      esc(RETRO_CLIMAS[d.clima].faixa)+"</span></p>"+
+      '<p><span class="papel">Fim</span></p></div></div>';
+  }
+  const generoTop=d.generos[0]?.[0]||d.perfil.generos[0]?.[0]||null;
+  return '<p class="retro-kicker">Cartão-resumo</p>'+
+    '<div class="retro-resumo"><span class="brand">⌜CENA⌟</span>'+
+    '<h2 class="retro-titulo menor">Retrospectiva de '+esc(p.rotulo)+"</h2>"+
+    (capas.length?'<div class="capas">'+capas.slice(0,4).map(f=>posterHTML(f)).join("")+"</div>":"")+
+    '<div class="retro-lista">'+
+    '<div class="linha"><span>Sessões</span><b>'+d.sessoes+"</b></div>"+
+    (generoTop?'<div class="linha"><span>Gênero dominante</span><b>'+esc(generoTop)+"</b></div>":"")+
+    (d.melhor?'<div class="linha"><span>Obra do período</span><b>'+esc(d.melhor.filme.title)+"</b></div>":"")+
+    (d.media!=null?'<div class="linha"><span>Sua nota média</span><b>'+fmtNota(Math.round(d.media*10)/10)+"/10</b></div>":"")+
+    "</div>"+
+    '<p class="small muted">Trilha: '+esc(RETRO_CLIMAS[d.clima].faixa)+", criada ao vivo pra você.</p></div>"+
+    '<button type="button" class="retro-assistir" data-retro-recomecar>↻ Ver de novo</button>';
+}
+/* trilha original gerada com WebAudio — uma composição por clima */
+const retroMusica={
+  ctx:null,master:null,timer:null,clima:null,passo:0,proximo:0,ligada:true,
+  padroes:{
+    viagem:{bpm:76,onda:"sine",acordes:[[45,52,59,64],[41,48,55,60],[43,50,57,62],[40,47,54,59]],arp:[0,2,3,2,1,2,3,2],baixo:0},
+    heroi:{bpm:92,onda:"sawtooth",acordes:[[48,55,60,64],[45,52,57,60],[41,48,53,57],[43,50,55,59]],arp:[0,1,2,3,2,1,2,3],baixo:0},
+    tensao:{bpm:104,onda:"triangle",acordes:[[40,43,47],[40,43,47],[38,41,45],[39,42,46]],arp:[0,0,1,0,2,0,1,0],baixo:0},
+    piano:{bpm:68,onda:"triangle",acordes:[[48,52,55,59],[45,48,52,55],[41,45,48,52],[43,47,50,55]],arp:[0,2,1,3,2,1,2,0],baixo:0}
+  },
+  freq:midi=>440*Math.pow(2,(midi-69)/12),
+  nota(midi,quando,duracao,tipo,volume,filtro){
+    const ctx=this.ctx,osc=ctx.createOscillator(),ganho=ctx.createGain();
+    osc.type=tipo;osc.frequency.value=this.freq(midi);
+    ganho.gain.setValueAtTime(0,quando);
+    ganho.gain.linearRampToValueAtTime(volume,quando+Math.min(.04,duracao*.2));
+    ganho.gain.exponentialRampToValueAtTime(.0001,quando+duracao);
+    let destino=ganho;
+    if(filtro){const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=filtro;
+      ganho.connect(f);destino=f}
+    osc.connect(ganho);destino.connect(this.master);
+    osc.start(quando);osc.stop(quando+duracao+.05);
+  },
+  agendar(){
+    if(!this.ctx||!this.clima)return;
+    const padrao=this.padroes[this.clima],batida=60/padrao.bpm/2;
+    while(this.proximo<this.ctx.currentTime+.35){
+      const compasso=Math.floor(this.passo/8)%padrao.acordes.length;
+      const acorde=padrao.acordes[compasso],pos=this.passo%8,t=this.proximo;
+      if(pos===0)acorde.forEach(m=>this.nota(m,t,batida*8.4,this.clima==="heroi"?"sawtooth":"triangle",
+        this.clima==="heroi"?.028:.04,this.clima==="heroi"?900:1600));
+      if(pos%2===0)this.nota(acorde[0]-12,t,batida*1.8,"sine",.11);
+      const idx=padrao.arp[pos];
+      this.nota(acorde[idx% acorde.length]+12,t,batida*1.7,padrao.onda,
+        this.clima==="tensao"?.07:.055,this.clima==="heroi"?1400:3200);
+      if(this.clima==="tensao"&&pos%2===1)this.nota(acorde[0]+24,t,batida*.5,"square",.018,2400);
+      this.passo++;this.proximo+=batida;
+    }
+  },
+  tocar(clima){
+    this.clima=clima;
+    if(!this.ligada)return;
+    if(!this.ctx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      this.ctx=new AC();
+      this.master=this.ctx.createGain();this.master.gain.value=.85;
+      const eco=this.ctx.createDelay(1);eco.delayTime.value=.34;
+      const ecoGanho=this.ctx.createGain();ecoGanho.gain.value=.22;
+      const ecoFiltro=this.ctx.createBiquadFilter();ecoFiltro.type="lowpass";ecoFiltro.frequency.value=1800;
+      this.master.connect(this.ctx.destination);
+      this.master.connect(eco);eco.connect(ecoFiltro);ecoFiltro.connect(ecoGanho);
+      ecoGanho.connect(eco);ecoGanho.connect(this.ctx.destination);
+    }
+    if(this.ctx.state==="suspended")this.ctx.resume();
+    if(!this.timer){
+      this.passo=0;this.proximo=this.ctx.currentTime+.06;
+      this.timer=setInterval(()=>this.agendar(),120);this.agendar();
+    }
+  },
+  parar(){
+    if(this.timer){clearInterval(this.timer);this.timer=null}
+    if(this.ctx)this.ctx.suspend();
+  },
+  alternar(){
+    this.ligada=!this.ligada;
+    if(this.ligada&&this.clima)this.tocar(this.clima);else this.parar();
+    return this.ligada;
+  }
+};
+const retroEstado={aberta:false,dados:null,cenas:[],indice:0,raf:null,inicioCena:0,
+  duracao:5600,pausado:false,restante:0,periodo:null};
+function retroEntradaHTML(){
+  const {meses}=retroPeriodos();
+  return '<section class="sec" data-retrospectiva><button type="button" class="retro-entrada" data-retro-abrir>'+
+    '<span class="retro-play" aria-hidden="true">▶</span><span style="flex:1;min-width:0">'+
+    "<b>Sua retrospectiva</b><span>Mensal e anual, com trilha criada pro seu gosto · "+
+    esc(meses[0].rotulo)+" e "+new Date().getFullYear()+"</span></span>"+
+    '<span aria-hidden="true" style="color:var(--muted)">›</span></button></section>';
+}
+function ligarRetrospectiva(){
+  $$("[data-retro-abrir]").forEach(b=>b.onclick=()=>abrirRetrospectiva());
+}
+function abrirRetrospectiva(){
+  fecharRetrospectiva();
+  const {meses,anos}=retroPeriodos();
+  retroEstado.periodo=meses[0];
+  const overlay=document.createElement("div");
+  overlay.className="retro-overlay";overlay.id="retro-overlay";
+  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+  overlay.setAttribute("aria-label","Retrospectiva do CENA");
+  overlay.innerHTML='<div class="retro-palco" data-retrospectiva>'+
+    '<div class="retro-seletor" id="retro-seletor">'+
+      '<div style="display:flex;align-items:center;gap:10px"><span class="brand" style="flex:1">⌜CENA⌟</span>'+
+      '<button type="button" class="retro-icone" data-retro-fechar aria-label="Fechar retrospectiva">✕</button></div>'+
+      '<p class="retro-kicker">Retrospectiva</p>'+
+      '<h2 class="retro-titulo">Seu cinema, em filme.</h2>'+
+      '<p class="retro-sub">Escolha o período. As cenas e a trilha nascem do seu diário e dos seus gêneros.</p>'+
+      '<div><p class="sec-label" style="margin-bottom:10px">Mensal</p><div class="retro-opcoes" id="retro-meses">'+
+        meses.map((p,i)=>'<button type="button" class="chip'+(i===0?" on":"")+'" data-retro-periodo="mes:'+p.ano+":"+p.mes+'">'+esc(p.rotulo)+"</button>").join("")+
+      '</div></div>'+
+      '<div><p class="sec-label" style="margin-bottom:10px">Anual</p><div class="retro-opcoes" id="retro-anos">'+
+        anos.map(p=>'<button type="button" class="chip" data-retro-periodo="ano:'+p.ano+'">'+p.ano+"</button>").join("")+
+      '</div></div>'+
+      '<button type="button" class="retro-assistir" id="retro-comecar">▶ Assistir retrospectiva</button>'+
+      '<button type="button" class="btn-quiet" id="retro-som-seletor" aria-pressed="'+retroMusica.ligada+'">'+
+        (retroMusica.ligada?"🔊 Trilha ligada":"🔇 Trilha desligada")+"</button>"+
+    "</div>"+
+    '<div id="retro-player" hidden>'+
+      '<div class="retro-topo"><div class="retro-progressos" id="retro-progressos"></div>'+
+      '<div class="retro-barra"><span class="brand">⌜CENA⌟</span>'+
+      '<span class="retro-periodo-rotulo" id="retro-rotulo"></span>'+
+      '<button type="button" class="retro-icone" id="retro-som" aria-label="Ligar ou desligar a trilha">🔊</button>'+
+      '<button type="button" class="retro-icone" data-retro-fechar aria-label="Fechar retrospectiva">✕</button></div></div>'+
+      '<div class="retro-cena" id="retro-cena"></div>'+
+      '<div class="retro-grao"></div>'+
+      '<div class="retro-rodape"><span class="retro-faixa" id="retro-faixa"></span>'+
+      '<span class="tiny muted">toque avança · segurar pausa</span></div>'+
+    "</div></div>";
+  document.body.appendChild(overlay);
+  document.body.style.overflow="hidden";
+  retroEstado.aberta=true;
+  const escolher=btn=>{
+    $$("[data-retro-periodo]").forEach(b=>b.classList.toggle("on",b===btn));
+    const partes=btn.dataset.retroPeriodo.split(":");
+    retroEstado.periodo=partes[0]==="mes"
+      ?{tipo:"mes",ano:Number(partes[1]),mes:Number(partes[2]),
+        rotulo:MESES[Number(partes[2])].replace(/^./,c=>c.toUpperCase())+" de "+partes[1]}
+      :{tipo:"ano",ano:Number(partes[1]),mes:null,rotulo:partes[1]};
+  };
+  overlay.querySelectorAll("[data-retro-periodo]").forEach(b=>b.onclick=()=>escolher(b));
+  overlay.querySelectorAll("[data-retro-fechar]").forEach(b=>b.onclick=ev=>{
+    ev.stopPropagation();fecharRetrospectiva();
+  });
+  const somSeletor=$("#retro-som-seletor");
+  somSeletor.onclick=()=>{
+    const ligada=retroMusica.alternar();
+    somSeletor.textContent=ligada?"🔊 Trilha ligada":"🔇 Trilha desligada";
+    somSeletor.setAttribute("aria-pressed",String(ligada));
+    retroAtualizarBotaoSom();
+  };
+  $("#retro-som").onclick=ev=>{
+    ev.stopPropagation();
+    retroMusica.alternar();retroAtualizarBotaoSom();
+  };
+  $("#retro-comecar").onclick=()=>retroComecar();
+  const palco=overlay.querySelector(".retro-palco");
+  let toqueInicio=0,toqueX=0,segurando=false;
+  palco.addEventListener("pointerdown",ev=>{
+    if($("#retro-player").hidden||ev.target.closest("button"))return;
+    toqueInicio=Date.now();toqueX=ev.clientX;segurando=true;
+    retroPausar(true);
+  });
+  palco.addEventListener("pointerup",ev=>{
+    if($("#retro-player").hidden||!segurando)return;
+    segurando=false;
+    const dur=Date.now()-toqueInicio;
+    retroPausar(false);
+    if(dur<280&&!ev.target.closest("button")){
+      const rect=palco.getBoundingClientRect();
+      if(ev.clientX-rect.left<rect.width/3)retroIr(retroEstado.indice-1);
+      else retroIr(retroEstado.indice+1);
+    }
+  });
+  palco.addEventListener("pointercancel",()=>{segurando=false;retroPausar(false)});
+  document.addEventListener("keydown",retroTeclas);
+}
+function retroTeclas(e){
+  if(!retroEstado.aberta)return;
+  if(e.key==="Escape")fecharRetrospectiva();
+  else if(e.key==="ArrowRight")retroIr(retroEstado.indice+1);
+  else if(e.key==="ArrowLeft")retroIr(retroEstado.indice-1);
+}
+function retroAtualizarBotaoSom(){
+  const b=$("#retro-som");if(b)b.textContent=retroMusica.ligada?"🔊":"🔇";
+}
+async function retroBuscarExternas(d){
+  const obras=d.obras.filter(o=>o.entradas.some(e=>e.rating!=null)).slice(0,8);
+  if(!obras.length)return;
+  const notas=await Promise.all(obras.map(o=>buscarNotas(o.filme).catch(()=>null)));
+  const validas=notas.filter(Boolean);
+  if(!validas.length)return;
+  const mediaDe=campo=>{
+    const vs=validas.map(n=>n[campo]).filter(v=>v!=null);
+    return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;
+  };
+  d.externas={imdb:mediaDe("imdb"),rt:mediaDe("rt")};
+  if(retroEstado.aberta&&retroEstado.dados===d&&
+     retroEstado.cenas[retroEstado.indice]?.id==="notas")retroMostrarCena(false);
+}
+function retroComecar(){
+  const d=retroDados(retroEstado.periodo);
+  retroEstado.dados=d;
+  retroEstado.cenas=retroCenas(d);
+  retroEstado.indice=0;
+  $("#retro-seletor").hidden=true;
+  $("#retro-player").hidden=false;
+  $("#retro-rotulo").textContent="Retrospectiva · "+d.periodo.rotulo;
+  $("#retro-progressos").innerHTML=retroEstado.cenas.map(()=>"<i><b></b></i>").join("");
+  retroAtualizarBotaoSom();
+  retroMostrarCena(true);
+  retroBuscarExternas(d);
+}
+function retroDuracaoCena(cena,d){
+  if(cena.id==="creditos")return Math.max(9000,(d.obras.length||d.favoritos.length)*2400+3000);
+  if(cena.id==="resumo")return 9000;
+  if(cena.id==="abertura")return 6200;
+  return 5600;
+}
+function retroMostrarCena(reiniciarTempo){
+  const d=retroEstado.dados,cena=retroEstado.cenas[retroEstado.indice];
+  if(!d||!cena)return;
+  const el=$("#retro-cena");
+  el.innerHTML=retroCenaHTML(cena,d);
+  el.style.animation="none";void el.offsetWidth;el.style.animation="";
+  const recomecar=el.querySelector("[data-retro-recomecar]");
+  if(recomecar)recomecar.onclick=ev=>{ev.stopPropagation();retroIr(0)};
+  retroMusica.tocar(cena.clima);
+  $("#retro-faixa").innerHTML="♪ <b>"+esc(RETRO_CLIMAS[cena.clima].faixa)+"</b> · trilha gerada agora";
+  const reduzido=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.querySelectorAll("[data-conta]").forEach(n=>{
+    const alvo=Number(n.dataset.conta),decimal=String(alvo).includes(".");
+    if(reduzido){n.textContent=decimal?fmtNota(alvo):alvo;return}
+    const t0=performance.now(),dur=1100;
+    const passo=t=>{
+      const f=Math.min(1,(t-t0)/dur),v=alvo*(1-Math.pow(1-f,3));
+      n.textContent=decimal?fmtNota(Math.round(v*10)/10):Math.round(v);
+      if(f<1&&n.isConnected)requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  });
+  requestAnimationFrame(()=>el.querySelectorAll("[data-largura]").forEach(b=>{
+    b.style.width=b.dataset.largura+"%";
+  }));
+  if(reiniciarTempo){
+    retroEstado.duracao=retroDuracaoCena(cena,d);
+    retroEstado.inicioCena=performance.now();
+    retroEstado.restante=retroEstado.duracao;
+    retroEstado.pausado=false;
+    retroRelogio();
+  }
+}
+function retroRelogio(){
+  cancelAnimationFrame(retroEstado.raf);
+  const passo=()=>{
+    if(!retroEstado.aberta||$("#retro-player")?.hidden)return;
+    const barras=$$("#retro-progressos i b");
+    barras.forEach((b,i)=>{
+      b.style.width=i<retroEstado.indice?"100%":i>retroEstado.indice?"0%":
+        Math.min(100,(retroEstado.duracao-retroEstado.restante)/retroEstado.duracao*100)+"%";
+    });
+    if(!retroEstado.pausado){
+      const agora=performance.now();
+      retroEstado.restante-=agora-retroEstado.inicioCena;
+      retroEstado.inicioCena=agora;
+      if(retroEstado.restante<=0){
+        if(retroEstado.indice<retroEstado.cenas.length-1){retroIr(retroEstado.indice+1);return}
+        retroEstado.restante=0;
+      }
+    }else retroEstado.inicioCena=performance.now();
+    retroEstado.raf=requestAnimationFrame(passo);
+  };
+  retroEstado.raf=requestAnimationFrame(passo);
+}
+function retroPausar(pausar){
+  retroEstado.pausado=pausar;
+  retroEstado.inicioCena=performance.now();
+}
+function retroIr(indice){
+  if(!retroEstado.cenas.length)return;
+  retroEstado.indice=Math.max(0,Math.min(retroEstado.cenas.length-1,indice));
+  retroMostrarCena(true);
+}
+function fecharRetrospectiva(){
+  const overlay=$("#retro-overlay");
+  if(overlay)overlay.remove();
+  if(retroEstado.aberta)document.body.style.overflow="";
+  retroEstado.aberta=false;
+  cancelAnimationFrame(retroEstado.raf);
+  retroMusica.parar();
+  document.removeEventListener("keydown",retroTeclas);
+}
 /* notícias */
 const noticiasEstado={filtro:"tudo",itens:null,carregando:false};
 const FONTES_RSS=[
@@ -2358,6 +2960,7 @@ async function telaInicio(){
     "<div><h1>"+saudacao()+", "+esc(primeiroNome())+'.</h1><p class="muted" style="margin-top:6px;font-size:14px">A sala está pronta. O que vai ser hoje?</p></div></header>';
   if(vazio)html+=secaoVaziaInicio();
   else html+='<section class="sec hoje-card" data-ambicioso data-hoje-fechado data-hoje-animacao id="hoje-box"></section>';
+  if(ultimos.length||S.favorites.length)html+=retroEntradaHTML();
   if(seriesAssistindo.length||cont){
     html+='<section class="sec"><h2>Continuar vendo</h2><div style="display:flex;flex-direction:column;gap:10px">'+
       seriesAssistindo.map(e=>{const f=filmeDe(e);return '<a class="continue-card" href="'+rotaObra(f)+'">'+
@@ -2409,6 +3012,7 @@ async function telaInicio(){
   html+="</div></main>";
   casca("inicio",html);
   ligarRecomendados();
+  ligarRetrospectiva();
   desenharHoje();
 }
 
@@ -3323,6 +3927,7 @@ function telaPerfil(){
     gradeFav("tv","Séries favoritas","serie")+
     perfilGostoHTML()+
     retrospectivaHTML()+
+    retroEntradaHTML()+
     '<div class="profile-cols"><div class="stack" style="gap:26px">'+
       '<section class="sec"><h2 class="sec-label">Seu ano</h2><div class="ano-faixa">'+
         '<div class="ano-item"><b>'+st.filmes+'</b><span>filmes</span></div>'+
@@ -3352,6 +3957,7 @@ function telaPerfil(){
         :"")+
     "</div></div>"+
     "</div></main>");
+  ligarRetrospectiva();
   const ingressoBtn=$("#ingresso-gosto");
   if(ingressoBtn)ingressoBtn.onclick=()=>{
     const corpo=$("#ingresso-corpo"),abrir=corpo.hidden;
