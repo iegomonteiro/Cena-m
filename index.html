@@ -460,7 +460,6 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 .perfil-banner{position:relative;height:132px;border-radius:18px;overflow:hidden;background:linear-gradient(140deg,#2A1E0C,var(--surface) 70%)}
 .perfil-banner img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
 .perfil-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,14,19,.18),rgba(11,14,19,.55))}
-.perfil-banner .brand{position:absolute;left:16px;top:14px;z-index:2;text-shadow:0 2px 12px rgba(0,0,0,.7)}
 .perfil-engrenagem{position:absolute;right:12px;top:12px;z-index:2;width:42px;height:42px;border-radius:50%;background:rgba(11,14,19,.62);border:1px solid rgba(242,239,233,.22);color:var(--text);display:flex;align-items:center;justify-content:center}
 .perfil-engrenagem svg{width:20px;height:20px}
 .perfil-topo{display:flex;align-items:flex-end;gap:14px;margin-top:-36px;padding:0 4px;position:relative;z-index:3}
@@ -780,7 +779,6 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .perfil-banner{height:216px;border-radius:22px}
   .perfil-banner img{object-position:center 32%}
   .perfil-banner::after{background:linear-gradient(180deg,rgba(11,14,19,.22),transparent 38%,rgba(11,14,19,.62))}
-  .perfil-banner .brand{left:22px;top:18px}
   .perfil-topo{margin-top:-46px;padding:0 22px}
   .perfil-topo .avatar{width:96px;height:96px;font-size:38px}
   .perfil-id{padding:0 22px}
@@ -6961,8 +6959,7 @@ function telaPerfil(){
   const mostrarNotas=S.profile?.mostrar_notas!==false;
   casca("perfil",'<main class="wrap"><div class="stack perfil-stack" data-perfil-limpo data-perfil-completo>'+
     '<header>'+
-      '<div class="perfil-banner'+(capa&&!/image\.tmdb\.org/.test(capa)?" perfil-banner-upload":"")+'">'+imgNitidaHTML(capa,"")+
-      '<span class="brand">⌜CENA⌟</span>'+
+      '<div class="perfil-banner'+(capa&&!/image\.tmdb\.org/.test(capa)?" perfil-banner-upload":"")+'" data-banner-sem-marca>'+imgNitidaHTML(capa,"")+
       '<a class="perfil-engrenagem" href="#/perfil/configuracoes" aria-label="Configurações">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>'+
       '<div class="perfil-topo">'+avatarHTML(false)+
@@ -7120,8 +7117,7 @@ function telaEditarPerfil(){
     "</div></div></main>");
   const desenharPrevia=()=>{
     const capa=capaPreview||draft.capa_url||capaPerfilURL();
-    $("#previa-banner").innerHTML=imgNitidaHTML(capa,"")+
-      '<span class="brand">⌜CENA⌟</span>';
+    $("#previa-banner").innerHTML=imgNitidaHTML(capa,"");
     const foto=fotoPreview||draft.avatar_url;
     const preset=PRESETS_AVATAR.find(x=>x.id===draft.avatar_color);
     $("#previa-avatar").innerHTML='<span class="avatar"'+(foto?"":' style="background:'+(preset?preset.css:avatarFundo())+';color:#fff"')+">"+
