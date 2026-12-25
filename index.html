@@ -500,6 +500,13 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 .pessoa-ficha span{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .pessoa-ficha b{display:block;margin-top:3px;font-size:13px;font-weight:600;color:var(--text);line-height:1.4;overflow-wrap:break-word}
 .pessoa-ficha a{color:var(--accent)}
+.pessoa-esqueleto{background:linear-gradient(100deg,var(--surface) 40%,rgba(242,239,233,.09) 50%,var(--surface) 60%);background-size:200% 100%;border-radius:10px;animation:pessoa-brilho 1.2s ease-in-out infinite}
+.pessoa-esqueleto.linha{height:13px;margin-top:10px}
+.pessoa-esqueleto.linha.curta{width:55%}
+.pessoa-esqueleto.capa{aspect-ratio:2/3;border-radius:12px}
+@keyframes pessoa-brilho{from{background-position:180% 0}to{background-position:-20% 0}}
+@media (prefers-reduced-motion:reduce){.pessoa-esqueleto{animation:none}}
+body.no-anim .pessoa-esqueleto{animation:none}
 /* retrospectiva fechada: tira de filme que desenrola no toque.
    Fechada, os quadros ficam escuros e vazios; as capas só surgem
    quando abre, acendendo quadro a quadro atrás do feixe. */
@@ -870,7 +877,7 @@ function capaPerfilURL(){
    nada é inventado. */
 function fotoPessoaHTML(pessoa,classe){
   return pessoa.profile_path
-    ?'<img class="'+(classe||"ator-foto")+'" src="'+IMG+"w342"+esc(pessoa.profile_path)+'" alt="Foto de '+esc(pessoa.name)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;ator-foto-fallback&quot;>'+esc((pessoa.name[0]||"?").toUpperCase())+'</span>\'">'
+    ?'<img class="'+(classe||"ator-foto")+'" src="'+IMG+"w185"+esc(pessoa.profile_path)+'" alt="Foto de '+esc(pessoa.name)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;ator-foto-fallback&quot;>'+esc((pessoa.name[0]||"?").toUpperCase())+'</span>\'">'
     :'<span class="ator-foto-fallback" aria-hidden="true">'+esc((pessoa.name[0]||"?").toUpperCase())+"</span>";
 }
 function filmografiaBemAvaliada(creditos){
@@ -1017,125 +1024,252 @@ async function traduzirBioPessoa(bio,nomes){
   if(!texto||typeof traduzirTexto!=="function")return null;
   return traduzirTexto(texto,{nomesExtras:nomes||[],protegerProprios:true});
 }
-const pessoaCache=new Map();
-async function buscarPessoaCompleta(ator){
+/* ===== pessoa rápida: folha progressiva, sem seção esperando a outra =====
+   Antes, a folha só montava depois de detalhes+créditos+bio em inglês
+   (em sequência) — e ainda tropeçava numa variável que não existia,
+   ficando presa no "Buscando a filmografia…". Agora ela abre na hora
+   com nome/foto/papel do elenco e o "Com você" local; identidade,
+   filmografia, conhecido por/fichinhas e biografia entram cada um
+   quando chegam, com chamadas em paralelo e cache por pessoa. */
+const PESSOA_CACHE_KEY="cena-pessoa-v1";
+const PESSOA_TTL=7*24*60*60*1000;
+const pessoaSessao=new Map(); /* id -> {detalhes,creditos,completa} promessas */
+let pessoaFolhaSeq=0;
+const GENEROS_PESSOA={28:"Ação",12:"Aventura",16:"Animação",35:"Comédia",
+  80:"Crime",99:"Documentário",18:"Drama",10751:"Família",14:"Fantasia",
+  36:"História",27:"Terror",10402:"Música",9648:"Mistério",10749:"Romance",
+  878:"Ficção científica",10770:"Cinema TV",53:"Thriller",10752:"Guerra",
+  37:"Faroeste",10759:"Ação e aventura",10762:"Kids",10763:"Notícias",
+  10764:"Reality",10765:"Ficção e fantasia",10766:"Novela",10767:"Talk show",
+  10768:"Guerra e política"};
+function nomesGenerosPessoa(){
+  const nomes={...GENEROS_PESSOA};
+  [...(S.generosFilme||[]),...(S.generosSerie||[])].forEach(g=>{nomes[g.id]=g.name});
+  return nomes;
+}
+function comTimeoutPessoa(promessa,ms){
+  return Promise.race([promessa,new Promise((_,rej)=>
+    setTimeout(()=>rej(new Error("demorou demais")),ms||9000))]);
+}
+function lerCachePessoa(){
+  try{return JSON.parse(localStorage.getItem(PESSOA_CACHE_KEY)||"{}")}catch(e){return{}}
+}
+function pessoaCacheValida(reg,agora){
+  return !!(reg&&reg.quando&&reg.dados&&
+    (agora||Date.now())-reg.quando<PESSOA_TTL);
+}
+function gravarCachePessoa(id,dados){
+  try{
+    const cache=lerCachePessoa();
+    cache[id]={quando:Date.now(),dados};
+    const chaves=Object.keys(cache);
+    if(chaves.length>30)
+      chaves.sort((a,b)=>cache[a].quando-cache[b].quando)
+        .slice(0,chaves.length-30).forEach(k=>delete cache[k]);
+    localStorage.setItem(PESSOA_CACHE_KEY,JSON.stringify(cache));
+  }catch(e){}
+}
+function filmeLevePessoa(f){
+  return {tmdb_id:f.tmdb_id,media_type:tipoDe(f),title:f.title,year:f.year||null,
+    poster_path:f.poster_path||null,vote_average:f.vote_average??null,
+    vote_count:f.vote_count||0,popularity:f.popularity||0,character:f.character||""};
+}
+function montarPessoa(ator,detalhes,creditos){
+  creditos=creditos||{};
+  const cast=creditos.cast||[],crew=creditos.crew||[];
+  const dep=detalhes?.known_for_department||"";
+  const cargos=dep==="Directing"?["Director"]
+    :dep==="Writing"?["Writer","Screenplay","Creator","Novel","Story"]
+    :["Creator","Director","Executive Producer","Producer","Writer"];
+  const ehEquipe=dep&&dep!=="Acting"&&crew.length>0;
+  const baseFilmo=ehEquipe?crew.filter(c=>cargos.includes(c.job)):cast;
+  const filmo=filmografiaBemAvaliada(baseFilmo.length?baseFilmo:cast)
+    .slice(0,60).map(filmeLevePessoa);
+  const analise=analisarCreditosPessoa(detalhes,cast,crew,nomesGenerosPessoa());
+  const nomesBio=[ator.name];
+  [...analise.conhecidoPor,...filmo].forEach(o=>{
+    if(o.title&&o.title.length>=3&&!nomesBio.includes(o.title))nomesBio.push(o.title);
+  });
+  const bioPT=String(detalhes?.biography||"").trim();
+  return {
+    detalhes:detalhes?{profile_path:detalhes.profile_path||null,
+      birthday:detalhes.birthday||null,deathday:detalhes.deathday||null,
+      place_of_birth:detalhes.place_of_birth||"",gender:detalhes.gender??null,
+      known_for_department:dep,biography:bioPT}:null,
+    filmo,analise,
+    chavesFilmo:[...new Set([...cast,...crew]
+      .filter(c=>(c.media_type==="movie"||c.media_type==="tv")&&c.id)
+      .map(c=>c.media_type+":"+c.id))],
+    bio:bioPT,bioOriginal:"",bioTraduzida:"",nomesBio:nomesBio.slice(0,40)
+  };
+}
+/* Dispara detalhes e créditos em paralelo (uma vez por pessoa/sessão)
+   e devolve as promessas separadas: quem renderiza não espera o outro. */
+function obterPessoa(ator){
+  const id=String(ator.tmdb_id);
+  if(pessoaSessao.has(id))return pessoaSessao.get(id);
+  let entrada;
   if(S.demo){
     const filmo=(typeof DEMO_OBRAS!=="undefined"?DEMO_OBRAS:[])
       .filter(f=>(f.cast||[]).some(c=>c.name===ator.name))
-      .map(f=>({...f,vote_count:1000,character:(f.cast.find(c=>c.name===ator.name)||{}).character||""}));
-    return {detalhes:null,cast:[],crew:[],filmo,bio:"",bioOriginal:"",bioTraduzida:"",bioIngles:false,nomesBio:[]};
-  }
-  const chave=String(ator.tmdb_id);
-  if(pessoaCache.has(chave))return pessoaCache.get(chave);
-  const promessa=(async()=>{
-    const [detRes,credRes]=await Promise.allSettled([
-      tmdb("/person/"+ator.tmdb_id),
-      tmdb("/person/"+ator.tmdb_id+"/combined_credits")
-    ]);
-    const detalhes=detRes.status==="fulfilled"?detRes.value:null;
-    const creditos=credRes.status==="fulfilled"?credRes.value:{};
-    let bio=String(detalhes?.biography||"").trim();
-    let bioOriginal="",bioTraduzida="";
-    if(!bio&&detalhes){
-      const en=await tmdb("/person/"+ator.tmdb_id,{language:"en-US"}).catch(()=>null);
-      bioOriginal=String(en?.biography||"").trim();
-      if(bioOriginal){
-        /* só usa na hora se já estiver traduzida em cache; a tradução
-           nova roda com a folha aberta e atualiza o texto quando chegar,
-           sem teto de tempo derrubando tudo e sem guardar a falha. */
-        try{
-          const reg=lerCacheTraducao()[chaveTraducao(bioOriginal)];
-          if(reg&&Date.now()-reg.quando<30*864e5)bioTraduzida=reg.traducao;
-        }catch(e){}
-        bio=bioTraduzida||bioOriginal;
-      }
-    }
-    const nomesBio=[ator.name];
-    [...(creditos.cast||[]),...(creditos.crew||[])].forEach(c=>{
-      [c.title,c.name,c.original_title,c.original_name].forEach(t=>{
-        if(t&&String(t).trim().length>=3&&!nomesBio.includes(t))nomesBio.push(t);
+      .map(f=>filmeLevePessoa({...f,vote_count:1000,
+        character:(f.cast.find(c=>c.name===ator.name)||{}).character||""}));
+    const dados={detalhes:null,filmo,chavesFilmo:filmo.map(f=>chaveDe(f)),
+      analise:analisarCreditosPessoa(null,[],[],nomesGenerosPessoa()),
+      bio:"",bioOriginal:"",bioTraduzida:"",nomesBio:[ator.name]};
+    entrada={cache:dados,detalhes:Promise.resolve(null),
+      creditos:Promise.resolve({}),completa:Promise.resolve(dados)};
+  }else{
+    const reg=lerCachePessoa()[id];
+    if(pessoaCacheValida(reg)){
+      entrada={cache:reg.dados,detalhes:Promise.resolve(reg.dados.detalhes),
+        creditos:Promise.resolve({}),completa:Promise.resolve(reg.dados)};
+    }else{
+      const detalhes=comTimeoutPessoa(tmdb("/person/"+ator.tmdb_id));
+      const creditos=comTimeoutPessoa(tmdb("/person/"+ator.tmdb_id+"/combined_credits"));
+      /* evita rejeição não tratada quando só um dos lados é ouvido */
+      detalhes.catch(()=>{});creditos.catch(()=>{});
+      const completa=Promise.allSettled([detalhes,creditos]).then(([d,c])=>{
+        if(d.status!=="fulfilled"&&c.status!=="fulfilled")
+          throw new Error("não deu pra buscar a pessoa agora");
+        const dados=montarPessoa(ator,
+          d.status==="fulfilled"?d.value:null,
+          c.status==="fulfilled"?c.value:{});
+        entrada.cache=dados;
+        gravarCachePessoa(id,dados);
+        return dados;
       });
-    });
-    const dep=detalhes?.known_for_department||"";
-    const cargos=dep==="Directing"?["Director"]
-      :dep==="Writing"?["Writer","Screenplay","Creator","Novel","Story"]
-      :["Creator","Director","Executive Producer","Producer","Writer"];
-    const baseFilmo=dep&&dep!=="Acting"&&(creditos.crew||[]).length
-      ?(creditos.crew||[]).filter(c=>cargos.includes(c.job))
-      :(creditos.cast||[]);
-    return {detalhes,cast:creditos.cast||[],crew:creditos.crew||[],
-      filmo:filmografiaBemAvaliada(baseFilmo.length?baseFilmo:creditos.cast),bio,bioOriginal,bioTraduzida,
-      bioIngles:!!bioOriginal&&!bioTraduzida,nomesBio};
-  })();
-  pessoaCache.set(chave,promessa);
-  try{return await promessa}
-  catch(e){pessoaCache.delete(chave);throw e}
+      completa.catch(()=>{if(pessoaSessao.get(id)===entrada)pessoaSessao.delete(id)});
+      entrada={cache:null,detalhes,creditos,completa};
+    }
+  }
+  pessoaSessao.set(id,entrada);
+  return entrada;
 }
-async function abrirPessoa(ator){
-  abrirFolha('<div class="pessoa-cabecalho" data-pessoa>'+fotoPessoaHTML(ator)+
-    '<div style="min-width:0"><h2 style="font-size:22px;line-height:1.2">'+esc(ator.name)+"</h2>"+
-    (ator.known_for?'<p class="small muted" style="margin-top:4px">'+esc(ator.known_for)+"</p>":"")+
-    '</div></div><p class="small muted" style="margin-top:18px">Buscando a filmografia…</p>');
-  let completa={detalhes:null,cast:[],crew:[],filmo:[],bio:"",bioOriginal:"",bioTraduzida:"",bioIngles:false,nomesBio:[]};
-  try{completa=await buscarPessoaCompleta(ator)}catch(e){}
-  const filmo=completa.filmo||[];
-  const nomesGeneros={};
-  [...(S.generosFilme||[]),...(S.generosSerie||[])].forEach(g=>{nomesGeneros[g.id]=g.name});
-  const analise=analisarCreditosPessoa(completa.detalhes,completa.cast,completa.crew,nomesGeneros);
-  const identidade=[analise.funcao,analise.idadeTexto,analise.local].filter(Boolean).join(" · ");
-  const bioHTML=(completa.bio||completa.bioOriginal)
-    ?'<div id="pessoa-bio-area" data-bio-traduzida data-pessoa-id="'+esc(String(ator.tmdb_id))+'"></div>'
-    :"";
-  const fichas=analise.curiosidades.length
-    ?'<div class="pessoa-fichas">'+analise.curiosidades.map(c=>
-        '<div class="pessoa-ficha"><span>'+esc(c.rotulo)+"</span><b>"+
-        (c.obra?'<a href="'+rotaObra(c.obra)+'" data-pessoa-obra>'+esc(c.valor)+"</a>":esc(c.valor))+
-        "</b></div>").join("")+"</div>"
-    :"";
-  const chavesFilmo=new Set(filmo.map(f=>chaveDe(f)));
-  const dele=(lista,rotulo)=>lista
-    .filter(r=>chavesFilmo.has(chaveObra(r.tmdb_id,tipoDe(r))))
-    .map(r=>({filme:filmeDe(r),rotulo}));
+/* Pré-busca leve: o toque no elenco já dispara as chamadas; o clique
+   que abre a folha reaproveita as mesmas promessas. */
+function prebuscarPessoa(ator){
+  if(ator&&ator.tmdb_id)obterPessoa(ator);
+}
+/* "Com você" instantâneo, dos snapshots locais (elenco/direção guardados),
+   sem esperar a rede. Depois dos créditos, completa o que faltar. */
+function suasComPessoaLocal(ator){
+  const casa=c=>c&&((ator.tmdb_id&&c.id===ator.tmdb_id)||c.name===ator.name);
+  const dele=(lista,rotulo)=>lista.filter(r=>{
+    const f=r.film||{};
+    return (f.cast||[]).some(casa)||(f.director_people||[]).some(casa);
+  }).map(r=>({filme:filmeLevePessoa(filmeDe(r)),rotulo}));
   const noDiario=dele(S.diary,"No seu diário");
   const nosFavoritos=dele(S.favorites,"Favorito seu")
     .filter(x=>!noDiario.some(y=>chaveDe(y.filme)===chaveDe(x.filme)));
-  const suas=[...nosFavoritos,...noDiario];
-  const principais=filmo.filter(f=>(f.vote_average||0)>=6.5).slice(0,12);
-  const mostrar=principais.length?principais:filmo.slice(0,12);
-  const celula=(f,extra)=>'<div class="pessoa-item"><a href="'+rotaObra(f)+'" data-pessoa-obra aria-label="'+esc(f.title)+'">'+posterHTML(f)+"</a>"+
-    '<span class="pessoa-titulo" title="'+esc(f.title)+'">'+esc(f.title)+"</span>"+
-    '<span class="pessoa-meta">'+esc(extra||f.year||"")+"</span>"+
-    (noQueroVer(f.tmdb_id,tipoDe(f))
-      ?'<button class="pessoa-quero" disabled>No Quero ver</button>'
-      :'<button class="pessoa-quero" data-pessoa-quero="'+chaveDe(f)+'">+ Quero ver</button>')+"</div>";
-  abrirFolha('<div class="pessoa-cabecalho" data-pessoa data-pessoa-bio>'+fotoPessoaHTML(
-      completa.detalhes?.profile_path?{...ator,profile_path:completa.detalhes.profile_path}:ator)+
-    '<div style="min-width:0"><h2 style="font-size:22px;line-height:1.2">'+esc(ator.name)+"</h2>"+
-    (ator.known_for?'<p class="small muted" style="margin-top:4px">'+esc(ator.known_for)+"</p>":"")+
-    (identidade?'<p class="pessoa-identidade">'+esc(identidade)+"</p>":"")+
-    "</div></div>"+conhecido+bioHTML+fichas+
-    (suas.length
-      ?'<h3 class="sec-label" style="margin-top:20px">Com você</h3>'+
-        '<div class="pessoa-filmo" data-filmografia-alinhada style="margin-top:10px">'+
-        suas.slice(0,8).map(x=>celula(x.filme,x.rotulo)).join("")+"</div>"
-      :"")+
-    (mostrar.length
-      ?'<h3 class="sec-label" style="margin-top:20px">Filmografia principal</h3>'+
-        '<div class="pessoa-filmo" data-filmografia-alinhada style="margin-top:10px">'+
-        mostrar.map(f=>celula(f)).join("")+"</div>"
-      :'<p class="small muted" style="margin-top:18px">Não achei a filmografia agora. Tenta de novo daqui a pouco.</p>'));
-  /* Bio traduzida: selo + ver original; ler mais vale pro texto que
-     estiver na tela. Se a tradução falhar, nada fica gravado como
-     negativo: tenta de novo ao reabrir a folha (ou no botão). */
+  return [...nosFavoritos,...noDiario];
+}
+function suasComPessoaCompleta(dados,locais){
+  const chaves=new Set(dados.chavesFilmo||[]);
+  const dele=(lista,rotulo)=>lista
+    .filter(r=>chaves.has(chaveObra(r.tmdb_id,tipoDe(r))))
+    .map(r=>({filme:filmeLevePessoa(filmeDe(r)),rotulo}));
+  const noDiario=dele(S.diary,"No seu diário");
+  const nosFavoritos=dele(S.favorites,"Favorito seu")
+    .filter(x=>!noDiario.some(y=>chaveDe(y.filme)===chaveDe(x.filme)));
+  const todas=[...nosFavoritos,...noDiario];
+  const vistas=new Set(todas.map(x=>chaveDe(x.filme)));
+  (locais||[]).forEach(x=>{if(!vistas.has(chaveDe(x.filme)))todas.push(x)});
+  return todas;
+}
+function esqueletoPessoa(classe){
+  return '<div class="pessoa-esqueleto '+(classe||"")+'" aria-hidden="true"></div>';
+}
+async function abrirPessoa(ator){
+  const seq=++pessoaFolhaSeq;
+  const entrada=obterPessoa(ator);
+  const cache=entrada.cache;
+  let dados=cache||null;
+  let suas=cache?suasComPessoaCompleta(cache,suasComPessoaLocal(ator))
+    :suasComPessoaLocal(ator);
+  let mostrarQtd=12;
+  const vivo=()=>seq===pessoaFolhaSeq&&
+    !!document.querySelector('[data-pessoa-rapida="'+ator.tmdb_id+'"]');
+  const slot=nome=>vivo()?document.querySelector('[data-pessoa-slot="'+nome+'"]'):null;
+  const celula=(f,extra)=>{
+    const url=capaURL(f,"w342");
+    return '<div class="pessoa-item"><a href="'+rotaObra(f)+'" data-pessoa-obra aria-label="'+esc(f.title)+'">'+
+      '<span class="poster" data-title="'+esc(f.title)+'">'+
+      (url?'<img src="'+esc(url)+'" alt="Capa de '+esc(f.title)+'" loading="lazy" decoding="async" onerror="this.remove()">'
+          :'<span class="poster-fallback"><span class="t">'+esc(f.title)+'</span><span class="y">'+esc(f.year||"")+"</span></span>")+
+      "</span></a>"+
+      '<span class="pessoa-titulo" title="'+esc(f.title)+'">'+esc(f.title)+"</span>"+
+      '<span class="pessoa-meta">'+esc(extra||f.year||"")+"</span>"+
+      (noQueroVer(f.tmdb_id,tipoDe(f))
+        ?'<button class="pessoa-quero" disabled>No Quero ver</button>'
+        :'<button class="pessoa-quero" data-pessoa-quero="'+chaveDe(f)+'">+ Quero ver</button>')+"</div>";
+  };
+  const gradeHTML=(lista,comExtra)=>'<div class="pessoa-filmo" data-filmografia-alinhada style="margin-top:10px">'+
+    lista.map(x=>comExtra?celula(x.filme,x.rotulo):celula(x)).join("")+"</div>";
+  function renderSuas(){
+    const el=slot("suas");if(!el)return;
+    el.innerHTML=suas.length
+      ?'<h3 class="sec-label" style="margin-top:20px">Com você</h3>'+gradeHTML(suas.slice(0,8),true)
+      :"";
+  }
+  function renderFilmo(){
+    const el=slot("filmo");if(!el)return;
+    if(!dados){el.innerHTML='<h3 class="sec-label" style="margin-top:20px">Filmografia principal</h3>'+
+      '<div class="pessoa-filmo" style="margin-top:10px">'+
+      Array.from({length:8},()=>esqueletoPessoa("capa")).join("")+"</div>";return}
+    const filmo=dados.filmo||[];
+    const principais=filmo.filter(f=>(f.vote_average||0)>=6.5);
+    const lista=principais.length>=8?principais:filmo;
+    if(!lista.length){
+      el.innerHTML='<p class="small muted" style="margin-top:18px">Não achei a filmografia agora. '+
+        '<button type="button" class="pessoa-ler-mais" data-pessoa-retry>Tentar de novo</button></p>';
+      return;
+    }
+    el.innerHTML='<h3 class="sec-label" style="margin-top:20px">Filmografia principal</h3>'+
+      gradeHTML(lista.slice(0,mostrarQtd))+
+      (lista.length>mostrarQtd
+        ?'<button type="button" class="btn btn-ghost" data-pessoa-mais style="margin-top:14px;width:100%">Mostrar mais ('+
+          (lista.length-mostrarQtd)+' restantes)</button>'
+        :"");
+  }
+  function renderIdentidade(analise,detalhes){
+    const el=slot("identidade");if(!el)return;
+    const identidade=analise
+      ?[analise.funcao,analise.idadeTexto,analise.local].filter(Boolean).join(" · ")
+      :[funcaoPessoa(detalhes,[],[]),
+         idadeEntrePessoa(detalhes?.birthday,new Date().toISOString().slice(0,10))!=null
+           ?idadeEntrePessoa(detalhes.birthday,new Date().toISOString().slice(0,10))+" anos":"",
+         localCurtoPessoa(detalhes?.place_of_birth)].filter(Boolean).join(" · ");
+    el.innerHTML=identidade?'<p class="pessoa-identidade">'+esc(identidade)+"</p>":"";
+    if(detalhes?.profile_path){
+      const foto=document.querySelector("[data-pessoa-foto]");
+      if(foto&&foto.tagName==="SPAN")
+        foto.outerHTML=fotoPessoaHTML({...ator,profile_path:detalhes.profile_path});
+    }
+  }
+  function renderConhecidoFichas(analise){
+    const elC=slot("conhecido"),elF=slot("fichas");
+    if(elC)elC.innerHTML=analise.conhecidoPor.length
+      ?'<p class="pessoa-conhecido">Conhecido por '+analise.conhecidoPor.map(o=>
+          '<a href="'+rotaObra(o)+'" data-pessoa-obra>'+esc(o.title)+"</a>").join(", ")+"</p>"
+      :"";
+    if(elF)elF.innerHTML=analise.curiosidades.length
+      ?'<div class="pessoa-fichas">'+analise.curiosidades.map(c=>
+          '<div class="pessoa-ficha"><span>'+esc(c.rotulo)+"</span><b>"+
+          (c.obra?'<a href="'+rotaObra(c.obra)+'" data-pessoa-obra>'+esc(c.valor)+"</a>":esc(c.valor))+
+          "</b></div>").join("")+"</div>"
+      :"";
+  }
+  /* Bio por último e independente: pt direto, ou inglês buscado à parte
+     e traduzido sem segurar nenhuma outra seção. */
   let bioOriginalNaTela=false,bioExpandida=false,bioTraduzindo=false,bioFalhou=false;
-  const areaBio=()=>{const el=$("#pessoa-bio-area");
-    return el&&el.dataset.pessoaId===String(ator.tmdb_id)?el:null};
-  const textoBioAtual=()=>completa.bioTraduzida&&!bioOriginalNaTela
-    ?completa.bioTraduzida:(completa.bioOriginal||completa.bio||"");
+  const textoBioAtual=()=>dados&&dados.bioTraduzida&&!bioOriginalNaTela
+    ?dados.bioTraduzida:(dados?(dados.bioOriginal||dados.bio||""):"");
   function renderBioPessoa(){
-    const area=areaBio();if(!area)return;
+    const area=slot("bio");if(!area||!dados)return;
+    if(!textoBioAtual()&&!bioTraduzindo){area.innerHTML="";return}
     const resumo=resumirBioPessoa(textoBioAtual());
-    const acoes=completa.bioTraduzida
+    const acoes=dados.bioTraduzida
       ?'<span class="selo-privacidade">Traduzido</span>'+
         '<button type="button" id="pessoa-bio-original">'+
         (bioOriginalNaTela?"Ver tradução":"Ver original")+"</button>"
@@ -1143,11 +1277,12 @@ async function abrirPessoa(ator){
       :bioFalhou?'<span class="tiny muted">Não deu pra traduzir agora.</span>'+
         '<button type="button" id="pessoa-bio-retry">Tentar de novo</button>'
       :"";
-    area.innerHTML='<p class="pessoa-bio">'+esc(resumo.curta)+
+    area.innerHTML='<div id="pessoa-bio-area" data-bio-traduzida data-pessoa-id="'+esc(String(ator.tmdb_id))+'">'+
+      '<p class="pessoa-bio">'+esc(resumo.curta)+
       (resumo.resto?'<span id="pessoa-bio-resto"'+(bioExpandida?"":" hidden")+'> '+esc(resumo.resto)+"</span>":"")+"</p>"+
       (acoes?'<p class="pessoa-bio-acoes">'+acoes+"</p>":"")+
       (resumo.resto?'<button type="button" class="pessoa-ler-mais" id="pessoa-ler-mais" aria-expanded="'+
-        String(bioExpandida)+'">'+(bioExpandida?"ler menos":"ler mais")+"</button>":"");
+        String(bioExpandida)+'">'+(bioExpandida?"ler menos":"ler mais")+"</button>":"")+"</div>";
     const lerMais=$("#pessoa-ler-mais");
     if(lerMais)lerMais.onclick=()=>{bioExpandida=!bioExpandida;renderBioPessoa()};
     const verOriginal=$("#pessoa-bio-original");
@@ -1156,26 +1291,119 @@ async function abrirPessoa(ator){
     if(retry)retry.onclick=()=>tentarTraduzirBio();
   }
   async function tentarTraduzirBio(){
-    if(!completa.bioOriginal||completa.bioTraduzida||bioTraduzindo)return;
+    if(!dados||!dados.bioOriginal||dados.bioTraduzida||bioTraduzindo)return;
     bioTraduzindo=true;bioFalhou=false;renderBioPessoa();
-    const traduzida=await traduzirBioPessoa(completa.bioOriginal,completa.nomesBio).catch(()=>null);
+    const traduzida=await traduzirBioPessoa(dados.bioOriginal,dados.nomesBio).catch(()=>null);
     bioTraduzindo=false;
+    if(!vivo())return;
     if(traduzida){
-      completa.bioTraduzida=traduzida;completa.bio=traduzida;completa.bioIngles=false;
-      bioOriginalNaTela=false;
+      dados.bioTraduzida=traduzida;dados.bio=traduzida;bioOriginalNaTela=false;
+      gravarCachePessoa(String(ator.tmdb_id),dados);
     }else bioFalhou=true;
     renderBioPessoa();
   }
-  renderBioPessoa();
-  tentarTraduzirBio();
-  $$("[data-pessoa-obra]").forEach(a=>a.onclick=()=>fecharFolha());
-  $$("[data-pessoa-quero]").forEach(b=>b.onclick=async()=>{
-    const f=mostrar.concat(suas.map(x=>x.filme)).find(x=>chaveDe(x)===b.dataset.pessoaQuero);
+  async function buscarBioIngles(){
+    if(S.demo||!dados||dados.bio||dados.bioOriginal)return;
+    const area=slot("bio");
+    if(area)area.innerHTML=esqueletoPessoa("linha")+esqueletoPessoa("linha curta");
+    const en=await comTimeoutPessoa(
+      tmdb("/person/"+ator.tmdb_id,{language:"en-US"})).catch(()=>null);
+    if(!vivo())return;
+    dados.bioOriginal=String(en?.biography||"").trim();
+    if(dados.bioOriginal){
+      try{
+        const reg=lerCacheTraducao()[chaveTraducao(dados.bioOriginal)];
+        if(reg&&Date.now()-reg.quando<30*864e5)dados.bioTraduzida=reg.traducao;
+      }catch(e){}
+      gravarCachePessoa(String(ator.tmdb_id),dados);
+    }
+    renderBioPessoa();
+    tentarTraduzirBio();
+  }
+  /* Abertura imediata: cabeçalho do elenco + Com você local + esqueletos
+     discretos. Com cache, tudo já entra montado, sem esqueleto. */
+  abrirFolha('<div data-pessoa-rapida="'+esc(String(ator.tmdb_id))+'" data-pessoa data-pessoa-bio>'+
+    '<div class="pessoa-cabecalho"><span data-pessoa-foto style="display:contents">'+
+    fotoPessoaHTML(cache?.detalhes?.profile_path
+      ?{...ator,profile_path:cache.detalhes.profile_path}:ator)+"</span>"+
+    '<div style="min-width:0"><h2 style="font-size:22px;line-height:1.2">'+esc(ator.name)+"</h2>"+
+    (ator.known_for?'<p class="small muted" style="margin-top:4px">'+esc(ator.known_for)+"</p>":"")+
+    '<div data-pessoa-slot="identidade">'+(cache?"":esqueletoPessoa("linha curta"))+"</div>"+
+    "</div></div>"+
+    '<div data-pessoa-slot="conhecido"></div>'+
+    '<div data-pessoa-slot="bio"></div>'+
+    '<div data-pessoa-slot="fichas"></div>'+
+    '<div data-pessoa-slot="suas"></div>'+
+    '<div data-pessoa-slot="filmo"></div></div>');
+  const raiz=document.querySelector('[data-pessoa-rapida="'+ator.tmdb_id+'"]');
+  if(raiz)raiz.addEventListener("click",async e=>{
+    const obra=e.target.closest("[data-pessoa-obra]");
+    if(obra){fecharFolha();return}
+    if(e.target.closest("[data-pessoa-mais]")){mostrarQtd+=24;renderFilmo();return}
+    if(e.target.closest("[data-pessoa-retry]")){
+      pessoaSessao.delete(String(ator.tmdb_id));abrirPessoa(ator);return;
+    }
+    const b=e.target.closest("[data-pessoa-quero]");
+    if(!b||b.disabled)return;
+    const f=[...(dados?.filmo||[]),...suas.map(x=>x.filme)]
+      .find(x=>chaveDe(x)===b.dataset.pessoaQuero);
     if(!f)return;
     b.disabled=true;
     try{await alternarQueroVer(f);b.textContent="No Quero ver";toast("Adicionado ao Quero ver")}
-    catch(e){b.disabled=false;toast("Não deu: "+e.message)}
+    catch(err){b.disabled=false;toast("Não deu: "+err.message)}
   });
+  renderSuas();
+  if(cache){
+    renderIdentidade(cache.analise,cache.detalhes);
+    renderConhecidoFichas(cache.analise);
+    renderFilmo();
+    renderBioPessoa();
+    if(!cache.bio&&!cache.bioOriginal)buscarBioIngles();
+    else tentarTraduzirBio();
+    return;
+  }
+  renderFilmo();
+  /* Cada chamada renderiza a sua parte ao chegar, sem esperar a outra. */
+  entrada.detalhes.then(detalhes=>{
+    if(!vivo()||dados)return;
+    renderIdentidade(null,detalhes);
+  }).catch(()=>{});
+  entrada.creditos.then(creditos=>{
+    if(!vivo()||dados)return;
+    /* filmografia já entra só com os créditos, usando o papel do elenco
+       para escolher elenco ou equipe enquanto os detalhes não chegam */
+    const papelEquipe=/^(direção|criação|roteiro|produção)$/i.test(ator.known_for||"");
+    const cargos=["Director","Creator","Writer","Screenplay","Executive Producer","Producer"];
+    const base=papelEquipe
+      ?(creditos.crew||[]).filter(c=>cargos.includes(c.job))
+      :(creditos.cast||[]);
+    dados={detalhes:null,filmo:filmografiaBemAvaliada(base.length?base:creditos.cast)
+        .slice(0,60).map(filmeLevePessoa),
+      chavesFilmo:[...new Set([...(creditos.cast||[]),...(creditos.crew||[])]
+        .filter(c=>(c.media_type==="movie"||c.media_type==="tv")&&c.id)
+        .map(c=>c.media_type+":"+c.id))],
+      analise:null,bio:"",bioOriginal:"",bioTraduzida:"",nomesBio:[ator.name]};
+    suas=suasComPessoaCompleta(dados,suas);
+    renderSuas();renderFilmo();
+  }).catch(()=>{});
+  try{
+    const completo=await entrada.completa;
+    if(!vivo())return;
+    dados=completo;
+    suas=suasComPessoaCompleta(dados,suas);
+    renderIdentidade(dados.analise,dados.detalhes);
+    renderConhecidoFichas(dados.analise);
+    renderSuas();renderFilmo();renderBioPessoa();
+    if(!dados.bio&&!dados.bioOriginal)buscarBioIngles();
+    else tentarTraduzirBio();
+  }catch(e){
+    if(!vivo())return;
+    const el=slot("filmo");
+    if(el&&!dados)el.innerHTML='<p class="small muted" style="margin-top:18px">'+
+      'Não deu pra buscar a filmografia agora. '+
+      '<button type="button" class="pessoa-ler-mais" data-pessoa-retry>Tentar de novo</button></p>';
+    const elI=slot("identidade");if(elI)elI.innerHTML="";
+  }
 }
 /* Atores mais assistidos: ordem por favoritos/notas (mesmo peso do perfil
    de gosto), número = projetos distintos reais no diário + favoritos. */
@@ -5198,15 +5426,27 @@ async function telaFilme(id,tipo){
     '<div style="padding:24px 0 8px">'+abaHTML+"</div>"+
     '<div class="stack" style="gap:28px;margin-top:20px">'+sessoes+"</div></main>");
   $$("[data-aba-filme]").forEach(b=>b.onclick=()=>{filmeAba=b.dataset.abaFilme;telaFilme(id,tipo)});
-  $$("[data-elenco-pessoa]").forEach(b=>b.onclick=()=>{
+  $$("[data-elenco-pessoa]").forEach(b=>{
+    b.addEventListener("pointerdown",()=>{
+      const c=(filme.cast||[])[Number(b.dataset.elencoPessoa)];
+      if(c)prebuscarPessoa({tmdb_id:c.id,name:c.name});
+    },{passive:true});
+    b.onclick=()=>{
     const c=(filme.cast||[])[Number(b.dataset.elencoPessoa)];
     if(c)abrirPessoa({tmdb_id:c.id,name:c.name,profile_path:c.profile_path||null,
       known_for:c.character?"como "+c.character:""});
+    };
   });
-  $$("[data-direcao-pessoa]").forEach(b=>b.onclick=()=>{
+  $$("[data-direcao-pessoa]").forEach(b=>{
+    b.addEventListener("pointerdown",()=>{
+      const c=(filme.director_people||[]).filter(x=>x.id)[Number(b.dataset.direcaoPessoa)];
+      if(c)prebuscarPessoa({tmdb_id:c.id,name:c.name});
+    },{passive:true});
+    b.onclick=()=>{
     const c=(filme.director_people||[]).filter(x=>x.id)[Number(b.dataset.direcaoPessoa)];
     if(c)abrirPessoa({tmdb_id:c.id,name:c.name,profile_path:c.profile_path||null,
       known_for:c.role||(ehSerie?"Criação":"Direção")});
+    };
   });
   if(filmeAba==="onde"&&!S.demo)preencherOnde($("#filme-onde"),filme);
   preencherNotas($("#filme-notas"),filme);
