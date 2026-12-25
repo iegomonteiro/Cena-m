@@ -1968,6 +1968,82 @@ function selecionarBalanceado(lista,total){
   }
   return escolhidos.sort((a,b)=>b.pontos-a.pontos);
 }
+/* embaralho ponderado por abertura: cada item ganha uma chave de
+   sorteio da sessão (match alto pesa mais, mas quem está embaixo sobe).
+   A chave fica estável enquanto o site está aberto — navegar entre
+   abas não reembaralha; fechar e reabrir sorteia de novo. */
+const embaralhoSessao={chaves:new Map(),homeAssinatura:null,homeOrdem:null};
+function pesoEmbaralho(item){
+  const m=Math.max(56,Math.min(98,item.match||70));
+  return Math.pow((m-55)/43,2.2);
+}
+function chaveEmbaralho(item,penalidade){
+  const k=chaveDe(item.filme)+(penalidade?":home":"");
+  if(!embaralhoSessao.chaves.has(k)){
+    const peso=pesoEmbaralho(item)*(penalidade||1);
+    embaralhoSessao.chaves.set(k,Math.pow(Math.random(),1/Math.max(peso,.001)));
+  }
+  return embaralhoSessao.chaves.get(k);
+}
+function embaralharPonderado(lista,penalizar){
+  return [...lista].sort((a,b)=>
+    chaveEmbaralho(b,penalizar?penalizar(b):0)-chaveEmbaralho(a,penalizar?penalizar(a):0));
+}
+/* embaralha mantendo filme/série alternados, pra lista não virar
+   um bloco só de um tipo depois do sorteio */
+function embaralharBalanceado(lista){
+  const filmes=embaralharPonderado(lista.filter(i=>tipoDe(i.filme)==="movie"));
+  const series=embaralharPonderado(lista.filter(i=>tipoDe(i.filme)==="tv"));
+  if(!filmes.length||!series.length)return embaralharPonderado(lista);
+  const saida=[];
+  while(filmes.length||series.length){
+    if(filmes.length)saida.push(filmes.shift());
+    if(series.length)saida.push(series.shift());
+  }
+  return saida;
+}
+const chaveHomeAnterior=()=>"cena-rec-home-anterior-"+(uid()||"demo");
+function lerHomeAnterior(){
+  try{return new Set(JSON.parse(localStorage.getItem(chaveHomeAnterior())||"[]"))}
+  catch(e){return new Set()}
+}
+/* home: 6 sorteados do pool bom (3 filmes + 3 séries), evitando
+   repetir os 6 da abertura anterior; ordem estável na sessão */
+function recomendadosHome(lista,total){
+  total=total||6;
+  const assinatura=(recCache.chave||"")+"|"+lista.length;
+  if(embaralhoSessao.homeAssinatura!==assinatura||!embaralhoSessao.homeOrdem){
+    const anteriores=lerHomeAnterior();
+    const penalizar=item=>anteriores.has(chaveDe(item.filme))?.04:1;
+    const filmes=embaralharPonderado(
+      lista.filter(i=>tipoDe(i.filme)==="movie").slice(0,36),penalizar);
+    const series=embaralharPonderado(
+      lista.filter(i=>tipoDe(i.filme)==="tv").slice(0,36),penalizar);
+    embaralhoSessao.homeOrdem={filmes,series};
+    embaralhoSessao.homeAssinatura=assinatura;
+  }
+  const metade=Math.ceil(total/2);
+  const vivos=new Set(lista.map(i=>chaveDe(i.filme)));
+  const pegar=(itens,n)=>itens.filter(i=>vivos.has(chaveDe(i.filme))).slice(0,n);
+  let escolhidos=[...pegar(embaralhoSessao.homeOrdem.filmes,metade),
+    ...pegar(embaralhoSessao.homeOrdem.series,total-metade)];
+  if(escolhidos.length<total){
+    const usados=new Set(escolhidos.map(i=>chaveDe(i.filme)));
+    for(const item of embaralharPonderado(lista)){
+      if(escolhidos.length>=total)break;
+      if(!usados.has(chaveDe(item.filme))){escolhidos.push(item);usados.add(chaveDe(item.filme))}
+    }
+  }
+  escolhidos=embaralharBalanceado(escolhidos);
+  try{localStorage.setItem(chaveHomeAnterior(),
+    JSON.stringify(escolhidos.map(i=>chaveDe(i.filme))))}catch(e){}
+  return escolhidos;
+}
+function novaRodadaEmbaralho(){
+  embaralhoSessao.chaves.clear();
+  embaralhoSessao.homeAssinatura=null;
+  embaralhoSessao.homeOrdem=null;
+}
 function motivoCurto(item){
   const rotulos=item.fontes.map(f=>f.motivoCurto||("Por "+f.titulo));
   if(!rotulos.length)return"";
@@ -2177,8 +2253,8 @@ async function telaRecomendados(){
   if(recEstado.semente)
     lista=lista.filter(i=>i.fontes.some(f=>f.chave===recEstado.semente));
   lista=recEstado.tipo==="tudo"&&!recEstado.semente
-    ?selecionarBalanceado(lista,90)
-    :lista.slice(0,90);
+    ?embaralharBalanceado(selecionarBalanceado(lista,90))
+    :embaralharPonderado(lista.slice(0,90));
   const visiveis=lista.slice(0,recEstado.mostrar);
   const chipTipo=(v,l)=>'<button class="'+(recEstado.tipo===v?"on":"")+'" data-rec-tipo="'+v+'" aria-pressed="'+(recEstado.tipo===v)+'">'+l+'</button>';
   const chipSemente=(v,l)=>'<button class="chip '+(recEstado.semente===v?"on":"")+'" data-rec-semente="'+esc(v)+'">'+esc(l)+'</button>';
@@ -2194,10 +2270,13 @@ async function telaRecomendados(){
       (lista.length>visiveis.length
         ?'<p style="text-align:center"><button class="btn btn-ghost" id="rec-mais">Mostrar mais · '+(lista.length-visiveis.length)+' restantes</button></p>':"");
   }
-  casca("inicio",'<main class="wrap"><div class="stack" data-recomendados data-mais-recomendacoes style="gap:16px">'+
+  casca("inicio",'<main class="wrap"><div class="stack" data-recomendados data-mais-recomendacoes data-recomendados-embaralhados style="gap:16px">'+
     '<header><p class="small muted"><a href="#/inicio">← Início</a></p>'+
-    '<h1 class="page-title" style="margin-top:8px">Recomendado para você</h1>'+
-    (temSemente?'<p class="muted" style="margin-top:6px;font-size:14px">Até 90 títulos dos seus favoritos, notas altas, diretores e atores que você anda vendo e seus gêneros dominantes. Quem aparece por vários deles sobe no match.</p>':"")+
+    '<div style="display:flex;align-items:center;gap:12px;margin-top:8px">'+
+    '<h1 class="page-title" style="flex:1;min-width:0">Recomendado para você</h1>'+
+    (temSemente?'<button class="btn btn-ghost" id="rec-embaralhar" type="button" aria-label="Embaralhar recomendações" style="flex:none;padding:8px 14px;font-size:13px">↻ Embaralhar</button>':"")+
+    '</div>'+
+    (temSemente?'<p class="muted" style="margin-top:6px;font-size:14px">Até 90 títulos dos seus favoritos, notas altas, diretores e atores que você anda vendo e seus gêneros dominantes, embaralhados a cada abertura — match alto aparece mais, mas ninguém fica preso no topo.</p>':"")+
     '</header>'+
     (temSemente?'<div class="seg" role="group" aria-label="Tipo">'+
       chipTipo("tudo","Tudo")+chipTipo("filmes","Filmes")+chipTipo("series","Séries")+'</div>':"")+
@@ -2218,6 +2297,9 @@ async function telaRecomendados(){
     recEstado.semente=b.dataset.recSemente;recEstado.mostrar=18;telaRecomendados()});
   const mais=$("#rec-mais");
   if(mais)mais.onclick=()=>{recEstado.mostrar+=18;telaRecomendados()};
+  const embaralhar=$("#rec-embaralhar");
+  if(embaralhar)embaralhar.onclick=()=>{
+    novaRodadaEmbaralho();recEstado.mostrar=18;telaRecomendados()};
   ligarRecomendados();
 }
 
@@ -2534,20 +2616,20 @@ async function carregarFileiras(){
       const id=(kw.results||[])[0]?.id;
       if(id)itens=await descobrirItens("movie",
         {with_keywords:id,sort_by:"vote_average.desc","vote_count.gte":300},
-        ()=>"Viagem no tempo, do jeito que você gosta",12);
+        ()=>"Viagem no tempo, do jeito que você gosta",24);
     }catch(e){}
     if(itens.length<3)
-      itens=rec.filter(i=>generosDe(i.filme).includes(878)).slice(0,12)
+      itens=rec.filter(i=>generosDe(i.filme).includes(878)).slice(0,24)
         .map(i=>({...i,motivoTexto:"Ficção que mexe com o tempo, por "+(i.fontes[0]?.titulo||"seus favoritos")}));
     if(itens.length)fileiras.push({titulo:"Porque você ama viagem no tempo",itens});
   }else if(perfil.generos.length){
     const [nome]=perfil.generos[0];
-    const itens=rec.filter(i=>(i.filme.genres||[]).some(g=>g.name===nome)).slice(0,12);
+    const itens=rec.filter(i=>(i.filme.genres||[]).some(g=>g.name===nome)).slice(0,24);
     if(itens.length)fileiras.push({titulo:"Porque você ama "+nome.toLowerCase(),itens});
   }
   /* joias escondidas */
   const joias=rec.filter(i=>(i.filme.vote_average||0)>=7.4&&(i.filme.popularity||0)<35)
-    .sort((a,b)=>(b.filme.vote_average||0)-(a.filme.vote_average||0)).slice(0,12)
+    .sort((a,b)=>(b.filme.vote_average||0)-(a.filme.vote_average||0)).slice(0,24)
     .map(i=>({...i,motivoTexto:"Nota "+fmtNota(Math.round(i.filme.vote_average*10)/10)+" no TMDB e quase ninguém viu"}));
   if(joias.length)fileiras.push({titulo:"Joias escondidas",itens:joias});
   /* diretor de favorito */
@@ -2562,7 +2644,7 @@ async function carregarFileiras(){
       if(!pessoa)continue;
       const itens=await descobrirItens("movie",
         {with_people:pessoa.id,sort_by:"vote_average.desc","vote_count.gte":200},
-        ()=>"De "+nome+", diretor de um favorito seu",12);
+        ()=>"De "+nome+", diretor de um favorito seu",24);
       if(itens.length){fileiras.push({titulo:"Do diretor de um favorito seu",itens});break}
     }
   }catch(e){}
@@ -2576,13 +2658,13 @@ async function carregarFileiras(){
     const [id,nome]=foraDaZona[0];
     const itens=await descobrirItens("movie",
       {with_genres:id,sort_by:"vote_average.desc","vote_count.gte":500,"vote_average.gte":7.2},
-      ()=>"Um "+nome+" bem avaliado, fora do seu mapa",12);
+      ()=>"Um "+nome+" bem avaliado, fora do seu mapa",24);
     if(itens.length)fileiras.push({titulo:"Pra sair da zona de conforto",itens});
   }
   /* clássicos que faltam */
   const classicos=await descobrirItens("movie",
     {sort_by:"vote_average.desc","vote_count.gte":1500,"primary_release_date.lte":"2000-12-31"},
-    f=>"Clássico de "+(f.year||"outra época")+" que ainda não está no seu diário",12);
+    f=>"Clássico de "+(f.year||"outra época")+" que ainda não está no seu diário",24);
   if(classicos.length)fileiras.push({titulo:"Clássicos que faltam no seu diário",itens:classicos});
   fileiras.forEach(fl=>registrarItens(fl.itens));
   fileirasCache.chave=chave;fileirasCache.lista=fileiras;
@@ -2590,16 +2672,19 @@ async function carregarFileiras(){
 }
 function noiteADoisItens(limite){
   const b=generosComBruna();
-  return recomendacoesAtuais()
+  const candidatos=recomendacoesAtuais()
     .map(i=>({item:i,score:pontuarHoje(i,"leve","normal","bruna")}))
     .sort((a,b2)=>b2.score-a.score)
-    .slice(0,limite||6)
+    .slice(0,36)
     .map(({item})=>({...item,motivoTexto:b.registros
       ?"Combina com o que vocês já viram juntos"
       :"Pra ver a dois na sala Filminho"}));
+  return embaralharPonderado(candidatos).slice(0,limite||6);
 }
 function fileiraHTML(titulo,itens,sub){
   if(!itens.length)return"";
+  /* candidatos a mais guardados na fileira: exibe 12 sorteados da sessão */
+  itens=embaralharPonderado(itens).slice(0,12);
   registrarItens(itens);
   return '<section class="sec"><h2>'+esc(titulo)+"</h2>"+
     (sub?'<p class="small muted" style="margin-top:-8px">'+esc(sub)+"</p>":"")+
@@ -5190,11 +5275,11 @@ async function telaInicio(){
   recPromise.then(()=>{
     const box=$("#home-rec-box");
     if(!box||!box.isConnected)return;
-    const recomendados=selecionarBalanceado(recomendacoesAtuais(),6);
+    const recomendados=recomendadosHome(recomendacoesAtuais(),6);
     const aDois=noiteADoisItens(3);
     box.innerHTML=
       (recomendados.length
-        ?'<section class="sec" data-recomendados><div class="sec-head"><h2>Recomendado para você</h2><a href="#/recomendados">Ver tudo →</a></div>'+
+        ?'<section class="sec" data-recomendados data-recomendados-embaralhados><div class="sec-head"><h2>Recomendado para você</h2><a href="#/recomendados">Ver tudo →</a></div>'+
          '<p class="small muted" style="margin-top:-8px">Dos seus favoritos, diretores, atores e gêneros dominantes.</p>'+
          '<div class="grid-posters">'+recomendados.map(celulaRecomendado).join("")+"</div></section>"
         :"")+
