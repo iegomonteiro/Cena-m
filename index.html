@@ -2436,6 +2436,137 @@ function fotoNoticiaFalhou(img){
     .then(foto=>aplicarFotoNoticia(idx,foto,n))
     .catch(()=>aplicarFotoNoticia(idx,null,n));
 }
+/* tradução automática das notícias em inglês (Variety, Deadline…):
+   endpoint público do Google Translate (testado: CORS liberado, preserva
+   nomes), com MyMemory de reserva; se tudo falhar, fica o original.
+   Título/resumo originais nunca são alterados — foto, selos e gosto
+   continuam lendo o texto original. */
+const TRAD_CACHE="cena-noticia-traducao-v1";
+const traducaoEmVoo=new Map();
+const FONTES_INGLES=new Set(["Variety","Deadline","Box Office Mojo","IGN","The Hollywood Reporter","IndieWire","Screen Rant","Collider"]);
+const FONTES_PORTUGUES=new Set(["CinePOP","Rolling Stone Brasil","Omelete","O Vício","IGN Brasil","AdoroCinema","Jovem Nerd","Pipoca Moderna","Cine Set"]);
+function noticiaEmIngles(n){
+  if(!n||n.filme)return false;
+  const fonte=String(n.fonte||"").split("·")[0].trim();
+  if(FONTES_INGLES.has(fonte))return true;
+  if(FONTES_PORTUGUES.has(fonte)||fonte.startsWith("TMDB"))return false;
+  const t=" "+String(n.titulo||"").toLowerCase()+" ";
+  const en=(t.match(/\b(the|and|with|for|from|season|series|movie|film|release|returns|sets|will|new|first|after|over)\b/g)||[]).length;
+  const pt=(t.match(/\b(de|da|do|para|com|temporada|série|filme|estreia|chega|nova|novo|após|sobre)\b/g)||[]).length;
+  return en>pt&&en>=2;
+}
+function protegerNomes(texto){
+  const nomes=[];
+  const add=nome=>{nome=String(nome||"").trim();
+    if(nome.length>=3&&!nomes.some(x=>x.toLowerCase()===nome.toLowerCase()))nomes.push(nome)};
+  titulosEntreAspas(texto).forEach(add);
+  SERVICOS_CITAVEIS.forEach(add);
+  (S.favorites||[]).forEach(r=>{try{add(filmeDe(r).title)}catch(e){}});
+  let protegido=String(texto||"");
+  const usados=[];
+  nomes.sort((a,b)=>b.length-a.length).forEach(nome=>{
+    const re=new RegExp(nome.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
+    if(re.test(protegido)){
+      const token="XQ"+usados.length+"QX";usados.push(nome);
+      protegido=protegido.replace(re,token);
+    }
+  });
+  return {texto:protegido,nomes:usados};
+}
+const restaurarNomes=(texto,nomes)=>String(texto||"")
+  .replace(/XQ(\d+)QX/gi,(m,i)=>nomes[Number(i)]||m);
+const chaveTraducao=texto=>{
+  let h=5381;const t=String(texto||"");
+  for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;
+  return h.toString(36)+":"+t.length;
+};
+function lerCacheTraducao(){try{return JSON.parse(localStorage.getItem(TRAD_CACHE)||"{}")}catch(e){return{}}}
+function gravarCacheTraducao(chave,traducao){
+  try{
+    const c=lerCacheTraducao();c[chave]={quando:Date.now(),traducao};
+    const ks=Object.keys(c);
+    if(ks.length>400)ks.sort((a,b)=>c[a].quando-c[b].quando).slice(0,ks.length-400).forEach(k=>delete c[k]);
+    localStorage.setItem(TRAD_CACHE,JSON.stringify(c));
+  }catch(e){}
+}
+async function traduzirViaGoogle(texto){
+  const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt-BR&dt=t&q="+
+    encodeURIComponent(texto);
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),8000);
+  try{
+    const r=await fetch(url,{signal:ctrl.signal});
+    if(!r.ok)throw new Error("google "+r.status);
+    const d=await r.json();
+    const traduzido=(d[0]||[]).map(seg=>seg&&seg[0]||"").join("").trim();
+    if(!traduzido)throw new Error("google vazio");
+    return traduzido;
+  }finally{clearTimeout(timer)}
+}
+async function traduzirViaMyMemory(texto){
+  const url="https://api.mymemory.translated.net/get?langpair=en%7Cpt-BR&q="+encodeURIComponent(texto);
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),8000);
+  try{
+    const r=await fetch(url,{signal:ctrl.signal});
+    const d=await r.json().catch(()=>null);
+    const traduzido=d?.responseData?.translatedText||"";
+    if(!r.ok||Number(d?.responseStatus)!==200||/MYMEMORY WARNING/i.test(traduzido)||!traduzido.trim())
+      throw new Error("mymemory indisponível");
+    return traduzido.trim();
+  }finally{clearTimeout(timer)}
+}
+async function traduzirTexto(texto){
+  texto=String(texto||"").trim();if(!texto)return texto;
+  const chave=chaveTraducao(texto);
+  const cacheada=lerCacheTraducao()[chave];
+  if(cacheada&&Date.now()-cacheada.quando<30*864e5)return cacheada.traducao;
+  if(traducaoEmVoo.has(chave))return traducaoEmVoo.get(chave);
+  const promessa=(async()=>{
+    const {texto:protegido,nomes}=protegerNomes(texto);
+    let traduzido=null;
+    try{traduzido=await traduzirViaGoogle(protegido)}catch(e){}
+    if(!traduzido)try{traduzido=await traduzirViaMyMemory(protegido)}catch(e){}
+    if(!traduzido)return null;
+    traduzido=restaurarNomes(traduzido,nomes);
+    gravarCacheTraducao(chave,traduzido);
+    return traduzido;
+  })();
+  traducaoEmVoo.set(chave,promessa);
+  try{return await promessa}finally{traducaoEmVoo.delete(chave)}
+}
+const tituloNoticia=n=>(n.mostrarOriginal?n.titulo:(n.tituloTraduzido||n.titulo));
+const resumoNoticia=n=>(n.mostrarOriginal?n.resumo:(n.resumoTraduzido||n.resumo));
+async function traduzirManchete(n){
+  if(!noticiaEmIngles(n)||n.tituloTraduzido)return n.tituloTraduzido||null;
+  const t=await traduzirTexto(n.titulo).catch(()=>null);
+  if(t&&t!==n.titulo)n.tituloTraduzido=t;
+  return n.tituloTraduzido||null;
+}
+async function preencherTraducoesNoticias(itens){
+  const fila=itens.map((n,i)=>[n,i]).filter(([n])=>noticiaEmIngles(n)&&!n.tituloTraduzido);
+  let chamadas=0;
+  await Promise.all(fila.map(async([n,i])=>{
+    const cacheada=lerCacheTraducao()[chaveTraducao(n.titulo)];
+    if(!cacheada){if(chamadas>=12)return;chamadas++}
+    const t=await traduzirManchete(n).catch(()=>null);
+    if(t&&noticiasVisiveis[i]===n){
+      const el=document.querySelector('[data-not-titulo="'+i+'"]');
+      if(el)el.textContent=tituloNoticia(n);
+    }
+  }));
+}
+async function traduzirFolhaNoticia(n){
+  if(!noticiaEmIngles(n))return;
+  const [titulo,resumo]=await Promise.all([
+    traduzirManchete(n).catch(()=>null),
+    n.resumo&&!n.resumoTraduzido?traduzirTexto(n.resumo).catch(()=>null):Promise.resolve(n.resumoTraduzido||null)
+  ]);
+  if(resumo&&resumo!==n.resumo)n.resumoTraduzido=resumo;
+  if(noticiaAberta!==n)return;
+  const tEl=$("#not-titulo-folha"),rEl=$("#not-resumo-folha"),selo=$("#not-traduzido");
+  if(tEl&&n.tituloTraduzido)tEl.textContent=tituloNoticia(n);
+  if(rEl&&n.resumoTraduzido)rEl.textContent=resumoNoticia(n);
+  if(selo&&(n.tituloTraduzido||n.resumoTraduzido))selo.hidden=false;
+}
 async function buscarRSS(fonte){
   const url="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(fonte.url);
   const ctrl=new AbortController();
@@ -2820,7 +2951,7 @@ async function telaNoticias(){
       '<span style="flex:1;min-width:0;text-align:left">'+
       '<span class="tiny muted" style="font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       (n.favorito?' · <span style="color:var(--amber)">SEU GOSTO</span>':"")+"</span>"+
-      '<span class="noticia-titulo">'+esc(n.titulo)+"</span>"+
+      '<span class="noticia-titulo" data-not-titulo="'+i+'"'+(noticiaEmIngles(n)?' data-noticias-traduzidas':"")+'>'+esc(tituloNoticia(n))+"</span>"+
       seloStreamingHTML(n)+
       ((!n.streaming||(n.link&&["chegou","vod","vod-recente"].includes(n.streaming.estado)))
         ?'<span class="tiny muted" style="display:block;margin-top:4px">'+esc(tempoRelativo(n.data))+"</span>":"")+
@@ -2841,6 +2972,7 @@ async function telaNoticias(){
     "</div>"+corpo+"</div></main>");
   ligarPuxarNoticias($("#noticias-main"),$("[data-noticias-puxar]"));
   preencherFotosNoticias(itens);
+  preencherTraducoesNoticias(itens);
   $$("[data-not-filtro]").forEach(b=>b.onclick=()=>{
     noticiasEstado.filtro=b.dataset.notFiltro;telaNoticias()});
   $$("[data-noticia]").forEach(b=>b.onclick=()=>{
@@ -2855,9 +2987,15 @@ async function telaNoticias(){
         :"")+
       '<p class="tiny muted" style="margin-top:14px;font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       " · "+esc(tempoRelativo(n.data))+"</p>"+
-      '<h2 style="margin-top:6px;font-size:22px;line-height:1.25">'+esc(n.titulo)+"</h2>"+
+      '<h2 id="not-titulo-folha" style="margin-top:6px;font-size:22px;line-height:1.25">'+esc(tituloNoticia(n))+"</h2>"+
+      (noticiaEmIngles(n)
+        ?'<p id="not-traduzido" class="tiny muted" style="margin-top:6px"'+((n.tituloTraduzido||n.resumoTraduzido)?"":" hidden")+
+          ' data-noticias-traduzidas><span class="selo-privacidade">Traduzido</span> '+
+          '<button type="button" id="not-ver-original" style="color:var(--accent);font-weight:700;padding:6px 2px">'+
+          (n.mostrarOriginal?"Ver tradução":"Ver original")+"</button></p>"
+        :"")+
       (n.streaming?'<div>'+seloStreamingHTML(n)+"</div>":"")+
-      (n.resumo?'<p class="small muted" style="margin-top:12px;line-height:1.6">'+esc(n.resumo)+"</p>":"")+
+      (n.resumo?'<p id="not-resumo-folha" class="small muted" style="margin-top:12px;line-height:1.6">'+esc(resumoNoticia(n))+"</p>":"")+
       (n.filme?'<div id="not-notas" style="margin-top:14px"></div>':"")+
       '<div id="not-onde" style="margin-top:16px"></div>'+
       '<div class="rec-acoes" style="margin-top:20px">'+
@@ -2867,6 +3005,17 @@ async function telaNoticias(){
     if(!imagemNoticia(n)&&candidatosObraNoticia(n).length)
       fotoIlustrativaNoticia(n).then(foto=>aplicarFotoNoticia(idx,foto,n))
         .catch(()=>aplicarFotoNoticia(idx,null,n));
+    traduzirFolhaNoticia(n);
+    const verOriginal=$("#not-ver-original");
+    if(verOriginal)verOriginal.onclick=()=>{
+      n.mostrarOriginal=!n.mostrarOriginal;
+      const tEl=$("#not-titulo-folha"),rEl=$("#not-resumo-folha");
+      if(tEl)tEl.textContent=tituloNoticia(n);
+      if(rEl)rEl.textContent=resumoNoticia(n);
+      verOriginal.textContent=n.mostrarOriginal?"Ver tradução":"Ver original";
+      const idxCard=noticiasVisiveis.indexOf(n);
+      if(idxCard>=0){const el=document.querySelector('[data-not-titulo="'+idxCard+'"]');if(el)el.textContent=tituloNoticia(n)}
+    };
     preencherNoticiaOnde(n);
     if(n.filme)preencherNotas($("#not-notas"),n.filme);
   });
