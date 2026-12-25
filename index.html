@@ -485,9 +485,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 .pessoa-item{display:flex;flex-direction:column;min-width:0;height:100%}
 .pessoa-item>a{display:block}
 .pessoa-titulo{margin-top:7px;font-size:12px;font-weight:600;color:var(--soft);line-height:1.3;min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.pessoa-meta{margin:2px 0 7px;font-size:11px;color:var(--muted);line-height:1.3;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pessoa-quero{width:100%;height:32px;margin-top:auto;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:99px;color:var(--accent);padding:0 4px;white-space:nowrap}
-.pessoa-quero[disabled]{color:var(--muted);border-color:transparent}
+.pessoa-meta{margin:2px 0 0;font-size:11px;color:var(--muted);line-height:1.3;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pessoa-identidade{margin-top:5px;font-size:13px;color:var(--muted);line-height:1.45;overflow-wrap:break-word}
 .pessoa-conhecido{margin-top:14px;font-size:13px;color:var(--muted);line-height:1.5}
 .pessoa-conhecido a{color:var(--soft);font-weight:600}
@@ -1324,12 +1322,9 @@ async function abrirPessoa(ator){
           :'<span class="poster-fallback"><span class="t">'+esc(f.title)+'</span><span class="y">'+esc(f.year||"")+"</span></span>")+
       "</span></a>"+
       '<span class="pessoa-titulo" title="'+esc(f.title)+'">'+esc(f.title)+"</span>"+
-      '<span class="pessoa-meta">'+esc(extra||f.year||"")+"</span>"+
-      (noQueroVer(f.tmdb_id,tipoDe(f))
-        ?'<button class="pessoa-quero" disabled>No Quero ver</button>'
-        :'<button class="pessoa-quero" data-pessoa-quero="'+chaveDe(f)+'">+ Quero ver</button>')+"</div>";
+      '<span class="pessoa-meta">'+esc(extra||f.year||"")+"</span></div>";
   };
-  const gradeHTML=(lista,comExtra)=>'<div class="pessoa-filmo" data-filmografia-alinhada style="margin-top:10px">'+
+  const gradeHTML=(lista,comExtra)=>'<div class="pessoa-filmo" data-filmografia-alinhada data-sem-quero-ver-grade style="margin-top:10px">'+
     lista.map(x=>comExtra?celula(x.filme,x.rotulo):celula(x)).join("")+"</div>";
   function renderSuas(){
     const el=slot("suas");if(!el)return;
@@ -1474,14 +1469,6 @@ async function abrirPessoa(ator){
     if(e.target.closest("[data-pessoa-retry]")){
       pessoaSessao.delete(String(ator.tmdb_id));abrirPessoa(ator);return;
     }
-    const b=e.target.closest("[data-pessoa-quero]");
-    if(!b||b.disabled)return;
-    const f=[...(dados?.filmo||[]),...suas.map(x=>x.filme)]
-      .find(x=>chaveDe(x)===b.dataset.pessoaQuero);
-    if(!f)return;
-    b.disabled=true;
-    try{await alternarQueroVer(f);b.textContent="No Quero ver";toast("Adicionado ao Quero ver")}
-    catch(err){b.disabled=false;toast("Não deu: "+err.message)}
   });
   renderSuas();
   if(entrada.altura)entrada.altura.then(v=>{
