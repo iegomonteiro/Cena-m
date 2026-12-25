@@ -231,21 +231,21 @@ footer.site a{color:var(--soft);font-weight:600}
 .hoje-progresso{display:flex;gap:6px;margin-top:14px}
 .hoje-progresso span{flex:1;height:4px;border-radius:4px;background:var(--line)}
 .hoje-progresso span.on{background:var(--amber)}
-.hoje-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.hoje-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
 .hoje-opcao{min-height:64px;padding:12px 14px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);color:var(--text);text-align:left;display:flex;flex-direction:column;gap:2px;justify-content:center}
 .hoje-opcao strong{font-size:16px}
 .hoje-opcao span{font-size:12px;color:var(--muted)}
 .hoje-opcao:active{border-color:var(--amber)}
-.hoje-acoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:18px}
+.hoje-acoes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:18px}
 .hoje-acoes .btn{padding:0 10px;min-height:48px}
-@media(max-width:420px){.hoje-acoes{grid-template-columns:1fr 1fr}.hoje-acoes .btn:first-child{grid-column:1/-1}}
+@media(max-width:420px){.hoje-acoes{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hoje-acoes .btn:first-child{grid-column:1/-1}}
 .fileira-row{display:grid;grid-auto-flow:column;grid-auto-columns:31%;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .fileira-row::-webkit-scrollbar{display:none}
 @media(min-width:700px){.fileira-row{grid-auto-columns:18%}}
 .gosto-cols{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
 .radar{width:180px;height:180px;flex:none}
 .radar-rotulo{font:600 10px Inter,system-ui,sans-serif;fill:var(--muted)}
-.gosto-row{display:grid;grid-template-columns:110px 1fr 38px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.gosto-row{display:grid;grid-template-columns:110px minmax(0,1fr) 38px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
 .gosto-track{height:8px;border-radius:8px;background:var(--line);overflow:hidden;display:block}
 .gosto-track span{display:block;height:100%;background:var(--amber);border-radius:8px}
 /* ingresso do perfil de gosto (protótipo cena-ambicioso aprovado) */
@@ -302,7 +302,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .film-meta{font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
 /* cartão de ações (protótipo cena-acoes-filme aprovado) */
 .film-actions{position:relative;margin-top:22px;background:rgba(23,29,39,.92);border:1px solid rgba(242,239,233,.08);border-radius:var(--r-card);padding:12px;display:flex;flex-direction:column;gap:10px;max-width:640px}
-.act-main{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.act-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .act{min-height:48px;padding:0 14px;border-radius:var(--r-btn);background:var(--surface2);border:1px solid var(--line);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;white-space:nowrap}
 .act.on{border-color:var(--amber);color:var(--amber)}
 .act.on svg{fill:currentColor}
@@ -331,7 +331,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .prov-grupos{display:flex;flex-direction:column;gap:12px}
 .prov-grupo-rotulo{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
 .prov-selos{display:flex;flex-wrap:wrap;gap:8px}
-.prov-selo{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid rgba(242,239,233,.07);border-radius:12px;padding:5px 11px 5px 5px;min-width:0}
+.prov-selo{max-width:100%;display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid rgba(242,239,233,.07);border-radius:12px;padding:5px 11px 5px 5px;min-width:0}
 .prov-logo-wrap{position:relative;width:30px;height:30px;flex:none}
 .prov-logo-wrap img{position:absolute;inset:0;width:30px;height:30px;border-radius:8px;object-fit:cover;background:var(--surface2)}
 .prov-selo .prov-ini{width:30px;height:30px;border-radius:8px;flex:none;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--amber)}
@@ -396,14 +396,14 @@ footer.site a{color:var(--soft);font-weight:600}
 .dist-legenda{display:flex;gap:18px;font-size:13px;color:var(--muted)}
 .dist-legenda span{display:inline-flex;align-items:center;gap:7px}
 .dist-legenda .dot{width:8px;height:8px;border-radius:50%}
-.bars{display:grid;grid-template-columns:1fr 1fr;gap:7px 22px}
+.bars{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 22px}
 @media(max-width:420px){.bars{gap:7px 14px}}
 .bar-row{display:grid;grid-template-columns:20px minmax(0,1fr) 18px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
 .bar-track{height:9px;border-radius:6px;background:var(--surface);overflow:hidden;display:flex}
 .bar-seg{height:100%;min-width:0}
 .bar-seg.filme{background:var(--amber)} .bar-seg.serie{background:var(--teal)}
 .fav-empty.serie{border-color:rgba(45,212,191,.45);color:var(--teal)}
-.editar-pares{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.editar-pares{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .editar-pares .btn{min-height:48px;padding:0 10px;font-size:14px}
 .editar-pares .btn-largo{grid-column:1/-1}
 .rank-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid rgba(242,239,233,.06);font-size:14px}
@@ -420,7 +420,7 @@ footer.site a{color:var(--soft);font-weight:600}
 /* folha / modal — gesto de app: tocar fora fecha, arrastar pra baixo fecha */
 .scrim{position:fixed;inset:0;background:rgba(4,6,9,0);z-index:60;display:flex;align-items:flex-end;justify-content:center;transition:background .38s ease;overscroll-behavior:contain}
 .scrim.aberto{background:rgba(4,6,9,.72)}
-.sheet{background:var(--surface2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:min(640px,100%);max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.8,.3,1);will-change:transform}
+.sheet{background:var(--surface2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:min(640px,100%);min-width:0;max-height:92dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.8,.3,1);will-change:transform}
 .scrim.aberto .sheet{transform:translateY(0)}
 .sheet.arrastando{transition:none;overflow-y:hidden}
 .sheet.voltando{transition:transform .38s cubic-bezier(.2,.9,.3,1.12)}
@@ -429,7 +429,16 @@ footer.site a{color:var(--soft);font-weight:600}
 .sheet .grab-zone:active{cursor:grabbing}
 .sheet .grab{width:44px;height:5px;border-radius:4px;background:var(--line);margin:0 auto}
 .sheet h2{font:700 24px Inter;letter-spacing:-.01em,system-ui,sans-serif}
-.sheet .form{display:flex;flex-direction:column;gap:18px;margin-top:18px}
+.sheet .form{display:flex;flex-direction:column;gap:18px;margin-top:18px;min-width:0;max-width:100%}
+/* contenção horizontal da folha: nenhum filho pode alargar a folha nem
+   habilitar deslize lateral (overflow-y:auto sozinho vira overflow-x:auto
+   no iOS quando um filho estoura — ex. input de data nativo) */
+.sheet>*,.sheet .form>*,.sheet label.field,.sheet .field,.sheet .toggle-row,.sheet .search-results,.sheet .rec-acoes,.sheet .prov-grupos,.sheet .notas-ext{min-width:0;max-width:100%}
+.sheet h2,.sheet p,.sheet .titulo-obra{overflow-wrap:break-word}
+.sheet .chip{max-width:100%;white-space:normal;text-align:center}
+.sheet .pick-row{min-width:0;max-width:100%}
+.sheet input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
+.sheet input[type="date"]::-webkit-date-and-time-value{text-align:left;margin:0}
 @keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 .pop{animation:pop .3s ease}
@@ -443,14 +452,14 @@ footer.site a{color:var(--soft);font-weight:600}
 .rate-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;align-items:center}
 .rate-step{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .rate-step:disabled{opacity:.35}
-.rate-range{width:100%;min-width:0;accent-color:var(--amber);height:32px;margin:0}
+.rate-range{width:100%;min-width:0;max-width:100%;accent-color:var(--amber);height:32px;margin:0;touch-action:none}
 .rate-scale{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;font-size:11px;color:var(--muted)}
 .rate-scale span:nth-child(2){display:flex;justify-content:space-between;padding:0 2px}
 .rate-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .rate-quick button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:14px;font-weight:600;padding:0 4px}
 .rate-quick button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 .rate-quick button.sem{font-size:12px;color:var(--muted)}
-.sheet .input{max-width:100%;box-sizing:border-box}
+.sheet .input{max-width:100%;min-width:0;box-sizing:border-box}
 .toggle-row{display:flex;gap:8px;flex-wrap:wrap}
 .cover-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(min-width:700px){.cover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -2777,10 +2786,11 @@ function folhaDestravarCorpo(){
 }
 function abrirFolha(html){
   clearTimeout(folhaTimer);folhaTimer=null;
-  $("#overlay").innerHTML='<div class="scrim" id="scrim" data-folha-gesto="1"><div class="sheet" id="folha" role="dialog" aria-modal="true">'+
+  $("#overlay").innerHTML='<div class="scrim" id="scrim" data-folha-gesto="1"><div class="sheet" id="folha" data-folha-sem-deslize="1" role="dialog" aria-modal="true">'+
     '<div class="grab-zone" aria-hidden="true"><div class="grab"></div></div>'+html+"</div></div>";
   folhaTravarCorpo();
   const scrim=$("#scrim"),folha=$("#folha");
+  folha.scrollLeft=0;
   scrim.addEventListener("click",e=>{if(e.target.id==="scrim")fecharFolha()});
   document.addEventListener("keydown",escFecha);
   ligarGestoFolha(scrim,folha);
