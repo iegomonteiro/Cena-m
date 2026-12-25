@@ -774,8 +774,9 @@ body.no-anim .pessoa-esqueleto{animation:none}
 .import-lista{max-height:46vh;overflow-y:auto;overflow-x:hidden;padding-right:2px}
 /* desktop centralizado: favoritos e telas aproveitam a largura sem vazio morto */
 @media(min-width:900px){
-  .fav-cabecalho,.fav-grid{width:min(840px,100%);margin-inline:auto}
-  .fav-grid{gap:16px;max-width:840px}
+  /* favoritos na escala das outras grades (~157px por capa), não gigantes */
+  .fav-cabecalho,.fav-grid{width:min(672px,100%);margin-inline:auto}
+  .fav-grid{gap:14px;max-width:672px}
   .perfil-banner{height:216px;border-radius:22px}
   .perfil-banner img{object-position:center 32%}
   .perfil-banner::after{background:linear-gradient(180deg,rgba(11,14,19,.22),transparent 38%,rgba(11,14,19,.62))}
@@ -784,14 +785,15 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .perfil-id{padding:0 22px}
   .perfil-banner-upload{height:176px}
   /* retrospectiva: cartão centralizado, quadros em retrato de capa */
-  .retro-cartao{width:min(840px,100%);margin-inline:auto}
+  .retro-cartao{width:min(760px,100%);margin-inline:auto}
   .retro-tira-topo{padding:14px 22px 6px}
   .retro-quadros{justify-content:center;gap:10px;padding:10px 22px 16px}
   .retro-quadro{flex:0 1 96px;height:auto;aspect-ratio:2/3;border-radius:8px}
   .retro-tira-corpo{padding:0 22px 20px}
   .retro-cartao-ctas{max-width:520px;margin-inline:auto}
   /* vizinhos que esticavam de ponta a ponta no desktop */
-  section[data-ingresso-gosto],#hoje-box,.frase-filme{width:min(840px,100%);margin-inline:auto}
+  section[data-ingresso-gosto]{width:min(760px,100%);margin-inline:auto}
+  #hoje-box,.frase-filme{width:min(840px,100%);margin-inline:auto}
   section:has(>.feature){width:min(840px,100%);margin-inline:auto}
   .feature .poster{width:118px}
   .noticias-lista{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
@@ -827,7 +829,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar></div>
+<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
