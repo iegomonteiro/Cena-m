@@ -2773,6 +2773,7 @@ async function enriquecerStreamingTMDB(itens){
       if(!stream)return null;
       if(c.existente){
         c.existente.streaming=stream;
+        c.existente.streamingTMDB=true;
         if(doUsuario)c.existente.favorito=true;
         return null;
       }
@@ -2784,7 +2785,8 @@ async function enriquecerStreamingTMDB(itens){
         fonte:"TMDB · "+c.rotulo,data:hojeISO,
         imagem:filme.backdrop_path?IMG+"w780"+filme.backdrop_path:(filme.poster_path?IMG+"w500"+filme.poster_path:null),
         link:null,categoria:tipoDe(filme)==="tv"?"series":"estreias",
-        favorito:doUsuario||ehDoGosto(filme.title,filme.overview||""),filme,streaming:stream};
+        favorito:doUsuario||ehDoGosto(filme.title,filme.overview||""),filme,streaming:stream,
+        sinteticoStreaming:true};
     }catch(e){return null}
   }));
   return novos.filter(Boolean);
@@ -2823,14 +2825,13 @@ async function carregarNoticias(forcar){
   });
   const novosStreaming=await enriquecerStreamingTMDB(itens).catch(()=>[]);
   itens.push(...novosStreaming);
-  const vistos=new Set(),hojeISO=new Date().toISOString().slice(0,10);
-  const dataOrdem=i=>{const d=String(i.data||"");return d>hojeISO?hojeISO:d};
+  const vistos=new Set();
   itens=itens.filter(i=>{
     const k=normBusca(i.titulo.replace(/\s+-\s+[^-]+$/,""));
     const linkK=i.link?String(i.link).split("?")[0]:"";
     if(vistos.has(k)||(linkK&&vistos.has(linkK)))return false;
     vistos.add(k);if(linkK)vistos.add(linkK);return true;
-  }).sort((a,b)=>(b.favorito-a.favorito)||dataOrdem(b).localeCompare(dataOrdem(a)));
+  }).sort(ordenarNoticias);
   if(forcar&&!itens.length)throw new Error("sem notícias frescas");
   noticiasEstado.itens=itens;
   try{localStorage.setItem(chaveCache,JSON.stringify({quando:Date.now(),itens}))}catch(e){}
@@ -2930,12 +2931,42 @@ function ordenarStreaming(a,b){
   if(ga===1)return String(a.streaming.dataAlvo||"9999-12-31").localeCompare(String(b.streaming.dataAlvo||"9999-12-31"));
   return String(b.data||"").localeCompare(String(a.data||""));
 }
+/* cartão de disponibilidade gerado pelo CENA (favoritos/quero ver/desejos/TMDB,
+   sem link de jornal): mora só na guia Streaming, pra não atrapalhar as
+   últimas notícias. Manchete real que cita streaming tem link e fica. */
+const ehCartaoDisponibilidade=i=>!!(i.streaming&&!i.link&&
+  (i.sinteticoStreaming||String(i.id||"").startsWith("stream:")));
+function instanteNoticia(i,agora){
+  agora=agora||Date.now();
+  const bruto=String(i.data||"");
+  let t;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(bruto)){
+    const [a,m,d]=bruto.split("-").map(Number);
+    t=new Date(a,m-1,d).getTime();
+  }else if(/^\d{4}-\d{2}-\d{2} \d{2}:/.test(bruto)){
+    t=new Date(bruto.replace(" ","T")).getTime();
+  }else t=new Date(bruto).getTime();
+  if(isNaN(t))return 0;
+  if(t>agora){ /* estreia futura não é notícia de agora: vale o começo de hoje */
+    const h=new Date(agora);h.setHours(0,0,0,0);return h.getTime();
+  }
+  return t;
+}
+/* recência manda; SEU GOSTO dá um impulso moderado (4h), sem enterrar a
+   notícia de agora atrás de item antigo só por ser do gosto dele */
+const IMPULSO_GOSTO_MS=4*3600e3;
+function ordenarNoticias(a,b){
+  const agora=Date.now();
+  const pontos=i=>instanteNoticia(i,agora)+(i.favorito?IMPULSO_GOSTO_MS:0);
+  return (pontos(b)-pontos(a))||((b.favorito?1:0)-(a.favorito?1:0));
+}
 function filtrarNoticias(itens,filtro){
   if(filtro==="streaming")return itens.filter(i=>i.streaming).sort(ordenarStreaming);
-  if(filtro==="favoritos")return itens.filter(i=>i.favorito);
-  if(filtro==="estreias")return itens.filter(i=>i.categoria==="estreias");
-  if(filtro==="series")return itens.filter(i=>i.categoria==="series");
-  return itens;
+  const semDisponibilidade=itens.filter(i=>!ehCartaoDisponibilidade(i));
+  if(filtro==="favoritos")return semDisponibilidade.filter(i=>i.favorito).sort(ordenarNoticias);
+  if(filtro==="estreias")return semDisponibilidade.filter(i=>i.categoria==="estreias").sort(ordenarNoticias);
+  if(filtro==="series")return semDisponibilidade.filter(i=>i.categoria==="series").sort(ordenarNoticias);
+  return semDisponibilidade.slice().sort(ordenarNoticias);
 }
 async function telaNoticias(){
   if(!noticiasEstado.itens){
@@ -2949,7 +2980,7 @@ async function telaNoticias(){
   noticiasVisiveis=itens;
   const chip=(v,l)=>'<button class="chip '+(noticiasEstado.filtro===v?"on":"")+'" data-not-filtro="'+v+'">'+l+"</button>";
   const corpo=itens.length
-    ?'<div class="noticias-lista" data-noticias-fontes>'+itens.map((n,i)=>
+    ?'<div class="noticias-lista" data-noticias-fontes data-streaming-so-na-guia>'+itens.map((n,i)=>
       '<button class="noticia-card" data-noticia="'+i+'">'+
       ((imagemNoticia(n)||candidatosObraNoticia(n).length)
         ?'<span class="noticia-foto" data-foto-slot="'+i+'" data-noticias-foto>'+
@@ -2961,8 +2992,8 @@ async function telaNoticias(){
       '<span class="tiny muted" style="font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       (n.favorito?' · <span style="color:var(--amber)">SEU GOSTO</span>':"")+"</span>"+
       '<span class="noticia-titulo" data-not-titulo="'+i+'"'+(noticiaEmIngles(n)?' data-noticias-traduzidas':"")+'>'+esc(tituloNoticia(n))+"</span>"+
-      seloStreamingHTML(n)+
-      ((!n.streaming||(n.link&&["chegou","vod","vod-recente"].includes(n.streaming.estado)))
+      ((noticiasEstado.filtro==="streaming"||n.link)?seloStreamingHTML(n):"")+
+      ((noticiasEstado.filtro!=="streaming"||!n.streaming||(n.link&&["chegou","vod","vod-recente"].includes(n.streaming.estado)))
         ?'<span class="tiny muted" style="display:block;margin-top:4px">'+esc(tempoRelativo(n.data))+"</span>":"")+
       "</span></button>").join("")+"</div>"
     :'<p class="muted" style="padding:24px 0">'+
@@ -2975,7 +3006,7 @@ async function telaNoticias(){
     '<span class="ptr-icone"></span><span data-ptr-texto>Puxe para atualizar</span></div>'+
     '<div class="stack" data-ambicioso style="gap:16px">'+
     '<header><h1 class="page-title">Notícias</h1>'+
-    '<p class="muted" style="margin-top:6px;font-size:14px">Cinema e séries, com o seu gosto primeiro.</p></header>'+
+    '<p class="muted" style="margin-top:6px;font-size:14px">As últimas de cinema e séries, com o seu gosto em destaque.</p></header>'+
     '<div class="chips" role="group" aria-label="Filtro de notícias">'+
       chip("tudo","Tudo")+chip("streaming","Streaming")+chip("estreias","Estreias")+chip("series","Séries")+chip("favoritos","Seus favoritos")+
     "</div>"+corpo+"</div></main>");
