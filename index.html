@@ -771,6 +771,18 @@ body.no-anim .pessoa-esqueleto{animation:none}
 .import-row .info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .import-row.duplicado,.import-row.sem-match{opacity:.55}
 .import-lista{max-height:46vh;overflow-y:auto;overflow-x:hidden;padding-right:2px}
+/* desktop centralizado: favoritos e telas aproveitam a largura sem vazio morto */
+@media(min-width:900px){
+  .fav-cabecalho,.fav-grid{width:min(840px,100%);margin-inline:auto}
+  .fav-grid{gap:16px;max-width:840px}
+  .perfil-banner{height:176px}
+  .noticias-lista{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+  .noticia-foto{width:120px;height:84px}
+  .listas-grade{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px!important}
+  .pagina-estreita{width:min(820px,100%);margin-inline:auto}
+  .trailer-box{max-width:820px}
+  .fileira-row{grid-auto-columns:15.5%}
+}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -780,7 +792,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-titulos-minimalistas></div>
+<div id="root" data-titulos-minimalistas data-desktop-centralizado></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -3052,7 +3064,7 @@ function chamadoLeituraHTML(){
 }
 function telaLeitura(){
   verificarLeituraNotificacao();
-  casca("perfil",'<main class="wrap"><div class="stack leitura-pagina" style="gap:16px">'+
+  casca("perfil",'<main class="wrap"><div class="stack leitura-pagina pagina-estreita" style="gap:16px">'+
     '<div class="topbar-perfil"><a class="btn-voltar" href="#/inicio" aria-label="Voltar ao início">←</a>'+
     "<h1>Sua leitura</h1></div>"+
     '<p class="small muted" style="margin-top:-6px">Um resumo sério do seu perfil de consumo. Ele muda conforme seu diário cresce — e quando muda, você recebe um aviso no sino.</p>'+
@@ -6749,7 +6761,7 @@ function telaListas(){
     '<button class="btn btn-amber" id="nova-lista" style="min-height:44px;padding:0 18px">+ Nova lista</button></div>'+
     modelosListaHTML()+
     (S.lists.length
-      ?'<div style="display:flex;flex-direction:column;gap:12px">'+S.lists.map(l=>{
+      ?'<div class="listas-grade" style="display:flex;flex-direction:column;gap:12px">'+S.lists.map(l=>{
           const itens=S.listItems.filter(i=>i.list_id===l.id).sort((a,b)=>a.position-b.position);
           return '<a class="list-card" href="#/lista/'+l.id+'">'+collageHTML(itens)+
             '<span style="flex:1;min-width:0"><span style="font-size:19px;font-weight:700;letter-spacing:-.01em;display:block">'+esc(l.title)+"</span>"+
@@ -7023,7 +7035,7 @@ function telaEditarPerfil(){
   const favs=S.favorites.slice().sort((a,b)=>a.position-b.position);
   const campo=(id,rotulo,valor,extra)=>'<label class="field">'+rotulo+
     '<input class="input" id="'+id+'" type="text" value="'+esc(valor)+'" '+(extra||"")+"></label>";
-  casca("perfil",'<main class="wrap"><div class="stack" data-perfil-completo style="gap:20px">'+
+  casca("perfil",'<main class="wrap"><div class="stack pagina-estreita" data-perfil-completo style="gap:20px">'+
     '<div class="topbar-perfil"><a class="btn-voltar" href="#/perfil" id="editar-voltar" aria-label="Voltar ao perfil">←</a>'+
     "<h1>Editar perfil</h1>"+
     '<button type="button" class="btn btn-amber" id="editar-salvar-topo" style="min-height:44px;padding:0 18px">Salvar</button></div>'+
@@ -7200,7 +7212,7 @@ function telaConfiguracoes(){
   };
   const grupo=(titulo,rows)=>'<section class="config-grupo"><h2 class="sec-label">'+titulo+
     '</h2><div class="config-lista">'+rows+"</div></section>";
-  casca("perfil",'<main class="wrap"><div class="stack" data-perfil-completo style="gap:20px">'+
+  casca("perfil",'<main class="wrap"><div class="stack pagina-estreita" data-perfil-completo style="gap:20px">'+
     '<div class="topbar-perfil"><a class="btn-voltar" href="#/perfil" aria-label="Voltar ao perfil">←</a><h1>Configurações</h1></div>'+
     grupo("Conta",
       linha("Email",S.demo?"Conta de exemplo":esc(S.user?.email||""))+
