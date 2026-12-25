@@ -51,8 +51,8 @@ img{display:block;max-width:100%}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .serif{font-family:Newsreader,Georgia,serif}
 .muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
-.wrap{width:100%;max-width:1180px;margin:0 auto;padding:28px 20px 40px;min-width:0}
-@media(min-width:900px){.wrap{padding:40px 56px 56px}}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px 40px;min-width:0}
+@media(min-width:900px){.wrap{padding:calc(40px + env(safe-area-inset-top)) 56px 56px}}
 .stack{display:flex;flex-direction:column;gap:36px;min-width:0;max-width:100%}
 .sec{display:flex;flex-direction:column;gap:14px;min-width:0;max-width:100%}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
@@ -124,7 +124,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .demo-banner{background:#2A2113;border-bottom:1px solid rgba(245,181,68,.4);color:#F7D9A0;font-size:13px;padding:10px 20px;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
 .demo-banner button{color:var(--amber);font-weight:700;text-decoration:underline}
 /* entrada / intro animada (protótipo cena-intro-animada aprovado) */
-.entrada{width:100%;max-width:640px;overflow-x:clip;margin:0 auto;padding:0 24px 40px;display:flex;flex-direction:column;gap:14px;min-height:100dvh}
+.entrada{width:100%;max-width:640px;overflow-x:clip;margin:0 auto;padding:env(safe-area-inset-top) 24px 40px;display:flex;flex-direction:column;gap:14px;min-height:100dvh}
 .intro-wall{position:relative;flex:0 0 46dvh;overflow:hidden;margin:0 -24px;-webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent 99%);mask-image:linear-gradient(to bottom,#000 62%,transparent 99%)}
 .intro-wall-inner{position:absolute;inset:-14% -22%;display:flex;flex-direction:column;justify-content:center;gap:12px;transform:rotate(-6deg);will-change:transform}
 .intro-row{overflow:hidden;flex:0 0 auto}
@@ -1535,9 +1535,9 @@ function telaPerfil(){
         '<div class="stat"><b>'+st.horas+'h</b><span>assistidas</span></div>'+
         '<div class="stat"><b>'+(st.media!=null?fmtNota(Math.round(st.media*10)/10)+"/10":"—")+'</b><span>nota média</span></div>'+
       "</div>"+
-      '<p class="tiny muted">'+st.sessoes+" sess"+(st.sessoes===1?"ão":"ões")+" registradas em "+st.ano+".</p></section>"+
+      '<p class="tiny muted">'+st.sessoes+" sess"+(st.sessoes===1?"ão":"ões")+(st.sessoes===1?" registrada em ":" registradas em ")+st.ano+".</p></section>"+
       '<section class="sec"><h2>Distribuição de notas</h2><div class="bars">'+
-        Object.entries(st.dist).map(([v,n])=>'<div class="bar-row"><span>'+fmtNota(Number(v))+'</span>'+
+        Array.from({length:20},(_,i)=>(i+1)/2).map(v=>[v,st.dist[v]||0]).map(([v,n])=>'<div class="bar-row"><span>'+fmtNota(Number(v))+'</span>'+
           '<span class="bar-track"><span class="bar-fill" style="display:block;width:'+Math.round(n/maxDist*100)+'%"></span></span>'+
           "<span>"+n+"</span></div>").join("")+"</div></section>"+
     "</div><div class=\"stack\" style=\"gap:32px\">"+
