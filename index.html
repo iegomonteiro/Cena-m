@@ -4473,19 +4473,8 @@ async function telaInicio(){
       '<div class="grid-posters">'+ultimos.map(e=>posterLink(filmeDe(e),
         (e.rating!=null?notaSelo(e.rating):"")+(tipoDe(e)==="tv"&&e.status?' <span class="status-badge">'+esc(STATUS_SERIE[e.status]||e.status)+"</span>":"")+(e.liked?' <span class="heart-on">'+heartSVG(true,13)+"</span>":""))).join("")+"</div></section>";
   }
-  await recPromise;
-  const recomendados=selecionarBalanceado(recomendacoesAtuais(),6);
-  if(recomendados.length){
-    html+='<section class="sec" data-recomendados><div class="sec-head"><h2>Recomendado para você</h2><a href="#/recomendados">Ver tudo →</a></div>'+
-      '<p class="small muted" style="margin-top:-8px">A partir dos seus favoritos e notas altas.</p>'+
-      '<div class="grid-posters">'+recomendados.map(celulaRecomendado).join("")+"</div></section>";
-  }
-  const aDois=noiteADoisItens(3);
-  if(aDois.length){
-    html+='<section class="sec" data-ambicioso><div class="sec-head"><h2>Noite a dois</h2><a href="#/recomendados">Ver tudo →</a></div>'+
-      '<p class="small muted" style="margin-top:-8px">Pra sala Filminho, com a Bruna.</p>'+
-      '<div class="grid-posters">'+aDois.map(celulaRecomendado).join("")+"</div></section>";
-  }
+  /* a home não espera as recomendações: a fileira entra quando chegar */
+  html+='<div id="home-rec-box"></div>';
   if(quero.length){
     html+='<section class="sec"><div class="sec-head"><h2>Quero ver</h2><a href="#/biblioteca">Ver tudo →</a></div>'+
       '<div class="grid-posters">'+quero.map(w=>posterLink(filmeDe(w),esc(filmeDe(w).title))).join("")+"</div></section>";
@@ -4504,9 +4493,26 @@ async function telaInicio(){
   html+="</div></main>";
   casca("inicio",html);
   ligarFraseFilme();
-  ligarRecomendados();
   ligarRetrospectiva();
   desenharHoje();
+  recPromise.then(()=>{
+    const box=$("#home-rec-box");
+    if(!box||!box.isConnected)return;
+    const recomendados=selecionarBalanceado(recomendacoesAtuais(),6);
+    const aDois=noiteADoisItens(3);
+    box.innerHTML=
+      (recomendados.length
+        ?'<section class="sec" data-recomendados><div class="sec-head"><h2>Recomendado para você</h2><a href="#/recomendados">Ver tudo →</a></div>'+
+         '<p class="small muted" style="margin-top:-8px">Dos seus favoritos, diretores, atores e gêneros dominantes.</p>'+
+         '<div class="grid-posters">'+recomendados.map(celulaRecomendado).join("")+"</div></section>"
+        :"")+
+      (aDois.length
+        ?'<section class="sec" data-ambicioso><div class="sec-head"><h2>Noite a dois</h2><a href="#/recomendados">Ver tudo →</a></div>'+
+         '<p class="small muted" style="margin-top:-8px">Pra sala Filminho, com a Bruna.</p>'+
+         '<div class="grid-posters">'+aDois.map(celulaRecomendado).join("")+"</div></section>"
+        :"");
+    ligarRecomendados();
+  }).catch(()=>{});
 }
 
 /* ================= buscar ================= */
