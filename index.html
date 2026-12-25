@@ -775,7 +775,25 @@ body.no-anim .pessoa-esqueleto{animation:none}
 @media(min-width:900px){
   .fav-cabecalho,.fav-grid{width:min(840px,100%);margin-inline:auto}
   .fav-grid{gap:16px;max-width:840px}
-  .perfil-banner{height:176px}
+  .perfil-banner{height:216px;border-radius:22px}
+  .perfil-banner img{object-position:center 32%}
+  .perfil-banner::after{background:linear-gradient(180deg,rgba(11,14,19,.22),transparent 38%,rgba(11,14,19,.62))}
+  .perfil-banner .brand{left:22px;top:18px}
+  .perfil-topo{margin-top:-46px;padding:0 22px}
+  .perfil-topo .avatar{width:96px;height:96px;font-size:38px}
+  .perfil-id{padding:0 22px}
+  .perfil-banner-upload{height:176px}
+  /* retrospectiva: cartão centralizado, quadros em retrato de capa */
+  .retro-cartao{width:min(840px,100%);margin-inline:auto}
+  .retro-tira-topo{padding:14px 22px 6px}
+  .retro-quadros{justify-content:center;gap:10px;padding:10px 22px 16px}
+  .retro-quadro{flex:0 1 96px;height:auto;aspect-ratio:2/3;border-radius:8px}
+  .retro-tira-corpo{padding:0 22px 20px}
+  .retro-cartao-ctas{max-width:520px;margin-inline:auto}
+  /* vizinhos que esticavam de ponta a ponta no desktop */
+  section[data-ingresso-gosto],#hoje-box,.frase-filme{width:min(840px,100%);margin-inline:auto}
+  section:has(>.feature){width:min(840px,100%);margin-inline:auto}
+  .feature .poster{width:118px}
   .noticias-lista{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
   .noticia-foto{width:120px;height:84px}
   .listas-grade{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px!important}
@@ -792,7 +810,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-titulos-minimalistas data-desktop-centralizado></div>
+<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -859,7 +877,7 @@ const fotoPerfil=()=>S.profile?.avatar_url||null;
 function avatarHTML(pequeno){
   const foto=fotoPerfil();
   return '<span class="avatar'+(pequeno?" avatar-sm":"")+'"'+(foto?"":' style="background:'+avatarFundo()+';color:#fff"')+'>'+
-    (foto?'<img src="'+esc(foto)+'" alt="Foto de perfil" onerror="this.remove()">'
+    (foto?imgNitidaHTML(foto,"Foto de perfil","96px",[["w185",185],["w342",342],["w500",500]])
          :esc((primeiroNome()[0]||"C").toUpperCase()))+"</span>";
 }
 
@@ -931,6 +949,20 @@ async function usernameDisponivel(username){
     .ilike("username",username).neq("id",uid()).limit(1);
   if(error)throw error;
   return !(data&&data.length);
+}
+/* imagem nítida: URL do TMDB ganha srcset (desktop busca w1280/original
+   em vez de esticar o w780); upload dele fica como está, sem inventar
+   resolução — a altura do banner no desktop é limitada no CSS. */
+function imgNitidaHTML(url,alt,sizes,tamanhos){
+  if(!url)return "";
+  const m=String(url).match(/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/.+)$/);
+  if(!m)return '<img src="'+esc(url)+'" alt="'+esc(alt||"")+'" onerror="this.remove()">';
+  const base=m[1],path=m[2];
+  const srcset=(tamanhos||[["w780",780],["w1280",1280],["original",1920]])
+    .map(([t,w])=>base+t+path+" "+w+"w").join(", ");
+  return '<img src="'+esc(base+"w780"+path)+'" srcset="'+esc(srcset)+
+    '" sizes="'+esc(sizes||"(min-width:900px) 1180px, 100vw")+
+    '" alt="'+esc(alt||"")+'" onerror="this.remove()">';
 }
 function capaPerfilURL(){
   if(S.profile?.capa_url)return S.profile.capa_url;
@@ -6915,7 +6947,7 @@ function telaPerfil(){
   const mostrarNotas=S.profile?.mostrar_notas!==false;
   casca("perfil",'<main class="wrap"><div class="stack perfil-stack" data-perfil-limpo data-perfil-completo>'+
     '<header>'+
-      '<div class="perfil-banner">'+(capa?'<img src="'+esc(capa)+'" alt="" onerror="this.remove()">':"")+
+      '<div class="perfil-banner'+(capa&&!/image\.tmdb\.org/.test(capa)?" perfil-banner-upload":"")+'">'+imgNitidaHTML(capa,"")+
       '<span class="brand">⌜CENA⌟</span>'+
       '<a class="perfil-engrenagem" href="#/perfil/configuracoes" aria-label="Configurações">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>'+
@@ -7074,7 +7106,7 @@ function telaEditarPerfil(){
     "</div></div></main>");
   const desenharPrevia=()=>{
     const capa=capaPreview||draft.capa_url||capaPerfilURL();
-    $("#previa-banner").innerHTML=(capa?'<img src="'+esc(capa)+'" alt="" onerror="this.remove()">':"")+
+    $("#previa-banner").innerHTML=imgNitidaHTML(capa,"")+
       '<span class="brand">⌜CENA⌟</span>';
     const foto=fotoPreview||draft.avatar_url;
     const preset=PRESETS_AVATAR.find(x=>x.id===draft.avatar_color);
