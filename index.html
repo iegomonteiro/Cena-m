@@ -2551,10 +2551,12 @@ function ehDoGosto(titulo,resumo){
   atoresFavoritos().forEach(a=>nomes.push(a.name));
   return nomes.some(n=>n&&n.length>3&&t.includes(n.toLowerCase()));
 }
-/* foto ilustrativa da notícia: quando o RSS vem sem imagem ou com imagem
-   quebrada, busca a obra citada no TMDB (backdrop, senão capa) só para
-   exemplificar. Sem casamento razoável, cartão limpo sem imagem. */
-const FOTO_NOTICIA_CACHE="cena-noticia-foto-v1";
+/* foto da notícia em camadas, pra nenhum cartão ficar sem imagem:
+   1) imagem do feed; 2) obra entre aspas no TMDB; 3) nome próprio/
+   franquia da manchete ou do resumo no TMDB; 4) imagem aleatória de
+   cinema (backdrops em alta), determinística pelo link da notícia. */
+const FOTO_NOTICIA_CACHE="cena-noticia-foto-v2";
+const POOL_FOTO_CACHE="cena-noticia-pool-v1";
 const fotoNoticiaEmVoo=new Map();
 let noticiasVisiveis=[],noticiaAberta=null;
 const normBusca=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
@@ -2566,6 +2568,39 @@ function titulosEntreAspas(texto){
   }
   return achados;
 }
+const PALAVRAS_COMUNS_MANCHETE=new Set(("netflix hbo max disney prime video apple google crunchyroll universal paramount warner sony hulu globoplay globo brasil cinema serie series filme filmes temporada temporadas estreia estreias nova novo novas novos confira exclusivo exclusiva trailer trailers ano anos mes meses janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro segunda terca quarta quinta sexta sabado domingo hoje amanha ontem semana the and for with from season series movie film release returns will new first after over part parte capitulo episodio episodios").split(" "));
+function nomesPropriosNoticia(texto){
+  const bruto=String(texto||"");
+  const palavras=[...bruto.matchAll(/[A-Za-z\u00c0-\u00ff][A-Za-z\u00c0-\u00ff0-9'\u2019-]*/g)]
+    .map(m=>({p:m[0],i:m.index}));
+  const capitalizada=p=>/^[A-Z\u00c0-\u00de]/.test(p)&&!PALAVRAS_COMUNS_MANCHETE.has(normBusca(p));
+  const conector=p=>/^(de|da|do|das|dos|e|and|the|of)$/i.test(p);
+  const achados=[];
+  const add=t=>{t=t.trim().replace(/['\u2019]s$/i,"");
+    if(t.length>=3&&!achados.some(a=>normBusca(a)===normBusca(t)))achados.push(t)};
+  for(let i=0;i<palavras.length;i++){
+    if(!capitalizada(palavras[i].p))continue;
+    const seq=[palavras[i].p];let j=i;
+    while(j+1<palavras.length){
+      const prox=palavras[j+1];
+      const entre=bruto.slice(palavras[j].i+palavras[j].p.length,prox.i);
+      if(!/^\s+$/.test(entre))break;
+      if(capitalizada(prox.p)){seq.push(prox.p);j++;continue}
+      if(conector(prox.p)&&j+2<palavras.length&&capitalizada(palavras[j+2].p)&&
+        /^\s+$/.test(bruto.slice(prox.i+prox.p.length,palavras[j+2].i))){
+        seq.push(prox.p,palavras[j+2].p);j+=2;continue}
+      break;
+    }
+    if(seq.length>=2){add(seq.join(" "));
+      seq.join(" ").split(/ (?:e|and) /).forEach(parte=>{if(parte.trim().split(" ").length>=2)add(parte)});
+      i=j}
+    else if(i>0&&palavras[i].p.length>=4&&!/^[A-Z\u00c0-\u00de]{2,}$/.test(palavras[i].p)){
+      const antes=bruto.slice(0,palavras[i].i).trimEnd();
+      if(antes&&!/[.!?:]$/.test(antes))add(palavras[i].p);
+    }
+  }
+  return achados;
+}
 function candidatosObraNoticia(n){
   const lista=[];
   const add=t=>{t=String(t||"").trim();if(t.length>=2&&!lista.some(a=>normBusca(a)===normBusca(t)))lista.push(t)};
@@ -2573,6 +2608,7 @@ function candidatosObraNoticia(n){
   const paren=String(n.resumo||"").match(/\(([A-Z][^)]{2,60})\)/);
   if(paren)add(paren[1]);
   titulosEntreAspas(n.resumo).forEach(add);
+  nomesPropriosNoticia(n.titulo).forEach(add);
   const texto=" "+normBusca((n.titulo||"")+" "+(n.resumo||""))+" ";
   [...(S.favorites||[]),...(S.diary||[]),...(S.watchlist||[]),...(S.wishlist||[])].forEach(row=>{
     try{const f=filmeDe(row);
@@ -2580,8 +2616,9 @@ function candidatosObraNoticia(n){
       if(nf.length>3&&texto.includes(" "+nf+" ")&&!lista.some(a=>normBusca(a).startsWith(nf+" ")))add(f.title);
     }catch(e){}
   });
+  nomesPropriosNoticia(n.resumo).forEach(add);
   if(n.filme?.title)add(n.filme.title);
-  return lista.slice(0,4);
+  return lista.slice(0,6);
 }
 function lerCacheFotoNoticia(){try{return JSON.parse(localStorage.getItem(FOTO_NOTICIA_CACHE)||"{}")}catch(e){return{}}}
 function gravarCacheFotoNoticia(chave,imagem){
@@ -2624,21 +2661,22 @@ async function buscarFotoObra(titulo){
   const cacheada=fotoCacheadaObra(titulo);if(cacheada!==undefined)return cacheada;
   if(fotoNoticiaEmVoo.has(chave))return fotoNoticiaEmVoo.get(chave);
   const promessa=(async()=>{
-    let imagem=null;
+    let imagem=null,respondeu=false;
     for(const idioma of [null,"en-US"]){
       try{
         const d=await tmdb("/search/multi",{query:titulo,include_adult:"false",...(idioma?{language:idioma}:{})});
+        respondeu=true;
         imagem=escolherFotoTMDB(d.results,titulo);
       }catch(e){}
       if(imagem)break;
     }
-    gravarCacheFotoNoticia(chave,imagem);
+    if(respondeu)gravarCacheFotoNoticia(chave,imagem);
     return imagem;
   })();
   fotoNoticiaEmVoo.set(chave,promessa);
   try{return await promessa}finally{fotoNoticiaEmVoo.delete(chave)}
 }
-async function fotoIlustrativaNoticia(n){
+async function fotoObraNoticia(n){
   if(n.imagemIlustrativa)return n.imagemIlustrativa;
   const cacheada=fotoCacheadaNoticia(n);
   if(cacheada){n.imagemIlustrativa=cacheada;return cacheada}
@@ -2648,44 +2686,133 @@ async function fotoIlustrativaNoticia(n){
   }
   return null;
 }
+/* ultimo recurso: backdrop de cinema em alta, escolhido pelo link da
+   noticia (mesma noticia, mesma imagem; noticias diferentes, imagens
+   diferentes). Pool: cache local + em alta do TMDB + capas do diario. */
+let poolFotoAleatoria=null,poolFotoEmVoo=null;
+function poolFotoLocal(){
+  const imagens=[];
+  const add=u=>{if(u&&!imagens.includes(u))imagens.push(u)};
+  try{
+    const reg=JSON.parse(localStorage.getItem(POOL_FOTO_CACHE)||"null");
+    if(reg&&Date.now()-reg.quando<864e5)(reg.imagens||[]).forEach(add);
+  }catch(e){}
+  [...(S.favorites||[]),...(S.diary||[]),...(S.watchlist||[]),...(S.wishlist||[])].forEach(row=>{
+    try{const f=filmeDe(row);
+      if(f.backdrop_path)add(IMG+"w780"+f.backdrop_path);
+      else if(f.poster_path)add(IMG+"w500"+f.poster_path);
+    }catch(e){}
+  });
+  return imagens;
+}
+function registrarPoolFoto(imagens){
+  const novas=(imagens||[]).filter(Boolean);
+  if(!novas.length)return;
+  poolFotoAleatoria=[...new Set([...(poolFotoAleatoria||[]),...novas])].slice(0,40);
+  try{localStorage.setItem(POOL_FOTO_CACHE,
+    JSON.stringify({quando:Date.now(),imagens:poolFotoAleatoria}))}catch(e){}
+}
+async function garantirPoolFoto(){
+  if(poolFotoAleatoria&&poolFotoAleatoria.length>=8)return poolFotoAleatoria;
+  if(poolFotoEmVoo)return poolFotoEmVoo;
+  poolFotoEmVoo=(async()=>{
+    try{
+      const d=await tmdb("/trending/all/week");
+      registrarPoolFoto((d.results||[])
+        .filter(m=>m.backdrop_path).map(m=>IMG+"w780"+m.backdrop_path));
+    }catch(e){}
+    if(!poolFotoAleatoria||poolFotoAleatoria.length<8){
+      try{
+        const d=await tmdb("/trending/movie/week");
+        registrarPoolFoto((d.results||[])
+          .filter(m=>m.backdrop_path).map(m=>IMG+"w780"+m.backdrop_path));
+      }catch(e){}
+    }
+    if(!poolFotoAleatoria||!poolFotoAleatoria.length)
+      poolFotoAleatoria=poolFotoLocal();
+    return poolFotoAleatoria;
+  })();
+  try{return await poolFotoEmVoo}finally{poolFotoEmVoo=null}
+}
+const hashNoticia=t=>{let h=5381;const s=String(t||"");
+  for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h};
+function fotoAleatoriaNoticia(n,tentativa){
+  const pool=(poolFotoAleatoria&&poolFotoAleatoria.length)?poolFotoAleatoria:poolFotoLocal();
+  if(!pool.length)return null;
+  const base=hashNoticia(n.link||n.id||n.titulo);
+  return pool[(base+(tentativa||0))%pool.length];
+}
+async function fotoIlustrativaNoticia(n){
+  const obra=await fotoObraNoticia(n).catch(()=>null);
+  if(obra)return obra;
+  await garantirPoolFoto().catch(()=>null);
+  n.imagemAleatoria=fotoAleatoriaNoticia(n,n.fotoAleatoriaTentativa||0);
+  return n.imagemAleatoria;
+}
 function imagemNoticia(n){
-  if(n.imagemQuebrada)return n.imagemIlustrativa||fotoCacheadaNoticia(n)||null;
-  return n.imagem||n.imagemIlustrativa||fotoCacheadaNoticia(n)||null;
+  if(n.imagemQuebrada)return n.imagemIlustrativa||fotoCacheadaNoticia(n)||n.imagemAleatoria||null;
+  return n.imagem||n.imagemIlustrativa||fotoCacheadaNoticia(n)||n.imagemAleatoria||null;
 }
 function aplicarFotoNoticia(idx,url,n){
   const slots=[...document.querySelectorAll('[data-foto-slot="'+idx+'"]')];
   if(n&&noticiaAberta===n)
     document.querySelectorAll("[data-foto-folha]").forEach(s=>{if(!slots.includes(s))slots.push(s)});
   slots.forEach(slot=>{
-    if(url)slot.innerHTML='<img src="'+esc(url)+'" alt="" loading="lazy" data-not-idx="'+idx+'" data-foto-fallback="1" onerror="fotoNoticiaFalhou(this)">';
-    else slot.remove();
+    slot.innerHTML=url
+      ?'<img src="'+esc(url)+'" alt="" loading="lazy" data-not-idx="'+idx+'" data-foto-fallback="1" onerror="fotoNoticiaFalhou(this)">'
+      :'<span class="noticia-sem-img">\u231c\u231f</span>';
   });
 }
 async function preencherFotosNoticias(itens){
   const fila=[];
-  itens.forEach((n,i)=>{if(!imagemNoticia(n)&&candidatosObraNoticia(n).length)fila.push([n,i])});
-  let buscas=0;
-  await Promise.all(fila.map(async([n,i])=>{
-    if(!fotoCacheadaNoticia(n)){if(buscas>=12)return;buscas++}
-    const foto=await fotoIlustrativaNoticia(n).catch(()=>null);
-    aplicarFotoNoticia(i,foto,n);
-  }));
+  itens.forEach((n,i)=>{if(!imagemNoticia(n))fila.push([n,i])});
+  if(!fila.length)return;
+  garantirPoolFoto().catch(()=>null);
+  let buscas=0,proxima=0;
+  const trabalhador=async()=>{
+    while(proxima<fila.length){
+      const [n,i]=fila[proxima++];
+      let foto=null;
+      if(candidatosObraNoticia(n).length){
+        if(fotoCacheadaNoticia(n)||buscas<36){
+          if(!fotoCacheadaNoticia(n))buscas++;
+          foto=await fotoObraNoticia(n).catch(()=>null);
+        }
+      }
+      if(!foto){
+        await garantirPoolFoto().catch(()=>null);
+        n.imagemAleatoria=fotoAleatoriaNoticia(n,n.fotoAleatoriaTentativa||0);
+        foto=n.imagemAleatoria;
+      }
+      aplicarFotoNoticia(i,foto,n);
+    }
+  };
+  await Promise.all([trabalhador(),trabalhador(),trabalhador(),trabalhador()]);
 }
 function fotoNoticiaFalhou(img){
   const idx=Number(img.dataset.notIdx);
   const slot=img.closest("[data-foto-slot],[data-foto-folha]");
   const n=(slot&&slot.dataset.fotoFolha!==undefined&&noticiaAberta)?noticiaAberta:noticiasVisiveis[idx];
-  if(n)n.imagemQuebrada=true;
+  if(!n){if(slot)slot.innerHTML='<span class="noticia-sem-img">\u231c\u231f</span>';return}
   if(img.dataset.fotoFallback){
-    if(slot)slot.remove();else img.remove();
+    /* a imagem resolvida quebrou: tenta a proxima do pool, sem buraco */
+    n.fotoAleatoriaTentativa=(n.fotoAleatoriaTentativa||0)+1;
+    if(n.fotoAleatoriaTentativa>12){
+      if(slot)slot.innerHTML='<span class="noticia-sem-img">\u231c\u231f</span>';
+      return;
+    }
+    garantirPoolFoto().catch(()=>null).then(()=>{
+      n.imagemAleatoria=fotoAleatoriaNoticia(n,n.fotoAleatoriaTentativa);
+      aplicarFotoNoticia(idx,n.imagemAleatoria,n);
+    });
     return;
   }
+  n.imagemQuebrada=true;
   img.dataset.fotoFallback="1";
-  if(slot)slot.innerHTML='<span class="noticia-sem-img">⌜⌟</span>';
-  if(!n){if(slot)slot.remove();return}
+  if(slot)slot.innerHTML='<span class="noticia-sem-img">\u231c\u231f</span>';
   fotoIlustrativaNoticia(n)
     .then(foto=>aplicarFotoNoticia(idx,foto,n))
-    .catch(()=>aplicarFotoNoticia(idx,null,n));
+    .catch(()=>aplicarFotoNoticia(idx,fotoAleatoriaNoticia(n,0),n));
 }
 /* tradução automática das notícias em inglês (Variety, Deadline…):
    endpoint público do Google Translate (testado: CORS liberado, preserva
@@ -2845,6 +2972,8 @@ async function noticiasTMDB(){
   const em60=new Date(Date.now()+60*864e5).toISOString().slice(0,10);
   const tarefas=[
     tmdb("/trending/all/week").then(d=>{
+      registrarPoolFoto((d.results||[]).filter(m=>m.backdrop_path)
+        .map(m=>IMG+"w780"+m.backdrop_path));
       (d.results||[]).filter(m=>m.media_type==="movie"||m.media_type==="tv").slice(0,10)
         .forEach(m=>{
           const f=normalizarObra(m,m.media_type);
@@ -2858,6 +2987,8 @@ async function noticiasTMDB(){
     }).catch(()=>{}),
     tmdb("/discover/movie",{sort_by:"popularity.desc",region:"BR",
       "primary_release_date.gte":hoje,"primary_release_date.lte":em60}).then(d=>{
+      registrarPoolFoto((d.results||[]).filter(m=>m.backdrop_path)
+        .map(m=>IMG+"w780"+m.backdrop_path));
       (d.results||[]).slice(0,10).forEach(m=>{
         const f=normalizarObra(m,"movie");
         itens.push({id:"tmdb:estreia:"+chaveDe(f),titulo:f.title,
@@ -3225,14 +3356,12 @@ async function telaNoticias(){
   noticiasVisiveis=itens;
   const chip=(v,l)=>'<button class="chip '+(noticiasEstado.filtro===v?"on":"")+'" data-not-filtro="'+v+'">'+l+"</button>";
   const corpo=itens.length
-    ?'<div class="noticias-lista" data-noticias-fontes data-streaming-so-na-guia>'+itens.map((n,i)=>
+    ?'<div class="noticias-lista" data-noticias-fontes data-streaming-so-na-guia data-noticias-sempre-foto>'+itens.map((n,i)=>
       '<button class="noticia-card" data-noticia="'+i+'">'+
-      ((imagemNoticia(n)||candidatosObraNoticia(n).length)
-        ?'<span class="noticia-foto" data-foto-slot="'+i+'" data-noticias-foto>'+
-          (imagemNoticia(n)
-            ?'<img src="'+esc(imagemNoticia(n))+'" alt="" loading="lazy" data-not-idx="'+i+'" onerror="fotoNoticiaFalhou(this)">'
-            :'<span class="noticia-sem-img">⌜⌟</span>')+"</span>"
-        :"")+
+      '<span class="noticia-foto" data-foto-slot="'+i+'" data-noticias-foto>'+
+        (imagemNoticia(n)
+          ?'<img src="'+esc(imagemNoticia(n))+'" alt="" loading="lazy" data-not-idx="'+i+'" onerror="fotoNoticiaFalhou(this)">'
+          :'<span class="noticia-sem-img">⌜⌟</span>')+"</span>"+
       '<span style="flex:1;min-width:0;text-align:left">'+
       '<span class="tiny muted" style="font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       (n.favorito?' · <span style="color:var(--amber)">SEU GOSTO</span>':"")+"</span>"+
@@ -3264,12 +3393,10 @@ async function telaNoticias(){
     const idx=Number(b.dataset.noticia),n=itens[idx];if(!n)return;
     noticiaAberta=n;
     abrirFolha(
-      ((imagemNoticia(n)||candidatosObraNoticia(n).length)
-        ?'<div class="noticia-folha-foto" data-foto-slot="'+idx+'" data-foto-folha data-noticias-foto>'+
-          (imagemNoticia(n)
-            ?'<img src="'+esc(imagemNoticia(n))+'" alt="" data-not-idx="'+idx+'" onerror="fotoNoticiaFalhou(this)">'
-            :'<span class="noticia-sem-img">⌜⌟</span>')+"</div>"
-        :"")+
+      '<div class="noticia-folha-foto" data-foto-slot="'+idx+'" data-foto-folha data-noticias-foto>'+
+        (imagemNoticia(n)
+          ?'<img src="'+esc(imagemNoticia(n))+'" alt="" data-not-idx="'+idx+'" onerror="fotoNoticiaFalhou(this)">'
+          :'<span class="noticia-sem-img">⌜⌟</span>')+"</div>"+
       '<p class="tiny muted" style="margin-top:14px;font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       " · "+esc(tempoRelativo(n.data))+"</p>"+
       '<h2 id="not-titulo-folha" style="margin-top:6px;font-size:22px;line-height:1.25">'+esc(tituloNoticia(n))+"</h2>"+
@@ -3287,9 +3414,9 @@ async function telaNoticias(){
       (n.filme?'<a class="btn btn-amber" href="'+rotaObra(n.filme)+'">Ver no CENA</a>':"")+
       (n.link?'<a class="btn btn-ghost" href="'+esc(n.link)+'" target="_blank" rel="noopener">Ler na fonte →</a>':"")+
       "</div>");
-    if(!imagemNoticia(n)&&candidatosObraNoticia(n).length)
+    if(!imagemNoticia(n))
       fotoIlustrativaNoticia(n).then(foto=>aplicarFotoNoticia(idx,foto,n))
-        .catch(()=>aplicarFotoNoticia(idx,null,n));
+        .catch(()=>aplicarFotoNoticia(idx,fotoAleatoriaNoticia(n,0),n));
     traduzirFolhaNoticia(n);
     const verOriginal=$("#not-ver-original");
     if(verOriginal)verOriginal.onclick=()=>{
