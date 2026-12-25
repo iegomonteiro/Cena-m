@@ -3196,6 +3196,32 @@ function telaLista(id){
 }
 
 /* ================= perfil e estatísticas ================= */
+/* Diretores/criadores: a ORDEM vem do perfil de gosto (favoritos pesam
+   como avaliação máxima e nota baixa pesa menos, igual ao ingresso);
+   o NÚMERO ao lado é só a contagem real de projetos distintos dele
+   (diário + favoritos), sem peso inflado. Só os 2 primeiros aparecem. */
+function rankingDiretores(scores,obras){
+  const projetos=new Map();
+  (obras||[]).forEach(o=>{
+    new Set(o.diretores||[]).forEach(d=>{
+      if(!d)return;
+      if(!projetos.has(d))projetos.set(d,new Set());
+      projetos.get(d).add(o.chave);
+    });
+  });
+  return (scores||[]).slice(0,2).map(([nome])=>[nome,projetos.get(nome)?.size||0]);
+}
+function diretoresAvaliados(){
+  const obras=new Map();
+  [...S.favorites,...S.diary].forEach(r=>{
+    const f=filmeDe(r),chave=chaveDe(f);
+    const nomes=f.directors?.length?f.directors:(f.director?[f.director]:[]);
+    const atual=obras.get(chave)||{chave,diretores:[]};
+    atual.diretores=[...new Set([...atual.diretores,...nomes])];
+    obras.set(chave,atual);
+  });
+  return rankingDiretores(perfilGosto().diretores,[...obras.values()]);
+}
 function estatisticas(){
   const ano=new Date().getFullYear();
   const doAno=S.diary.filter(e=>parseData(e.watched_on).getFullYear()===ano);
@@ -3219,7 +3245,7 @@ function estatisticas(){
   };
   return {ano,sessoes:doAno.length,filmes,series,horas:Math.round(horas),media,dist,
     generos:contar(f=>(f.genres||[]).map(g=>g.name)),
-    diretores:contar(f=>f.directors?.length?f.directors:(f.director?[f.director]:[]))};
+    diretores:diretoresAvaliados()};
 }
 function atividadeRecente(){
   const eventos=[];
@@ -3251,9 +3277,10 @@ function telaPerfil(){
       (ns?'<span class="bar-seg serie" style="width:'+Math.round(ns/maxDist*100)+'%"></span>':"")+
       "</span><span>"+(nf+ns)+"</span></div>";
   };
-  const rank=(titulo,itens)=>itens.length
-    ?'<section class="sec"><h2 class="sec-label">'+titulo+"</h2><div>"+
-      itens.map(([nome,n])=>'<div class="rank-row"><span>'+esc(nome)+'</span><span class="muted">'+n+"</span></div>").join("")+"</div></section>"
+  const rank=(titulo,itens,nota,attr)=>itens.length
+    ?'<section class="sec"'+(attr?" "+attr:"")+'><h2 class="sec-label">'+titulo+"</h2><div>"+
+      itens.map(([nome,n])=>'<div class="rank-row"><span>'+esc(nome)+'</span><span class="muted">'+n+"</span></div>").join("")+"</div>"+
+      (nota?'<p class="tiny muted" style="margin-top:8px">'+nota+"</p>":"")+"</section>"
     :"";
   casca("perfil",'<main class="wrap"><div class="stack perfil-stack" data-perfil-limpo>'+
     '<header class="profile-head">'+
@@ -3280,7 +3307,10 @@ function telaPerfil(){
         '<div class="bars">'+[1,2,3,4,5].map(barra).join("")+[6,7,8,9,10].map(barra).join("")+"</div>"+
         '<p class="tiny muted">Nota quebrada conta na barra mais próxima: 1,5 entra no 2.</p></section>'+
     "</div><div class=\"stack\" style=\"gap:26px\">"+
-      rank("Gêneros mais vistos",st.generos)+rank("Diretores e criadores mais vistos",st.diretores)+
+      rank("Gêneros mais vistos",st.generos)+
+      rank("Diretores e criadores mais vistos",st.diretores,
+        "Ordem pelos favoritos e pelas notas · número de projetos no diário e favoritos.",
+        "data-diretores-avaliados")+
       (atividadeRecente().length
         ?'<section class="sec"><h2 class="sec-label">Atividade recente</h2><div>'+
           atividadeRecente().map(ev=>{
