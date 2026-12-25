@@ -35,7 +35,7 @@ const CONFIG = {
 :root{
   --bg:#0B0E13; --surface:#171D27; --surface2:#10141C; --line:#2B3342;
   --text:#F2EFE9; --muted:#9AA3B2; --soft:#C9CDD6;
-  --amber:#F5B544; --coral:#FF6F61; --teal:#2DD4BF;
+  --amber:#F5B544; --accent:#F5B544; --coral:#FF6F61; --teal:#2DD4BF;
   --r-poster:10px; --r-btn:14px; --r-card:18px;
   --tabbar-h:64px;
 }
@@ -49,7 +49,7 @@ button,input,select,textarea{font-family:Inter,system-ui,sans-serif;color:var(--
 button{cursor:pointer;background:none;border:0;padding:0}
 ::placeholder{color:var(--muted)}
 img{display:block;max-width:100%}
-:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .titulo-obra{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.015em}
 .muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
 .wrap{width:100%;max-width:1180px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px 40px;min-width:0}
@@ -63,7 +63,7 @@ img{display:block;max-width:100%}
 .brand{font:800 18px Inter,system-ui,sans-serif;letter-spacing:.14em;white-space:nowrap}
 .badge{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
 .btn{min-height:52px;padding:0 24px;border-radius:var(--r-btn);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;border:1px solid transparent;text-align:center}
-.btn-amber{background:var(--amber);color:var(--bg)}
+.btn-amber{background:var(--accent);color:var(--bg)}
 .btn-ghost{background:var(--surface);border-color:var(--line);font-weight:700;color:var(--text)}
 .btn-quiet{min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);padding:0 12px}
 .btn[disabled]{opacity:.55;cursor:wait}
@@ -77,7 +77,7 @@ img{display:block;max-width:100%}
 .filtros-linha{display:flex;align-items:center;gap:10px;min-width:0}
 .filtros-linha .conta{font-size:13px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn-filtros{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:99px;font-size:13px;color:var(--text);white-space:nowrap;max-width:72%}
-.btn-filtros .resumo{color:var(--amber);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-filtros .resumo{color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .filtro-grupo{margin-top:18px}
 .filtro-grupo h3{font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted);margin-bottom:10px}
 .filtro-opcoes{display:flex;flex-wrap:wrap;gap:6px}
@@ -121,8 +121,8 @@ label.field{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(
 .tabbar{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabbar-h) + env(safe-area-inset-bottom));padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;background:var(--surface2);border-top:1px solid rgba(242,239,233,.08);font:500 11px Inter,sans-serif;z-index:40}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;justify-content:center;color:var(--muted)}
 .tabbar a.on{color:var(--text);font-weight:700}
-.tabbar .reg{color:var(--amber)}
-.tabbar .reg span{width:52px;height:34px;border-radius:14px;background:var(--amber);color:var(--bg);display:flex;align-items:center;justify-content:center}
+.tabbar .reg{color:var(--accent)}
+.tabbar .reg span{width:52px;height:34px;border-radius:14px;background:var(--accent);color:var(--bg);display:flex;align-items:center;justify-content:center}
 .topnav{display:none}
 body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
 @media(min-width:900px){
@@ -133,7 +133,7 @@ body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
   .topnav a.link{min-height:44px;display:flex;align-items:center;color:var(--muted);border-bottom:2px solid transparent}
   .topnav a.link.on{color:var(--text);border-bottom-color:var(--text)}
   .topnav .sp{flex:1}
-  .topnav .reg-btn{min-height:44px;padding:0 22px;border-radius:12px;background:var(--amber);color:var(--bg);font-weight:700;display:flex;align-items:center}
+  .topnav .reg-btn{min-height:44px;padding:0 22px;border-radius:12px;background:var(--accent);color:var(--bg);font-weight:700;display:flex;align-items:center}
 }
 footer.site{border-top:1px solid rgba(242,239,233,.08);padding:24px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--muted)}
 footer.site a{color:var(--soft);font-weight:600}
@@ -222,7 +222,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .hoje-cab{display:flex;width:100%;text-align:left;color:var(--text);padding:0;align-items:stretch}
 .hoje-cab-main{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px;flex:1;min-width:0}
 .hoje-cab-frase{font:700 18px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.015em}
-.hoje-canhoto{flex:none;width:76px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;border-left:2px dashed rgba(242,239,233,.22);font-size:12px;font-weight:700;color:var(--amber)}
+.hoje-canhoto{flex:none;width:76px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;border-left:2px dashed rgba(242,239,233,.22);font-size:12px;font-weight:700;color:var(--accent)}
 .hoje-carimbo{position:absolute;right:88px;top:34px;padding:3px 10px;border:2px solid var(--amber);border-radius:8px;color:var(--amber);font:800 15px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:0;transform:rotate(-14deg) scale(1.7);pointer-events:none}
 .hoje-card.aberto .hoje-carimbo{animation:ingresso-carimbo .4s .15s cubic-bezier(.2,1.4,.4,1) both}
 .hoje-corpo-wrap{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .5s cubic-bezier(.2,.8,.3,1),visibility 0s linear .5s}
@@ -262,16 +262,16 @@ footer.site a{color:var(--soft);font-weight:600}
 .radar-rotulo{font:600 10px Inter,system-ui,sans-serif;fill:var(--muted)}
 .gosto-row{display:grid;grid-template-columns:110px minmax(0,1fr) 38px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
 .gosto-track{height:8px;border-radius:8px;background:var(--line);overflow:hidden;display:block}
-.gosto-track span{display:block;height:100%;background:var(--amber);border-radius:8px}
+.gosto-track span{display:block;height:100%;background:var(--accent);border-radius:8px}
 /* ingresso do perfil de gosto (protótipo cena-ambicioso aprovado) */
 .ingresso{position:relative;display:flex;width:100%;text-align:left;background:linear-gradient(150deg,#241A0C,var(--surface) 62%);border:1px solid rgba(245,181,68,.28);border-radius:var(--r-card);overflow:hidden;color:var(--text);padding:0}
-.ingresso-claquete{display:block;height:14px;background:repeating-linear-gradient(45deg,var(--amber) 0 16px,#171208 16px 32px);transform-origin:left center;transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.ingresso-claquete{display:block;height:14px;background:repeating-linear-gradient(45deg,var(--accent) 0 16px,#171208 16px 32px);transform-origin:left center;transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
 .ingresso.aberto .ingresso-claquete{transform:rotate(-4deg) translateY(-2px)}
 .ingresso-main{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px;flex:1;min-width:0}
 .ingresso-gancho{font:700 18px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.015em}
 .ingresso-top{font-size:13px;color:var(--muted)}
 .ingresso-canhoto{flex:none;width:76px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;border-left:2px dashed rgba(242,239,233,.22);font-size:12px;font-weight:700;color:var(--amber)}
-.ingresso-carimbo{position:absolute;right:88px;top:34px;padding:3px 10px;border:2px solid var(--amber);border-radius:8px;color:var(--amber);font:800 15px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:0;transform:rotate(-14deg) scale(1.7);pointer-events:none}
+.ingresso-carimbo{position:absolute;right:88px;top:34px;padding:3px 10px;border:2px solid var(--accent);border-radius:8px;color:var(--accent);font:800 15px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:0;transform:rotate(-14deg) scale(1.7);pointer-events:none}
 .ingresso.aberto .ingresso-carimbo{animation:ingresso-carimbo .4s .15s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes ingresso-carimbo{to{opacity:.92;transform:rotate(-12deg) scale(1)}}
 .ingresso-corpo{padding:16px 4px 2px}
@@ -403,7 +403,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .avatar-edit .avatar{width:64px;height:64px;font-size:24px}
 .avatar-overlay{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(5,8,12,.48);opacity:0;pointer-events:none;transition:opacity .16s ease}
 .avatar-edit.revealed .avatar-overlay{opacity:1;pointer-events:auto}
-.avatar-pencil{width:40px;height:40px;border-radius:50%;background:var(--amber);color:#1A1206;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+.avatar-pencil{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#1A1206;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.55)}
 .avatar-pencil svg{width:18px;height:18px}
 .profile-name{font:800 20px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.01em}
 .profile-meta{font-size:13px;color:var(--muted);margin-top:2px}
@@ -424,7 +424,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .fav-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:560px}
 .fav-slot{position:relative}
 .fav-empty{aspect-ratio:2/3;border-radius:var(--r-poster);border:1px dashed #3A4354;background:#0F131B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);width:100%;font-size:12px}
-.fav-filled{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:var(--r-poster);overflow:hidden}.fav-overlay{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:rgba(5,8,12,.48);opacity:0;pointer-events:none;transition:opacity .16s ease}.fav-filled.revealed .fav-overlay{opacity:1;pointer-events:auto}.fav-pencil{width:48px;height:48px;border-radius:50%;flex:none;background:var(--amber);color:#1A1206;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.55);transform:scale(.8);transition:transform .16s ease}.fav-filled.revealed .fav-pencil{transform:scale(1)}.fav-pencil svg{width:21px;height:21px}
+.fav-filled{position:relative;display:block;width:100%;padding:0;cursor:pointer;border-radius:var(--r-poster);overflow:hidden}.fav-overlay{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:rgba(5,8,12,.48);opacity:0;pointer-events:none;transition:opacity .16s ease}.fav-filled.revealed .fav-overlay{opacity:1;pointer-events:auto}.fav-pencil{width:48px;height:48px;border-radius:50%;flex:none;background:var(--accent);color:#1A1206;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.55);transform:scale(.8);transition:transform .16s ease}.fav-filled.revealed .fav-pencil{transform:scale(1)}.fav-pencil svg{width:21px;height:21px}
 .dist-legenda{display:flex;gap:18px;font-size:13px;color:var(--muted)}
 .dist-legenda span{display:inline-flex;align-items:center;gap:7px}
 .dist-legenda .dot{width:8px;height:8px;border-radius:50%}
@@ -442,6 +442,68 @@ footer.site a{color:var(--soft);font-weight:600}
 .activity-row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(242,239,233,.06);align-items:center}
 .activity-row .poster{width:38px;flex:none}
 @media(min-width:900px){.profile-cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}}
+
+/* perfil completo (protótipo cena-perfil-completo aprovado) */
+body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!important;transition:none!important}
+.perfil-banner{position:relative;height:132px;border-radius:18px;overflow:hidden;background:linear-gradient(140deg,#2A1E0C,var(--surface) 70%)}
+.perfil-banner img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.perfil-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,14,19,.18),rgba(11,14,19,.55))}
+.perfil-banner .brand{position:absolute;left:16px;top:14px;z-index:2;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.perfil-engrenagem{position:absolute;right:12px;top:12px;z-index:2;width:42px;height:42px;border-radius:50%;background:rgba(11,14,19,.62);border:1px solid rgba(242,239,233,.22);color:var(--text);display:flex;align-items:center;justify-content:center}
+.perfil-engrenagem svg{width:20px;height:20px}
+.perfil-topo{display:flex;align-items:flex-end;gap:14px;margin-top:-36px;padding:0 4px;position:relative;z-index:3}
+.perfil-topo .avatar{width:84px;height:84px;font-size:34px;border:3px solid var(--bg)}
+.perfil-topo .btn{margin-left:auto;min-height:44px;padding:0 18px}
+.perfil-id{padding:0 4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.perfil-nome-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.selo-privacidade{font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:3px 10px;white-space:nowrap}
+.perfil-bio{font-size:14px;color:var(--soft);line-height:1.5;overflow-wrap:break-word}
+.perfil-frase{font-size:14px;color:var(--muted);font-style:italic;overflow-wrap:break-word}
+.perfil-meta-linha{font-size:13px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;overflow-wrap:break-word}
+.perfil-meta-linha a{color:var(--accent);font-weight:600}
+.perfil-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border-radius:16px;padding:14px 4px}
+.perfil-atalhos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.perfil-atalhos a{min-height:46px;display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;font-weight:700;font-size:14px}
+.fav-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.btn-editar-fav{font-size:13px;font-weight:700;color:var(--accent);padding:8px 4px;min-height:40px}
+.retro-cartao{background:linear-gradient(150deg,#241A0C,var(--surface) 64%);border:1px solid var(--accent);border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:12px}
+.retro-cartao-faixa{display:flex;gap:8px;overflow:hidden}
+.retro-cartao-faixa .poster{width:52px;flex:none}
+.retro-cartao-ctas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.retro-cartao-ctas .btn{min-height:48px;padding:0 10px}
+.topbar-perfil{display:flex;align-items:center;gap:12px}
+.topbar-perfil h1{font:800 22px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;flex:1;min-width:0}
+.btn-voltar{width:42px;height:42px;flex:none;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text)}
+.previa-perfil{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--surface2)}
+.previa-perfil .perfil-banner{height:96px;border-radius:0}
+.previa-corpo{padding:0 16px 16px;display:flex;flex-direction:column;gap:3px}
+.previa-corpo .avatar{width:64px;height:64px;font-size:26px;border:3px solid var(--surface2);margin-top:-28px;position:relative;z-index:3}
+.preset-linha{display:flex;gap:10px;flex-wrap:wrap}
+.preset-avatar{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 20px Inter,system-ui,sans-serif;color:#fff;overflow:hidden;flex:none;padding:0}
+.preset-avatar img{width:100%;height:100%;object-fit:cover}
+.preset-avatar.sel,.preset-capa.sel{outline:2px solid var(--accent);outline-offset:3px}
+.preset-capa{width:76px;height:48px;border-radius:10px;overflow:hidden;flex:none;padding:0;background:var(--surface);color:var(--muted);font-size:12px;font-weight:600}
+.preset-capa img{width:100%;height:100%;object-fit:cover}
+.swatches{display:flex;gap:12px;flex-wrap:wrap}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:2px}
+.swatch i{width:40px;height:40px;border-radius:50%;display:block;border:2px solid transparent}
+.swatch.sel{color:var(--text);font-weight:700}
+.swatch.sel i{border-color:var(--text);outline:2px solid var(--accent);outline-offset:2px}
+.campo-contador{font-size:11px;color:var(--muted);text-align:right;margin-top:4px}
+.campo-status{font-size:12px;margin-top:4px;min-height:16px}
+.config-grupo{display:flex;flex-direction:column;gap:2px}
+.config-lista{background:var(--surface);border-radius:16px;overflow:hidden}
+.config-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;min-height:56px;color:var(--text)}
+.config-row+.config-row{border-top:1px solid rgba(242,239,233,.06)}
+.config-row .rotulo{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.config-row .rotulo b{font-size:15px;font-weight:600}
+.config-row .rotulo span{font-size:12px;color:var(--muted);overflow-wrap:break-word}
+.config-row .valor{font-size:13px;color:var(--muted);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.config-row .seta{color:var(--muted);flex:none}
+.switch{width:50px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s ease;padding:0}
+.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--text);transition:left .2s ease}
+.switch.on{background:var(--accent)}
+.switch.on i{left:23px;background:var(--bg)}
 /* vazio */
 .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;padding:48px 0}
 .empty-art{position:relative;width:220px;max-width:100%;height:190px}
@@ -515,7 +577,7 @@ footer.site a{color:var(--soft);font-weight:600}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* retrospectiva mensal/anual — story em tela cheia com trilha gerada */
 .retro-entrada{position:relative;display:flex;width:100%;text-align:left;align-items:center;gap:14px;background:linear-gradient(150deg,#241A0C,var(--surface) 64%);border:1px solid rgba(245,181,68,.3);border-radius:var(--r-card);padding:16px;color:var(--text);overflow:hidden}
-.retro-entrada .retro-play{width:46px;height:46px;flex:none;border-radius:50%;background:var(--amber);color:#1A1206;display:flex;align-items:center;justify-content:center;font-size:17px}
+.retro-entrada .retro-play{width:46px;height:46px;flex:none;border-radius:50%;background:var(--accent);color:#1A1206;display:flex;align-items:center;justify-content:center;font-size:17px}
 .retro-entrada b{display:block;font:800 17px Inter,system-ui,sans-serif;letter-spacing:-.01em}
 .retro-entrada span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .retro-overlay{position:fixed;inset:0;z-index:80;background:#07090D;color:var(--text);overflow:hidden;overscroll-behavior:contain;font-family:Inter,system-ui,sans-serif}
@@ -526,18 +588,18 @@ footer.site a{color:var(--soft);font-weight:600}
 .retro-topo{position:absolute;top:0;left:0;right:0;z-index:5;padding:calc(12px + env(safe-area-inset-top)) 16px 0}
 .retro-progressos{display:flex;gap:5px}
 .retro-progressos i{flex:1;height:3px;border-radius:3px;background:rgba(242,239,233,.22);overflow:hidden;position:relative}
-.retro-progressos i b{position:absolute;inset:0;width:0;background:var(--amber);border-radius:3px}
+.retro-progressos i b{position:absolute;inset:0;width:0;background:var(--accent);border-radius:3px}
 .retro-barra{display:flex;align-items:center;gap:10px;margin-top:12px}
 .retro-barra .brand{font-size:15px}
 .retro-barra .retro-periodo-rotulo{font-size:13px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .retro-icone{width:40px;height:40px;flex:none;border-radius:50%;background:rgba(23,29,39,.82);border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;font-size:16px}
 .retro-cena{position:absolute;inset:0;padding:calc(104px + env(safe-area-inset-top)) 24px calc(86px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;gap:16px;animation:retroEntra .55s cubic-bezier(.2,.8,.3,1)}
 @keyframes retroEntra{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-.retro-kicker{font:700 12px Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+.retro-kicker{font:700 12px Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
 .retro-titulo{font:800 38px/1.08 Inter,system-ui,sans-serif;letter-spacing:-.025em;text-wrap:balance;overflow-wrap:break-word}
 .retro-titulo.menor{font-size:30px}
 .retro-sub{font-size:16px;color:var(--soft);line-height:1.5;text-wrap:balance}
-.retro-numero{font:800 76px/1 Inter,system-ui,sans-serif;letter-spacing:-.04em;color:var(--amber)}
+.retro-numero{font:800 76px/1 Inter,system-ui,sans-serif;letter-spacing:-.04em;color:var(--accent)}
 .retro-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .retro-stat{background:rgba(23,29,39,.86);border:1px solid rgba(242,239,233,.08);border-radius:16px;padding:16px;min-width:0}
 .retro-stat b{font:800 30px Inter,system-ui,sans-serif;display:block;letter-spacing:-.02em}
@@ -653,9 +715,86 @@ const primeiroNome=()=>String(nomeExibicao()).trim().split(/\s+/)[0];
 const fotoPerfil=()=>S.profile?.avatar_url||null;
 function avatarHTML(pequeno){
   const foto=fotoPerfil();
-  return '<span class="avatar'+(pequeno?" avatar-sm":"")+'">'+
+  return '<span class="avatar'+(pequeno?" avatar-sm":"")+'"'+(foto?"":' style="background:'+avatarFundo()+';color:#fff"')+'>'+
     (foto?'<img src="'+esc(foto)+'" alt="Foto de perfil" onerror="this.remove()">'
          :esc((primeiroNome()[0]||"C").toUpperCase()))+"</span>";
+}
+
+
+/* ===== perfil completo: cores, presets, validação, aparência ===== */
+const CENA_VERSAO="1.0";
+const CORES_DESTAQUE={ambar:{nome:"Âmbar",hex:"#F5B544"},"verde-agua":{nome:"Verde-água",hex:"#2DD4BF"},
+  vermelho:{nome:"Vermelho cinema",hex:"#FF5A4E"},roxo:{nome:"Roxo",hex:"#A78BFA"},azul:{nome:"Azul",hex:"#5EA8FF"}};
+const corDestaqueHex=chave=>(CORES_DESTAQUE[chave]||CORES_DESTAQUE.ambar).hex;
+const PRESETS_AVATAR=[
+  {id:"grad-ambar",nome:"Âmbar",css:"linear-gradient(140deg,#F5B544,#B45309)"},
+  {id:"grad-verde",nome:"Verde-água",css:"linear-gradient(140deg,#2DD4BF,#0F766E)"},
+  {id:"grad-vermelho",nome:"Vermelho",css:"linear-gradient(140deg,#FF5A4E,#991B1B)"},
+  {id:"grad-roxo",nome:"Roxo",css:"linear-gradient(140deg,#A78BFA,#5B21B6)"}];
+function avatarFundo(){
+  const cor=S.profile?.avatar_color||"";
+  const preset=PRESETS_AVATAR.find(p=>p.id===cor);
+  if(preset)return preset.css;
+  if(/^#[0-9a-f]{6}$/i.test(cor))return "linear-gradient(140deg,"+cor+",#171D27)";
+  return "linear-gradient(140deg,#F5B544,#B45309)";
+}
+const seloPrivacidadeTexto=publico=>publico?"Diário público":"Diário privado";
+const usernameExibicao=()=>S.profile?.username||"";
+function validarUsername(u){
+  u=String(u||"").trim().toLowerCase().replace(/^@/,"");
+  return /^[a-z0-9._]{3,24}$/.test(u)?u:null;
+}
+function normalizarLink(link){
+  link=String(link||"").trim();
+  if(!link)return "";
+  if(!/^https?:\/\//i.test(link))link="https://"+link;
+  try{const u=new URL(link);return /^https?:$/.test(u.protocol)&&u.hostname.includes(".")?u.href:null}
+  catch(e){return null}
+}
+function validarPerfil(d){
+  const nome=String(d.display_name||"").trim();
+  if(!nome)return {erro:"O nome não pode ficar vazio."};
+  if(nome.length>60)return {erro:"Nome muito longo (máx. 60)."};
+  const username=validarUsername(d.username);
+  if(!username)return {erro:"Usuário precisa de 3 a 24 caracteres: letras minúsculas, números, ponto ou underline."};
+  if(String(d.bio||"").length>120)return {erro:"Bio muito longa (máx. 120)."};
+  if(String(d.frase_cinema||"").length>80)return {erro:"Frase muito longa (máx. 80)."};
+  if(String(d.cidade||"").length>60)return {erro:"Cidade muito longa (máx. 60)."};
+  const link=normalizarLink(d.link);
+  if(link===null)return {erro:"Esse link não parece válido."};
+  return {valores:{display_name:nome,username,bio:String(d.bio||"").trim(),
+    frase_cinema:String(d.frase_cinema||"").trim(),cidade:String(d.cidade||"").trim(),link,
+    capa_url:d.capa_url||null,cor_destaque:CORES_DESTAQUE[d.cor_destaque]?d.cor_destaque:"ambar",
+    avatar_url:d.avatar_url!==undefined?d.avatar_url:(S.profile?.avatar_url||null),
+    avatar_color:d.avatar_color||S.profile?.avatar_color||"grad-ambar"}};
+}
+function aplicarAparencia(corChave){
+  const chave=corChave||S.profile?.cor_destaque||"ambar";
+  document.documentElement.style.setProperty("--accent",corDestaqueHex(chave));
+  document.body.classList.toggle("no-anim",!!S.profile?.reduzir_animacoes);
+  retroMusica.ligada=S.profile?.som_retrospectiva!==false;
+}
+async function salvarPerfil(campos){
+  if(S.demo){Object.assign(S.profile,campos);aplicarAparencia();return S.profile}
+  const {data,error}=await sb.from("cena_profiles")
+    .upsert({id:uid(),...campos,updated_at:new Date().toISOString()}).select().single();
+  if(error)throw error;
+  S.profile=data;aplicarAparencia();
+  return data;
+}
+async function usernameDisponivel(username){
+  if(S.demo)return true;
+  const {data,error}=await sb.from("cena_profiles").select("id")
+    .ilike("username",username).neq("id",uid()).limit(1);
+  if(error)throw error;
+  return !(data&&data.length);
+}
+function capaPerfilURL(){
+  if(S.profile?.capa_url)return S.profile.capa_url;
+  const fav=S.favorites.slice().sort((a,b)=>a.position-b.position)[0];
+  if(!fav)return null;
+  const f=filmeDe(fav);
+  return f.backdrop_path?IMG+"w780"+f.backdrop_path:capaURL(f,"w780");
 }
 
 /* ================= TMDB ================= */
@@ -860,6 +999,7 @@ async function carregarTudo(){
   S.listItems=(itens.data||[]).map(normRow);S.favorites=(favs.data||[]).map(normRow);
   S.continuar=(cont.data||[]).map(normRow);
   S.posters={};(capas.data||[]).forEach(c=>S.posters[chaveObra(c.tmdb_id,tipoDe(c))]=c);
+  aplicarAparencia();
 }
 const filmeDe=row=>({...row.film,tmdb_id:row.tmdb_id??row.film?.tmdb_id,media_type:tipoDe(row)});
 const entradasDaObra=(id,tipo)=>S.diary.filter(e=>e.tmdb_id===id&&tipoDe(e)===(tipo||"movie"));
@@ -1905,21 +2045,27 @@ const retroMusica={
 };
 const retroEstado={aberta:false,dados:null,cenas:[],indice:0,raf:null,inicioCena:0,
   duracao:5600,pausado:false,restante:0,periodo:null};
-function retroEntradaHTML(){
+function retroCartaoHTML(){
   const {meses}=retroPeriodos();
-  return '<section class="sec" data-retrospectiva><button type="button" class="retro-entrada" data-retro-abrir>'+
-    '<span class="retro-play" aria-hidden="true">▶</span><span style="flex:1;min-width:0">'+
-    "<b>Sua retrospectiva</b><span>Mensal e anual, com trilha criada pro seu gosto · "+
-    esc(meses[0].rotulo)+" e "+new Date().getFullYear()+"</span></span>"+
-    '<span aria-hidden="true" style="color:var(--muted)">›</span></button></section>';
+  const capas=S.favorites.slice().sort((a,b)=>a.position-b.position).slice(0,8)
+    .map(f=>posterHTML(filmeDe(f))).join("");
+  const mesNome=meses[0].rotulo.split(" de ")[0];
+  return '<section class="retro-cartao" data-retrospectiva data-perfil-completo>'+
+    (capas?'<div class="retro-cartao-faixa" aria-hidden="true">'+capas+"</div>":"")+
+    "<div><h2 class=\"sec-label\">Sua retrospectiva</h2>"+
+    '<p class="small muted" style="margin-top:4px">Mensal e anual, com trilha criada pro seu gosto, a partir do seu diário.</p></div>'+
+    '<div class="retro-cartao-ctas">'+
+      '<button type="button" class="btn btn-amber" data-retro-abrir data-retro-tipo="mes">▶ '+esc(mesNome)+"</button>"+
+      '<button type="button" class="btn btn-ghost" data-retro-abrir data-retro-tipo="ano">Ano de '+new Date().getFullYear()+"</button>"+
+    "</div></section>";
 }
 function ligarRetrospectiva(){
-  $$("[data-retro-abrir]").forEach(b=>b.onclick=()=>abrirRetrospectiva());
+  $$("[data-retro-abrir]").forEach(b=>b.onclick=()=>abrirRetrospectiva(b.dataset.retroTipo));
 }
-function abrirRetrospectiva(){
+function abrirRetrospectiva(tipoInicial){
   fecharRetrospectiva();
   const {meses,anos}=retroPeriodos();
-  retroEstado.periodo=meses[0];
+  retroEstado.periodo=tipoInicial==="ano"?anos[0]:meses[0];
   const overlay=document.createElement("div");
   overlay.className="retro-overlay";overlay.id="retro-overlay";
   overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
@@ -1932,10 +2078,10 @@ function abrirRetrospectiva(){
       '<h2 class="retro-titulo">Seu cinema, em filme.</h2>'+
       '<p class="retro-sub">Escolha o período. As cenas e a trilha nascem do seu diário e dos seus gêneros.</p>'+
       '<div><p class="sec-label" style="margin-bottom:10px">Mensal</p><div class="retro-opcoes" id="retro-meses">'+
-        meses.map((p,i)=>'<button type="button" class="chip'+(i===0?" on":"")+'" data-retro-periodo="mes:'+p.ano+":"+p.mes+'">'+esc(p.rotulo)+"</button>").join("")+
+        meses.map((p,i)=>'<button type="button" class="chip'+(tipoInicial!=="ano"&&i===0?" on":"")+'" data-retro-periodo="mes:'+p.ano+":"+p.mes+'">'+esc(p.rotulo)+"</button>").join("")+
       '</div></div>'+
       '<div><p class="sec-label" style="margin-bottom:10px">Anual</p><div class="retro-opcoes" id="retro-anos">'+
-        anos.map(p=>'<button type="button" class="chip" data-retro-periodo="ano:'+p.ano+'">'+p.ano+"</button>").join("")+
+        anos.map((p,i)=>'<button type="button" class="chip'+(tipoInicial==="ano"&&i===0?" on":"")+'" data-retro-periodo="ano:'+p.ano+'">'+p.ano+"</button>").join("")+
       '</div></div>'+
       '<button type="button" class="retro-assistir" id="retro-comecar">▶ Assistir retrospectiva</button>'+
       '<button type="button" class="btn-quiet" id="retro-som-seletor" aria-pressed="'+retroMusica.ligada+'">'+
@@ -2931,7 +3077,7 @@ function carregarDemo(){
   const ano=new Date().getFullYear();
   const f=id=>snapshot(DEMO_OBRAS.find(x=>x.tmdb_id===id&&x.media_type==="movie"));
   const tv=id=>snapshot(DEMO_SERIES.find(x=>x.tmdb_id===id));
-  S.profile={display_name:"Iego"};
+  S.profile={display_name:"Iego",username:"iego",bio:"Diário de exemplo do CENA.",frase_cinema:"I'll be back.",cidade:"",link:"",capa_url:null,cor_destaque:"ambar",diario_publico:false,mostrar_notas:true,mostrar_atividade:true,reduzir_animacoes:false,som_retrospectiva:true,created_at:ano+"-01-01T00:00:00"};
   S.diary=[
     {id:"demo-1",tmdb_id:693134,media_type:"movie",status:null,film:f(693134),watched_on:ano+"-12-22",rating:9,liked:true,review:"Exemplo: a última cena muda tudo.",tags:["cinema"],rewatch:false,with_whom:"Bruna",where_watched:"Cinema",created_at:ano+"-12-22T22:00:00"},
     {id:"demo-4",tmdb_id:83867,media_type:"tv",status:"concluida",film:tv(83867),watched_on:ano+"-12-20",rating:9.5,liked:true,review:"Exemplo: série fechada, sem episódio pra marcar.",tags:[],rewatch:false,with_whom:"",where_watched:"Streaming",created_at:ano+"-12-20T22:00:00"},
@@ -2992,6 +3138,8 @@ async function render(){
     else if(r.nome==="serie")await telaFilme(Number(r.param),"tv");
     else if(r.nome==="recomendados")await telaRecomendados();
     else if(r.nome==="noticias")await telaNoticias();
+    else if(r.nome==="perfil"&&r.param==="editar")telaEditarPerfil();
+    else if(r.nome==="perfil"&&r.param==="configuracoes")telaConfiguracoes();
     else if(r.nome==="perfil")telaPerfil();
     else await telaInicio();
   }catch(e){
@@ -3136,7 +3284,6 @@ async function telaInicio(){
     "<div><h1>"+saudacao()+", "+esc(primeiroNome())+'.</h1><p class="muted" style="margin-top:6px;font-size:14px">A sala está pronta. O que vai ser hoje?</p></div></header>';
   if(vazio)html+=secaoVaziaInicio();
   else html+='<section class="sec hoje-card" data-ambicioso data-hoje-fechado data-hoje-animacao id="hoje-box"></section>';
-  if(ultimos.length||S.favorites.length)html+=retroEntradaHTML();
   if(seriesAssistindo.length||cont){
     html+='<section class="sec"><h2>Continuar vendo</h2><div style="display:flex;flex-direction:column;gap:10px">'+
       seriesAssistindo.map(e=>{const f=filmeDe(e);return '<a class="continue-card" href="'+rotaObra(f)+'">'+
@@ -4121,7 +4268,8 @@ function telaPerfil(){
        '<span class="fav-overlay" aria-hidden="true"><span class="fav-pencil" data-fav-editar="'+tipo+":"+p+'">'+lapis+"</span></span></button>"
       :'<button class="fav-empty'+(tipo==="tv"?" serie":"")+'" data-fav-editar="'+tipo+":"+p+'"><span style="font-size:20px">+</span>'+rotulo+"</button>")+"</div>";
   };
-  const gradeFav=(tipo,titulo,cor)=>'<section class="sec"><h2 class="sec-label"><span class="dot dot-'+cor+'"></span>'+titulo+'</h2>'+
+  const gradeFav=(tipo,titulo,cor)=>'<section class="sec"><div class="fav-cabecalho"><h2 class="sec-label"><span class="dot dot-'+cor+'"></span>'+titulo+'</h2>'+
+    '<button type="button" class="btn-editar-fav" data-fav-revelar="'+tipo+'">Editar</button></div>'+
     '<div class="fav-grid">'+[1,2,3,4].map(p=>favSlot(tipo,p)).join("")+"</div></section>";
   const maxDist=Math.max(1,...Array.from({length:10},(_,i)=>st.dist.filme[i+1]+st.dist.serie[i+1]));
   const barra=v=>{
@@ -4136,19 +4284,42 @@ function telaPerfil(){
       itens.map(([nome,n])=>'<div class="rank-row"><span>'+esc(nome)+'</span><span class="muted">'+n+"</span></div>").join("")+"</div>"+
       (nota?'<p class="tiny muted" style="margin-top:8px">'+nota+"</p>":"")+"</section>"
     :"";
-  casca("perfil",'<main class="wrap"><div class="stack perfil-stack" data-perfil-limpo>'+
-    '<header class="profile-head">'+
-      '<button type="button" class="avatar-edit" id="perfil-foto-btn" aria-expanded="false" aria-label="Foto de perfil. Toque para mostrar a opção de editar.">'+avatarHTML(false)+
-      '<span class="avatar-overlay" aria-hidden="true"><span class="avatar-pencil" id="perfil-foto-lapis">'+lapis+"</span></span></button>"+
-      '<div style="min-width:0"><h1 class="profile-name">'+esc(nomeExibicao())+"</h1>"+
-      '<p class="profile-meta">Diário privado · '+st.ano+"</p>"+
-      '<p class="profile-links"><a href="#/buscar">Buscar</a><a href="#/biblioteca">Estante</a>'+
-      '<a href="#/listas">Listas</a></p></div></header>'+
+  const capa=capaPerfilURL();
+  const desde=S.profile?.created_at?new Date(S.profile.created_at).getFullYear():st.ano;
+  const avaliadasTodas=S.diary.filter(e=>e.rating!=null);
+  const mediaTodas=avaliadasTodas.length?avaliadasTodas.reduce((a,e)=>a+Number(e.rating),0)/avaliadasTodas.length:null;
+  const mostrarNotas=S.profile?.mostrar_notas!==false;
+  casca("perfil",'<main class="wrap"><div class="stack perfil-stack" data-perfil-limpo data-perfil-completo>'+
+    '<header>'+
+      '<div class="perfil-banner">'+(capa?'<img src="'+esc(capa)+'" alt="" onerror="this.remove()">':"")+
+      '<span class="brand">⌜CENA⌟</span>'+
+      '<a class="perfil-engrenagem" href="#/perfil/configuracoes" aria-label="Configurações">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>'+
+      '<div class="perfil-topo">'+avatarHTML(false)+
+      '<a class="btn btn-amber" href="#/perfil/editar">Editar perfil</a></div>'+
+      '<div class="perfil-id" style="margin-top:10px">'+
+      '<div class="perfil-nome-linha"><h1 class="profile-name">'+esc(nomeExibicao())+"</h1>"+
+      '<span class="selo-privacidade" id="selo-privacidade">'+seloPrivacidadeTexto(!!S.profile?.diario_publico)+"</span></div>"+
+      '<p class="profile-meta">'+(usernameExibicao()?"@"+esc(usernameExibicao())+" · ":"")+"desde "+desde+"</p>"+
+      (S.profile?.bio?'<p class="perfil-bio">'+esc(S.profile.bio)+"</p>":"")+
+      (S.profile?.frase_cinema?'<p class="perfil-frase">“'+esc(S.profile.frase_cinema)+'”</p>':"")+
+      ((S.profile?.cidade||S.profile?.link)
+        ?'<p class="perfil-meta-linha">'+(S.profile.cidade?"<span>"+esc(S.profile.cidade)+"</span>":"")+
+          (S.profile.cidade&&S.profile.link?"<span>·</span>":"")+
+          (S.profile.link?'<a href="'+esc(S.profile.link)+'" target="_blank" rel="noopener noreferrer">'+esc(S.profile.link.replace(/^https?:\/\//,""))+"</a>":"")+"</p>"
+        :"")+
+      "</div></header>"+
+    '<div class="perfil-stats">'+
+      '<div class="ano-item"><b>'+S.diary.length+'</b><span>registros</span></div>'+
+      '<div class="ano-item"><b>'+(mostrarNotas&&mediaTodas!=null?fmtNota(Math.round(mediaTodas*10)/10):"—")+'</b><span>nota média</span></div>'+
+      '<div class="ano-item"><b>'+S.watchlist.length+'</b><span>quero ver</span></div>'+
+    "</div>"+
+    '<nav class="perfil-atalhos" aria-label="Atalhos do perfil"><a href="#/buscar">Buscar</a><a href="#/biblioteca">Estante</a><a href="#/listas">Listas</a></nav>'+
     gradeFav("movie","Filmes favoritos","filme")+
     gradeFav("tv","Séries favoritas","serie")+
+    retroCartaoHTML()+
     perfilGostoHTML()+
     retrospectivaHTML()+
-    retroEntradaHTML()+
     '<div class="profile-cols"><div class="stack" style="gap:26px">'+
       '<section class="sec"><h2 class="sec-label">Seu ano</h2><div class="ano-faixa">'+
         '<div class="ano-item"><b>'+st.filmes+'</b><span>filmes</span></div>'+
@@ -4157,16 +4328,16 @@ function telaPerfil(){
         '<div class="ano-item"><b>'+(st.media!=null?fmtNota(Math.round(st.media*10)/10)+"/10":"—")+'</b><span>nota média</span></div>'+
       "</div>"+
       '<p class="tiny muted">'+st.sessoes+" sess"+(st.sessoes===1?"ão":"ões")+(st.sessoes===1?" registrada em ":" registradas em ")+st.ano+".</p></section>"+
-      '<section class="sec"><h2 class="sec-label">Distribuição de notas</h2>'+
+      (mostrarNotas?'<section class="sec"><h2 class="sec-label">Distribuição de notas</h2>'+
         '<div class="dist-legenda"><span><span class="dot dot-filme"></span>Filmes</span><span><span class="dot dot-serie"></span>Séries</span></div>'+
         '<div class="bars">'+[1,2,3,4,5].map(barra).join("")+[6,7,8,9,10].map(barra).join("")+"</div>"+
-        '<p class="tiny muted">Nota quebrada conta na barra mais próxima: 1,5 entra no 2.</p></section>'+
+        '<p class="tiny muted">Nota quebrada conta na barra mais próxima: 1,5 entra no 2.</p></section>':"")+
     "</div><div class=\"stack\" style=\"gap:26px\">"+
       rank("Gêneros mais vistos",st.generos)+
       rank("Diretores e criadores mais vistos",st.diretores,
         "Ordem pelos favoritos e pelas notas · número de projetos no diário e favoritos.",
         "data-diretores-avaliados")+
-      (atividadeRecente().length
+      (S.profile?.mostrar_atividade!==false&&atividadeRecente().length
         ?'<section class="sec"><h2 class="sec-label">Atividade recente</h2><div>'+
           atividadeRecente().map(ev=>{
             const d=ev.quando?parseData(ev.quando):null;
@@ -4188,11 +4359,6 @@ function telaPerfil(){
     ingressoBtn.setAttribute("aria-expanded",String(abrir));
     $("#ingresso-dica").textContent=abrir?"toque pra fechar":"toque pra abrir";
   };
-  const fotoBtn=$("#perfil-foto-btn");
-  fotoBtn.onclick=ev=>{
-    if(fotoBtn.classList.contains("revealed")){abrirEditarPerfil();return}
-    fotoBtn.classList.add("revealed");fotoBtn.setAttribute("aria-expanded","true");
-  };
   const esconderLapis=()=>$$(".fav-filled.revealed").forEach(el=>{el.classList.remove("revealed");el.setAttribute("aria-expanded","false")});
   $$("[data-fav-capa]").forEach(capa=>capa.onclick=ev=>{
     if(ev.target.closest(".fav-pencil")&&capa.classList.contains("revealed"))return;
@@ -4201,8 +4367,12 @@ function telaPerfil(){
     if(!estava){capa.classList.add("revealed");capa.setAttribute("aria-expanded","true")}
   });
   document.addEventListener("click",ev=>{
-    if(!ev.target.closest(".fav-filled"))esconderLapis();
-    if(!ev.target.closest("#perfil-foto-btn")){fotoBtn.classList.remove("revealed");fotoBtn.setAttribute("aria-expanded","false")}
+    if(!ev.target.closest(".fav-filled")&&!ev.target.closest("[data-fav-revelar]"))esconderLapis();
+  });
+  $$("[data-fav-revelar]").forEach(b=>b.onclick=()=>{
+    const tipo=b.dataset.favRevelar;
+    $$("[data-fav-capa^='"+tipo+":']").forEach(c=>{c.classList.add("revealed");c.setAttribute("aria-expanded","true")});
+    toast("Toque no lápis da capa para trocar o favorito ou a capa");
   });
   $$("[data-fav-editar]").forEach(b=>b.onclick=()=>{
     const [tipo,posTxt]=b.dataset.favEditar.split(":");
@@ -4225,48 +4395,261 @@ function telaPerfil(){
     if(rem)rem.onclick=async()=>{await definirFavorito(pos,null,tipo);fecharFolha();telaPerfil()};
   });
 }
-function abrirEditarPerfil(){
-  abrirFolha('<h2>Editar perfil</h2><div class="form">'+
-    '<div class="editar-pares">'+
-      '<label class="btn btn-ghost'+(fotoPerfil()?"":" btn-largo")+'" style="cursor:pointer">'+(fotoPerfil()?"Trocar foto":"Adicionar foto")+
-        '<input type="file" id="perfil-foto" accept="image/*" hidden></label>'+
-      (fotoPerfil()?'<button class="btn btn-ghost" id="perfil-foto-remover">Remover foto</button>':"")+
-    "</div>"+
-    '<label class="field">Nome no perfil<input class="input" id="perfil-nome" type="text" value="'+esc(S.profile?.display_name||"")+'" placeholder="Seu nome"></label>'+
-    '<div class="editar-pares">'+
-      '<button class="btn btn-ghost" id="perfil-salvar-nome">Salvar nome</button>'+
-      '<button class="btn btn-ghost" id="csv-exportar">Exportar diário (CSV)</button>'+
-      '<label class="btn btn-ghost btn-largo" style="cursor:pointer">Importar CSV<input type="file" id="csv-importar" accept=".csv,text/csv" hidden></label>'+
-    "</div>"+
-    '<p class="tiny muted">A foto é recortada no centro e salva na sua conta. A importação aceita o CSV exportado daqui e o do Letterboxd (Name, Year, Watched Date, Rating, Review, Tags).</p>'+
-    '<div id="csv-status"></div>'+
-    (S.demo?"":'<button class="btn-quiet" id="sair" style="align-self:flex-start;padding-left:0">Sair da conta</button>')+
-  "</div>");
-  $("#perfil-salvar-nome").onclick=async()=>{
-    const nome=$("#perfil-nome").value.trim();
+/* ===== editar perfil (protótipo aprovado, prévia ao vivo) ===== */
+function telaEditarPerfil(){
+  const p=S.profile||{};
+  const draft={display_name:p.display_name||"",username:p.username||"",bio:p.bio||"",
+    frase_cinema:p.frase_cinema||"",cidade:p.cidade||"",link:p.link||"",
+    capa_url:p.capa_url||null,cor_destaque:p.cor_destaque||"ambar",
+    avatar_url:p.avatar_url||null,avatar_color:p.avatar_color||"grad-ambar"};
+  let fotoArquivo=null,capaArquivo=null,fotoPreview=null,capaPreview=null;
+  const favs=S.favorites.slice().sort((a,b)=>a.position-b.position);
+  const campo=(id,rotulo,valor,extra)=>'<label class="field">'+rotulo+
+    '<input class="input" id="'+id+'" type="text" value="'+esc(valor)+'" '+(extra||"")+"></label>";
+  casca("perfil",'<main class="wrap"><div class="stack" data-perfil-completo style="gap:20px">'+
+    '<div class="topbar-perfil"><a class="btn-voltar" href="#/perfil" id="editar-voltar" aria-label="Voltar ao perfil">←</a>'+
+    "<h1>Editar perfil</h1>"+
+    '<button type="button" class="btn btn-amber" id="editar-salvar-topo" style="min-height:44px;padding:0 18px">Salvar</button></div>'+
+    '<div class="previa-perfil" aria-label="Prévia do perfil">'+
+      '<div class="perfil-banner" id="previa-banner"></div>'+
+      '<div class="previa-corpo"><span id="previa-avatar"></span>'+
+      '<div class="perfil-nome-linha"><span class="profile-name" id="previa-nome"></span>'+
+      '<span class="selo-privacidade">'+seloPrivacidadeTexto(!!p.diario_publico)+"</span></div>"+
+      '<p class="profile-meta" id="previa-usuario"></p>'+
+      '<p class="perfil-bio" id="previa-bio"></p>'+
+      '<p class="perfil-frase" id="previa-frase"></p>'+
+      '<p class="perfil-meta-linha" id="previa-meta"></p></div></div>'+
+    '<div class="form" style="display:flex;flex-direction:column;gap:18px">'+
+      '<div class="field">Foto de perfil<div class="preset-linha" id="preset-avatar" style="margin-top:8px"></div>'+
+      '<div class="editar-pares" style="margin-top:10px">'+
+        '<label class="btn btn-ghost" style="cursor:pointer">Enviar foto<input type="file" id="editar-foto" accept="image/*" hidden></label>'+
+        '<button type="button" class="btn btn-ghost" id="editar-foto-remover">Remover foto</button></div></div>'+
+      '<div class="field">Capa do perfil<div class="preset-linha" id="preset-capa" style="margin-top:8px"></div>'+
+      '<label class="btn btn-ghost" style="cursor:pointer;margin-top:10px;display:inline-flex">Enviar capa<input type="file" id="editar-capa" accept="image/*" hidden></label></div>'+
+      campo("editar-nome","Nome",draft.display_name,'maxlength="60" autocomplete="name"')+
+      '<label class="field">Usuário<input class="input" id="editar-usuario" type="text" value="'+esc(draft.username)+
+        '" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="iego">'+
+        '<span class="campo-status muted" id="usuario-status"></span></label>'+
+      '<label class="field">Bio<textarea class="input" id="editar-bio" maxlength="120" rows="3" placeholder="Um pouco de você e do seu cinema…">'+esc(draft.bio)+"</textarea>"+
+        '<span class="campo-contador" id="bio-contador"></span></label>'+
+      campo("editar-frase","Frase de cinema favorita",draft.frase_cinema,'maxlength="80" placeholder="I\'ll be back."')+
+      campo("editar-cidade","Cidade",draft.cidade,'maxlength="60" autocomplete="address-level2"')+
+      campo("editar-link","Site/link",draft.link,'maxlength="200" inputmode="url" placeholder="iego.onrender.com"')+
+      '<div class="field">Cor de destaque<div class="swatches" id="swatches" style="margin-top:8px">'+
+        Object.entries(CORES_DESTAQUE).map(([chave,c])=>
+          '<button type="button" class="swatch" data-cor="'+chave+'" aria-pressed="false"><i style="background:'+c.hex+'"></i>'+c.nome+"</button>").join("")+
+      "</div></div>"+
+      '<div id="editar-erro"></div>'+
+      '<div class="editar-pares"><button type="button" class="btn btn-ghost" id="editar-cancelar">Cancelar</button>'+
+      '<button type="button" class="btn btn-amber" id="editar-salvar">Salvar alterações</button></div>'+
+    "</div></div></main>");
+  const desenharPrevia=()=>{
+    const capa=capaPreview||draft.capa_url||capaPerfilURL();
+    $("#previa-banner").innerHTML=(capa?'<img src="'+esc(capa)+'" alt="" onerror="this.remove()">':"")+
+      '<span class="brand">⌜CENA⌟</span>';
+    const foto=fotoPreview||draft.avatar_url;
+    const preset=PRESETS_AVATAR.find(x=>x.id===draft.avatar_color);
+    $("#previa-avatar").innerHTML='<span class="avatar"'+(foto?"":' style="background:'+(preset?preset.css:avatarFundo())+';color:#fff"')+">"+
+      (foto?'<img src="'+esc(foto)+'" alt="">':esc((draft.display_name.trim()[0]||"C").toUpperCase()))+"</span>";
+    $("#previa-nome").textContent=draft.display_name||"Seu nome";
+    $("#previa-usuario").textContent=(draft.username?"@"+draft.username.replace(/^@/,"")+" · ":"")+
+      "desde "+(p.created_at?new Date(p.created_at).getFullYear():new Date().getFullYear());
+    $("#previa-bio").textContent=draft.bio;
+    $("#previa-bio").style.display=draft.bio?"":"none";
+    $("#previa-frase").textContent=draft.frase_cinema?"“"+draft.frase_cinema+"”":"";
+    $("#previa-frase").style.display=draft.frase_cinema?"":"none";
+    $("#previa-meta").textContent=[draft.cidade,draft.link.replace(/^https?:\/\//,"")].filter(Boolean).join(" · ");
+    $("#bio-contador").textContent=draft.bio.length+"/120";
+    $$("#swatches .swatch").forEach(b=>{
+      const on=b.dataset.cor===draft.cor_destaque;
+      b.classList.toggle("sel",on);b.setAttribute("aria-pressed",String(on));
+    });
+    $$("#preset-avatar .preset-avatar").forEach(b=>b.classList.toggle("sel",b.dataset.sel==="1"));
+    $$("#preset-capa .preset-capa").forEach(b=>b.classList.toggle("sel",b.dataset.sel==="1"));
+  };
+  const desenharPresets=()=>{
+    $("#preset-avatar").innerHTML=
+      PRESETS_AVATAR.map(pr=>'<button type="button" class="preset-avatar" data-preset="'+pr.id+
+        '" data-sel="'+(!draft.avatar_url&&!fotoArquivo&&draft.avatar_color===pr.id?"1":"0")+
+        '" style="background:'+pr.css+'" aria-label="Avatar '+pr.nome+'">'+
+        esc((draft.display_name.trim()[0]||"C").toUpperCase())+"</button>").join("")+
+      favs.map(f=>{const url=capaURL(filmeDe(f),"w185");return url
+        ?'<button type="button" class="preset-avatar" data-avatar-capa="'+esc(url)+
+          '" data-sel="'+(draft.avatar_url===url?"1":"0")+'" aria-label="Foto com a capa de '+esc(filmeDe(f).title)+'"><img src="'+esc(url)+'" alt=""></button>'
+        :""}).join("");
+    $$("#preset-avatar [data-preset]").forEach(b=>b.onclick=()=>{
+      draft.avatar_color=b.dataset.preset;draft.avatar_url=null;fotoArquivo=null;fotoPreview=null;
+      desenharPresets();desenharPrevia();
+    });
+    $$("#preset-avatar [data-avatar-capa]").forEach(b=>b.onclick=()=>{
+      draft.avatar_url=b.dataset.avatarCapa;fotoArquivo=null;fotoPreview=null;
+      desenharPresets();desenharPrevia();
+    });
+    $("#preset-capa").innerHTML=
+      '<button type="button" class="preset-capa" data-capa="" data-sel="'+(!draft.capa_url&&!capaArquivo?"1":"0")+'">Sem capa</button>'+
+      favs.map(f=>{const obra=filmeDe(f);
+        const url=obra.backdrop_path?IMG+"w780"+obra.backdrop_path:capaURL(obra,"w780");
+        return url?'<button type="button" class="preset-capa" data-capa="'+esc(url)+
+          '" data-sel="'+(draft.capa_url===url?"1":"0")+'" aria-label="Capa de '+esc(obra.title)+'"><img src="'+esc(url)+'" alt=""></button>':""}).join("");
+    $$("#preset-capa [data-capa]").forEach(b=>b.onclick=()=>{
+      draft.capa_url=b.dataset.capa||null;capaArquivo=null;capaPreview=null;
+      desenharPresets();desenharPrevia();
+    });
+  };
+  desenharPresets();desenharPrevia();
+  aplicarAparencia(draft.cor_destaque);
+  const ligarCampo=(id,chave)=>{$("#"+id).addEventListener("input",e=>{draft[chave]=e.target.value;desenharPrevia()})};
+  ligarCampo("editar-nome","display_name");ligarCampo("editar-bio","bio");
+  ligarCampo("editar-frase","frase_cinema");ligarCampo("editar-cidade","cidade");
+  ligarCampo("editar-link","link");
+  let timerUsuario=null;
+  $("#editar-usuario").addEventListener("input",e=>{
+    draft.username=e.target.value.trim().toLowerCase().replace(/^@/,"");
+    desenharPrevia();
+    const status=$("#usuario-status");
+    clearTimeout(timerUsuario);
+    if(!validarUsername(draft.username)){
+      status.textContent=draft.username?"3 a 24 caracteres: letras minúsculas, números, ponto ou underline.":"";
+      status.style.color="var(--muted)";return;
+    }
+    if(draft.username===(p.username||"")){status.textContent="✓ é o seu usuário atual";status.style.color="#7EE2A8";return}
+    status.textContent="Conferindo disponibilidade…";status.style.color="var(--muted)";
+    timerUsuario=setTimeout(async()=>{
+      try{
+        const livre=await usernameDisponivel(draft.username);
+        status.textContent=livre?"✓ disponível":"Esse usuário já está em uso.";
+        status.style.color=livre?"#7EE2A8":"#FF8A7A";
+      }catch(err){status.textContent="Não deu para conferir agora; confiro ao salvar."}
+    },450);
+  });
+  $$("#swatches .swatch").forEach(b=>b.onclick=()=>{
+    draft.cor_destaque=b.dataset.cor;aplicarAparencia(draft.cor_destaque);desenharPrevia();
+  });
+  $("#editar-foto").onchange=e=>{
+    fotoArquivo=e.target.files[0]||null;
+    if(fotoArquivo){fotoPreview=URL.createObjectURL(fotoArquivo);desenharPresets();desenharPrevia()}
+  };
+  $("#editar-foto-remover").onclick=()=>{
+    draft.avatar_url=null;fotoArquivo=null;fotoPreview=null;desenharPresets();desenharPrevia();
+  };
+  $("#editar-capa").onchange=e=>{
+    capaArquivo=e.target.files[0]||null;
+    if(capaArquivo){capaPreview=URL.createObjectURL(capaArquivo);desenharPresets();desenharPrevia()}
+  };
+  const cancelar=()=>{aplicarAparencia();location.hash="#/perfil"};
+  $("#editar-cancelar").onclick=cancelar;
+  $("#editar-voltar").onclick=e=>{e.preventDefault();cancelar()};
+  const salvar=async()=>{
+    const erroEl=$("#editar-erro");
+    const {erro,valores}=validarPerfil(draft);
+    if(erro){erroEl.innerHTML='<div class="error">'+esc(erro)+"</div>";return}
+    const botoes=[$("#editar-salvar"),$("#editar-salvar-topo")];
+    botoes.forEach(b=>{b.disabled=true;b.textContent="Salvando…"});
     try{
-      if(S.demo){S.profile.display_name=nome}
-      else{
-        const {error}=await sb.from("cena_profiles").upsert({id:uid(),display_name:nome});
-        if(error)throw error;await carregarTudo();
-      }
-      toast("Nome salvo");telaPerfil();abrirEditarPerfil();
-    }catch(e){toast("Não deu: "+e.message)}
+      if(valores.username!==(p.username||"")&&!(await usernameDisponivel(valores.username)))
+        throw new Error("Esse usuário já está em uso.");
+      await salvarPerfil(valores);
+      if(fotoArquivo)await salvarFotoPerfil(fotoArquivo);
+      if(capaArquivo)await salvarCapaPerfil(capaArquivo);
+      toast("Perfil salvo");
+      location.hash="#/perfil";render();
+    }catch(e){
+      erroEl.innerHTML='<div class="error">Não deu para salvar: '+esc(e.message||e)+"</div>";
+      botoes.forEach(b=>{b.disabled=false});
+      $("#editar-salvar").textContent="Salvar alterações";$("#editar-salvar-topo").textContent="Salvar";
+    }
   };
-  $("#perfil-foto").onchange=async e=>{
-    const arq=e.target.files[0];if(!arq)return;
-    try{await salvarFotoPerfil(arq);toast("Foto de perfil salva");telaPerfil();abrirEditarPerfil()}
-    catch(err){toast("Não deu: "+err.message)}
+  $("#editar-salvar").onclick=salvar;
+  $("#editar-salvar-topo").onclick=salvar;
+}
+
+/* ===== configurações (protótipo aprovado, ações reais) ===== */
+function telaConfiguracoes(){
+  const p=S.profile||{};
+  const linha=(rotulo,desc,extra)=>'<div class="config-row"><span class="rotulo"><b>'+rotulo+"</b>"+
+    (desc?"<span>"+desc+"</span>":"")+"</span>"+(extra||"")+"</div>";
+  const botaoLinha=(id,rotulo,desc,valor)=>'<button type="button" class="config-row" id="'+id+'">'+
+    '<span class="rotulo"><b>'+rotulo+"</b>"+(desc?"<span>"+desc+"</span>":"")+"</span>"+
+    (valor?'<span class="valor">'+esc(valor)+"</span>":"")+'<span class="seta">›</span></button>';
+  const interruptor=(chave,rotulo,desc)=>'<button type="button" class="config-row" data-config="'+chave+
+    '" aria-pressed="'+String(!!p[chave])+'"><span class="rotulo"><b>'+rotulo+"</b>"+
+    (desc?"<span>"+desc+"</span>":"")+'</span><span class="switch'+(p[chave]?" on":"")+'"><i></i></span></button>';
+  const grupo=(titulo,rows)=>'<section class="config-grupo"><h2 class="sec-label">'+titulo+
+    '</h2><div class="config-lista">'+rows+"</div></section>";
+  casca("perfil",'<main class="wrap"><div class="stack" data-perfil-completo style="gap:20px">'+
+    '<div class="topbar-perfil"><a class="btn-voltar" href="#/perfil" aria-label="Voltar ao perfil">←</a><h1>Configurações</h1></div>'+
+    grupo("Conta",
+      linha("Email",S.demo?"Conta de exemplo":esc(S.user?.email||""))+
+      (S.demo?"":botaoLinha("config-senha","Trocar senha","Te mando um link por email para redefinir"))+
+      (S.demo?botaoLinha("config-sair-demo","Sair do exemplo","")
+             :botaoLinha("config-sair","Sair","Encerra a sessão neste aparelho")))+
+    grupo("Privacidade",
+      interruptor("diario_publico","Diário público","Hoje muda o selo do perfil; seu diário continua só seu")+
+      interruptor("mostrar_notas","Mostrar notas","Nota média e distribuição no perfil")+
+      interruptor("mostrar_atividade","Mostrar atividade","Atividade recente no perfil"))+
+    grupo("Aparência",
+      '<div class="config-row"><span class="rotulo"><b>Cor de destaque</b><span>Botões e selos do CENA</span></span>'+
+      '<span class="swatches" id="config-swatches">'+
+        Object.entries(CORES_DESTAQUE).map(([chave,c])=>
+          '<button type="button" class="swatch'+(p.cor_destaque===chave?" sel":"")+'" data-cor="'+chave+
+          '" aria-label="'+c.nome+'" aria-pressed="'+String(p.cor_destaque===chave)+'"><i style="background:'+c.hex+'"></i></button>').join("")+
+      "</span></div>"+
+      interruptor("reduzir_animacoes","Reduzir animações","Desliga transições e movimentos")+
+      interruptor("som_retrospectiva","Som da retrospectiva","Trilha gerada ao assistir"))+
+    grupo("Dados",
+      botaoLinha("config-exportar","Exportar CSV","Seu diário em planilha")+
+      '<label class="config-row" style="cursor:pointer"><span class="rotulo"><b>Importar CSV</b>'+
+      "<span>Do CENA ou do Letterboxd</span></span>"+
+      '<input type="file" id="config-importar" accept=".csv,text/csv" hidden><span class="seta">›</span></label>'+
+      botaoLinha("config-backup","Backup","JSON com diário, listas e favoritos")+
+      '<div id="csv-status" style="padding:0 16px"></div>')+
+    grupo("Sobre",
+      linha("Versão","CENA "+CENA_VERSAO)+
+      '<a class="config-row" href="https://iego.onrender.com" target="_blank" rel="noopener">'+
+      '<span class="rotulo"><b>Desenvolvido por Iego</b><span>iego.onrender.com</span></span><span class="seta">›</span></a>')+
+    "</div></main>");
+  $$("[data-config]").forEach(b=>b.onclick=async()=>{
+    const chave=b.dataset.config,valor=!S.profile[chave];
+    try{
+      await salvarPerfil({[chave]:valor});
+      toast(chave==="diario_publico"?(valor?"Diário público":"Diário privado"):"Preferência salva");
+      telaConfiguracoes();
+    }catch(e){toast("Não deu: "+(e.message||e))}
+  });
+  $$("#config-swatches .swatch").forEach(b=>b.onclick=async()=>{
+    try{await salvarPerfil({cor_destaque:b.dataset.cor});telaConfiguracoes()}
+    catch(e){toast("Não deu: "+(e.message||e))}
+  });
+  const senha=$("#config-senha");
+  if(senha)senha.onclick=async()=>{
+    const email=S.user?.email;if(!email)return;
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    toast(error?"Não deu: "+error.message:"Te mandei um email para redefinir a senha");
   };
-  const fotoRem=$("#perfil-foto-remover");
-  if(fotoRem)fotoRem.onclick=async()=>{
-    try{await removerFotoPerfil();toast("Foto removida");telaPerfil();abrirEditarPerfil()}
-    catch(err){toast("Não deu: "+err.message)}
+  const sair=$("#config-sair");
+  if(sair)sair.onclick=()=>{
+    abrirFolha("<h2>Sair da conta?</h2>"+
+      '<p class="small muted" style="margin-top:8px">Seu diário fica salvo na conta. Você entra de novo com email e senha.</p>'+
+      '<div class="editar-pares" style="margin-top:18px"><button type="button" class="btn btn-ghost" id="sair-cancelar">Ficar</button>'+
+      '<button type="button" class="btn btn-amber" id="sair-confirmar">Sair</button></div>');
+    $("#sair-cancelar").onclick=fecharFolha;
+    $("#sair-confirmar").onclick=async()=>{fecharFolha();await sb.auth.signOut()};
   };
-  $("#csv-exportar").onclick=exportarCSV;
-  $("#csv-importar").onchange=e=>importarCSV(e.target.files[0]);
-  const sair=$("#sair");
-  if(sair)sair.onclick=async()=>{fecharFolha();await sb.auth.signOut()};
+  const sairDemo=$("#config-sair-demo");
+  if(sairDemo)sairDemo.onclick=()=>{S.demo=false;S.user=null;location.hash="#/entrada";render()};
+  $("#config-exportar").onclick=exportarCSV;
+  $("#config-importar").onchange=e=>importarCSV(e.target.files[0]);
+  $("#config-backup").onclick=exportarBackup;
+}
+function exportarBackup(){
+  const dados={exportado_em:new Date().toISOString(),perfil:S.profile,diario:S.diary,
+    quero_ver:S.watchlist,lista_de_desejos:S.wishlist,favoritos:S.favorites,
+    listas:S.lists,itens_das_listas:S.listItems,capas_escolhidas:S.posters};
+  const blob=new Blob([JSON.stringify(dados,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="cena-backup.json";a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Backup baixado");
 }
 /* ================= foto de perfil ================= */
 async function recortarFoto(arquivo){
@@ -4295,6 +4678,32 @@ async function salvarFotoPerfil(arquivo){
   const {error}=await sb.from("cena_profiles").upsert({id:uid(),display_name:S.profile?.display_name||"",avatar_url:url});
   if(error)throw error;
   await carregarTudo();
+}
+async function recortarBanner(arquivo){
+  const bmp=await createImageBitmap(arquivo).catch(()=>null);
+  let img=bmp;
+  if(!img){
+    img=await new Promise((res,rej)=>{
+      const i=new Image();i.onload=()=>res(i);i.onerror=rej;
+      i.src=URL.createObjectURL(arquivo);
+    });
+  }
+  const alvo=1200/630,atual=img.width/img.height;
+  let w=img.width,h=img.height;
+  if(atual>alvo)w=h*alvo;else h=w/alvo;
+  const cv=document.createElement("canvas");cv.width=1200;cv.height=630;
+  cv.getContext("2d").drawImage(img,(img.width-w)/2,(img.height-h)/2,w,h,0,0,1200,630);
+  return new Promise(res=>cv.toBlob(res,"image/jpeg",0.85));
+}
+async function salvarCapaPerfil(arquivo){
+  const blob=await recortarBanner(arquivo);
+  if(!blob)throw new Error("não consegui ler essa imagem");
+  if(S.demo){S.profile.capa_url=URL.createObjectURL(blob);return}
+  const caminho=uid()+"/capa.jpg";
+  const up=await sb.storage.from("cena-capas").upload(caminho,blob,{upsert:true,contentType:"image/jpeg"});
+  if(up.error)throw up.error;
+  const {data}=sb.storage.from("cena-capas").getPublicUrl(caminho);
+  await salvarPerfil({capa_url:data.publicUrl+"?v="+Date.now()});
 }
 async function removerFotoPerfil(){
   if(S.demo){S.profile.avatar_url=null;return}
@@ -4387,7 +4796,7 @@ async function importarCSV(arquivo){
     }
     dizer("");
     toast("Importação pronta: "+ok+" registros"+(falhas?", "+falhas+" não entraram":""));
-    telaPerfil();
+    if(S.rota?.param==="configuracoes")telaConfiguracoes();else telaPerfil();
   }catch(e){
     if(status)status.innerHTML='<div class="error">Importação falhou: '+esc(e.message)+"</div>";
   }
