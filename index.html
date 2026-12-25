@@ -485,11 +485,35 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 .pessoa-filmo .poster{width:100%}
 .pessoa-quero{width:100%;min-height:34px;margin-top:6px;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:99px;color:var(--accent);padding:0 4px}
 .pessoa-quero[disabled]{color:var(--muted);border-color:transparent}
-.retro-cartao{background:linear-gradient(150deg,#241A0C,var(--surface) 64%);border:1px solid var(--accent);border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:12px}
-.retro-cartao-faixa{display:flex;gap:8px;overflow:hidden}
-.retro-cartao-faixa .poster{width:52px;flex:none}
+/* retrospectiva fechada: tira de filme que desenrola no toque.
+   Fechada, os quadros ficam escuros e vazios; as capas só surgem
+   quando abre, acendendo quadro a quadro atrás do feixe. */
+.retro-cartao{position:relative;background:linear-gradient(150deg,#241A0C,var(--surface) 64%);border:1px solid var(--accent);border-radius:var(--r-card);overflow:hidden}
+.retro-tira-btn{position:relative;display:flex;flex-direction:column;width:100%;text-align:left;color:var(--text);padding:0;overflow:hidden}
+.retro-perf{display:block;height:12px;flex:none;background-image:radial-gradient(circle,var(--bg) 2.6px,transparent 3.2px);background-size:16px 12px;background-position:center;background-repeat:repeat-x;opacity:.9}
+.retro-tira-topo{display:flex;align-items:center;gap:12px;padding:10px 16px 4px}
+.retro-tira-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.retro-tira-sub{font-size:13px;color:var(--muted)}
+.retro-tira-dica{flex:none;font-size:12px;font-weight:700;color:var(--accent);text-align:right;max-width:84px}
+.retro-quadros{display:flex;gap:6px;padding:8px 16px 12px}
+.retro-quadro{flex:1;min-width:0;height:46px;border-radius:5px;overflow:hidden;background:#0B0E14;border:1px solid rgba(242,239,233,.14);display:block}
+.retro-quadro .poster{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;opacity:0;transform:scale(1.14);filter:brightness(.4);transition:opacity .45s ease,transform .55s cubic-bezier(.2,.8,.3,1),filter .45s ease}
+.retro-cartao.aberto .retro-quadro .poster{opacity:1;transform:scale(1);filter:brightness(1)}
+.retro-cartao.aberto .retro-quadro:nth-child(2) .poster{transition-delay:.07s}
+.retro-cartao.aberto .retro-quadro:nth-child(3) .poster{transition-delay:.14s}
+.retro-cartao.aberto .retro-quadro:nth-child(4) .poster{transition-delay:.21s}
+.retro-cartao.aberto .retro-quadro:nth-child(5) .poster{transition-delay:.28s}
+.retro-cartao.aberto .retro-quadro:nth-child(6) .poster{transition-delay:.35s}
+.retro-feixe{position:absolute;top:0;bottom:0;left:-45%;width:38%;pointer-events:none;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--accent) 34%,transparent),transparent);transform:skewX(-14deg);opacity:0}
+.retro-cartao.aberto .retro-feixe{animation:retro-feixe-varre .85s cubic-bezier(.3,.7,.3,1) both}
+@keyframes retro-feixe-varre{0%{left:-45%;opacity:0}18%{opacity:1}100%{left:112%;opacity:0}}
+.retro-tira-corpo{padding:0 16px 16px}
 .retro-cartao-ctas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .retro-cartao-ctas .btn{min-height:48px;padding:0 10px}
+@media(prefers-reduced-motion:reduce){
+.retro-quadro .poster{transition:none}
+.retro-cartao.aberto .retro-feixe{animation:none;opacity:0}
+}
 .topbar-perfil{display:flex;align-items:center;gap:12px}
 .topbar-perfil h1{font:800 22px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;flex:1;min-width:0}
 .btn-voltar{width:42px;height:42px;flex:none;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text)}
@@ -2291,20 +2315,39 @@ const retroEstado={aberta:false,dados:null,cenas:[],indice:0,raf:null,inicioCena
   duracao:5600,pausado:false,restante:0,periodo:null};
 function retroCartaoHTML(){
   const {meses}=retroPeriodos();
-  const capas=S.favorites.slice().sort((a,b)=>a.position-b.position).slice(0,8)
-    .map(f=>posterHTML(filmeDe(f))).join("");
+  const favoritos=S.favorites.slice().sort((a,b)=>a.position-b.position).slice(0,6);
+  const quadros=Array.from({length:6},(_,i)=>
+    '<span class="retro-quadro">'+(favoritos[i]?posterHTML(filmeDe(favoritos[i])):"")+"</span>").join("");
   const mesNome=meses[0].rotulo.split(" de ")[0];
-  return '<section class="retro-cartao" data-retrospectiva data-perfil-completo>'+
-    (capas?'<div class="retro-cartao-faixa" aria-hidden="true">'+capas+"</div>":"")+
-    "<div><h2 class=\"sec-label\">Sua retrospectiva</h2>"+
-    '<p class="small muted" style="margin-top:4px">Mensal e anual, com trilha criada pro seu gosto, a partir do seu diário.</p></div>'+
-    '<div class="retro-cartao-ctas">'+
-      '<button type="button" class="btn btn-amber" data-retro-abrir data-retro-tipo="mes">▶ '+esc(mesNome)+"</button>"+
-      '<button type="button" class="btn btn-ghost" data-retro-abrir data-retro-tipo="ano">Ano de '+new Date().getFullYear()+"</button>"+
-    "</div></section>";
+  return '<section class="retro-cartao" data-retrospectiva data-perfil-completo data-retro-fechada>'+
+    '<button type="button" class="retro-tira-btn" id="retro-tira-btn" aria-expanded="false" aria-controls="retro-tira-corpo">'+
+      '<span class="retro-perf" aria-hidden="true"></span>'+
+      '<span class="retro-tira-topo"><span class="retro-tira-texto">'+
+        '<span class="sec-label">Sua retrospectiva</span>'+
+        '<span class="retro-tira-sub">'+esc(mesNome)+" e "+new Date().getFullYear()+' \u00b7 com trilha pro seu gosto</span>'+
+      "</span>"+
+      '<span class="retro-tira-dica" id="retro-tira-dica">toque pra desenrolar</span></span>'+
+      '<span class="retro-quadros" aria-hidden="true">'+quadros+"</span>"+
+      '<span class="retro-perf" aria-hidden="true"></span>'+
+      '<span class="retro-feixe" aria-hidden="true"></span>'+
+    "</button>"+
+    '<div class="retro-tira-corpo" id="retro-tira-corpo" hidden>'+
+      '<div class="retro-cartao-ctas">'+
+        '<button type="button" class="btn btn-amber" data-retro-abrir data-retro-tipo="mes">▶ '+esc(mesNome)+"</button>"+
+        '<button type="button" class="btn btn-ghost" data-retro-abrir data-retro-tipo="ano">Ano de '+new Date().getFullYear()+"</button>"+
+      "</div></div></section>";
 }
 function ligarRetrospectiva(){
   $$("[data-retro-abrir]").forEach(b=>b.onclick=()=>abrirRetrospectiva(b.dataset.retroTipo));
+  const btn=$("#retro-tira-btn");
+  if(btn)btn.onclick=()=>{
+    const cartao=btn.closest(".retro-cartao"),corpo=$("#retro-tira-corpo");
+    const abrir=corpo.hidden;
+    corpo.hidden=!abrir;
+    cartao.classList.toggle("aberto",abrir);
+    btn.setAttribute("aria-expanded",String(abrir));
+    $("#retro-tira-dica").textContent=abrir?"toque pra recolher":"toque pra desenrolar";
+  };
 }
 function abrirRetrospectiva(tipoInicial){
   fecharRetrospectiva();
