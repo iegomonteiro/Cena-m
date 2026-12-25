@@ -189,8 +189,10 @@ footer.site a{color:var(--soft);font-weight:600}
 .rec-titulo{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec-motivo{font-size:11px;color:var(--muted);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rec-match{font:800 30px Inter,system-ui,sans-serif;color:var(--amber);letter-spacing:-.02em}
-.notas-ext{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.nota-ext{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid rgba(242,239,233,.07);border-radius:999px;padding:4px 11px 4px 5px;font-size:13px;font-weight:700;line-height:1.2}
+.notas-ext{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.notas-ext.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.notas-ext.duas .nota-ext{justify-content:center;min-height:34px;box-sizing:border-box;white-space:nowrap}
+.nota-ext{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;box-sizing:border-box;background:var(--surface);border:1px solid rgba(242,239,233,.07);border-radius:999px;padding:4px 11px 4px 5px;font-size:13px;font-weight:700;line-height:1.2}
 .nota-ext .nota-ext-tag{border-radius:6px;padding:2px 6px;font-size:11px;font-weight:800;letter-spacing:.02em;line-height:1.3}
 .nota-ext-imdb .nota-ext-tag{background:#F5C518;color:#141414}
 .nota-ext-rt{padding-left:8px}
@@ -294,12 +296,26 @@ footer.site a{color:var(--soft);font-weight:600}
 @media(min-width:900px){.film-hero{margin:-40px -56px 0;padding:40px 56px 0}}
 .film-backdrop{position:absolute;inset:0;background-size:cover;background-position:center 20%;filter:blur(2px) brightness(.45);transform:scale(1.05)}
 .film-backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,14,19,.25),var(--bg) 92%)}
-.film-head{position:relative;display:flex;gap:20px;align-items:flex-end}
-.film-head .poster{width:128px;flex:none}
-@media(min-width:900px){.film-head .poster{width:190px}}
-.film-head h1{font:800 28px/1.12 Inter,system-ui,sans-serif;letter-spacing:-.02em}
-@media(min-width:900px){.film-head h1{font-size:40px}}
-.film-meta{font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
+.film-head{position:relative;display:flex;gap:16px;align-items:flex-end}
+.film-head .poster{width:112px;flex:none}
+@media(min-width:900px){.film-head{gap:24px}.film-head .poster{width:190px}}
+.film-head-txt{flex:1;min-width:0;padding-bottom:2px}
+.film-head h1{font:800 30px/1.12 Inter,system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:break-word}
+.film-head h1.titulo-medio{font-size:26px}
+.film-head h1.titulo-longo{font-size:22px;line-height:1.18}
+@media(min-width:900px){.film-head h1{font-size:44px}.film-head h1.titulo-medio{font-size:38px}.film-head h1.titulo-longo{font-size:32px}}
+.titulo-obra{text-wrap:balance}
+.sheet h2.titulo-medio{font-size:21px;line-height:1.2}
+.sheet h2.titulo-longo{font-size:19px;line-height:1.22}
+.film-meta{font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:8px;line-height:1.45}
+.film-meta span{white-space:nowrap}
+.film-meta .sep{color:var(--muted)}
+.film-notas-faixa:not(:has(.notas-ext,.film-sua-nota)){display:none}
+.film-notas-faixa{position:relative;margin-top:16px;display:flex;flex-direction:column;gap:10px;max-width:640px}
+.film-sua-nota{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(23,29,39,.72);border:1px solid rgba(242,239,233,.07);border-radius:999px;padding:6px 14px;min-height:34px;box-sizing:border-box}
+.film-sua-nota b{font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.film-sua-nota b span{font-size:12px;font-weight:600;color:var(--muted)}
+.film-sua-nota .rotulo{font-size:12px;color:var(--muted);font-weight:600;margin-left:auto}
 /* cartão de ações (protótipo cena-acoes-filme aprovado) */
 .film-actions{position:relative;margin-top:22px;background:rgba(23,29,39,.92);border:1px solid rgba(242,239,233,.08);border-radius:var(--r-card);padding:12px;display:flex;flex-direction:column;gap:10px;max-width:640px}
 .act-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -497,6 +513,7 @@ footer.site a{color:var(--soft);font-weight:600}
 "use strict";
 /* ================= utilidades ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const tituloClasse=t=>{const n=String(t||"").length;return n>34?" titulo-longo":n>20?" titulo-medio":""};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const MESES_CURTOS=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -682,7 +699,7 @@ const tomateSVG=fresco=>'<svg width="17" height="17" viewBox="0 0 24 24" aria-hi
   '<path d="M12 7c-.6-2-2-3.2-4-3.6.8 1.2 1.8 2 3 2.4C9.6 6.4 8 6.6 6.6 7.6c1.8.7 3.6.7 5.4 0 1.8.7 3.6.7 5.4 0C16 6.6 14.4 6.4 13 5.8c1.2-.4 2.2-1.2 3-2.4-2 .4-3.4 1.6-4 3.6z" fill="#2E9E4F"/></svg>';
 function notasHTML(notas){
   if(!notas)return"";
-  let html='<div class="notas-ext" data-notas-imdb-rt>';
+  let html='<div class="notas-ext'+(notas.imdb!=null&&notas.rt!=null?" duas":"")+'" data-notas-imdb-rt>';
   if(notas.imdb!=null)
     html+='<span class="nota-ext nota-ext-imdb" title="Nota no IMDb">'+
       '<span class="nota-ext-tag">IMDb</span>'+fmtNota(Math.round(notas.imdb*10)/10)+'</span>';
@@ -915,7 +932,7 @@ function abrirRecomendado(item){
     '<div style="display:flex;gap:16px;align-items:flex-start">'+
       '<span style="width:92px;flex:none">'+posterHTML(f)+'</span>'+
       '<div style="min-width:0;flex:1"><p class="tiny muted" style="letter-spacing:.08em;font-weight:700">RECOMENDADO PARA VOCÊ</p>'+
-      '<h2 class="titulo-obra" style="font-weight:700;margin-top:4px">'+esc(f.title)+'</h2>'+
+       '<h2 class="titulo-obra'+tituloClasse(f.title)+'" style="font-weight:700;margin-top:4px">'+esc(f.title)+'</h2>'+
       '<p class="tiny muted" style="margin-top:4px">'+esc([(ehSerie?"Série":"Filme"),f.year,(f.genres||[]).slice(0,2).map(g=>g.name).join(", "),
         f.vote_average?"TMDB "+fmtNota(Math.round(f.vote_average*10)/10):null].filter(Boolean).join(" · "))+'</p>'+
       '<p style="margin-top:10px"><span class="rec-match">'+item.match+'%</span> <span class="small muted">de match com seu gosto</span></p>'+
@@ -2562,13 +2579,14 @@ async function telaFilme(id,tipo){
   const emLista=S.listItems.some(i=>i.tmdb_id===id&&tipoDe(i)===tipo);
   const cont=S.continuar.find(c=>c.tmdb_id===id&&tipoDe(c)===tipo);
   const backdrop=filme.backdrop_path?IMG+"w1280"+filme.backdrop_path:null;
-  const meta=ehSerie
+  const metaPartes=(ehSerie
     ?[filme.year,filme.director?"criação de "+filme.director:null,
       filme.seasons?filme.seasons+" temporada"+(filme.seasons===1?"":"s"):null,
       filme.episodes?filme.episodes+" episódios":null,
-      filme.vote_average?"TMDB "+fmtNota(Math.round(filme.vote_average*10)/10):null].filter(Boolean).join(" · ")
+      filme.vote_average?"TMDB "+fmtNota(Math.round(filme.vote_average*10)/10):null]
     :[filme.year,filme.director?"dir. "+filme.director:null,filme.runtime?fmtDur(filme.runtime):null,
-      filme.vote_average?"TMDB "+fmtNota(Math.round(filme.vote_average*10)/10):null].filter(Boolean).join(" · ");
+      filme.vote_average?"TMDB "+fmtNota(Math.round(filme.vote_average*10)/10):null]).filter(Boolean);
+  const meta=metaPartes.map(parte=>'<span>'+esc(parte)+'</span>').join('<span class="sep" aria-hidden="true">·</span>');
   let abaHTML="";
   if(filmeAba==="elenco"){
     abaHTML=filme.cast?.length
@@ -2609,12 +2627,13 @@ async function telaFilme(id,tipo){
     :"";
   casca("buscar",'<main class="wrap"><div class="film-hero">'+
     (backdrop?'<div class="film-backdrop" style="background-image:url('+esc(backdrop)+')"></div>':"")+
-    '<div class="film-head">'+posterHTML(filme)+
-    '<div style="min-width:0;padding-bottom:6px"><h1>'+esc(filme.title)+"</h1>"+
-    '<p class="film-meta">'+esc(meta)+"</p>"+
-    '<div id="filme-notas" style="margin-top:10px"></div>'+
-    (ultima?.rating!=null?'<p class="nota-grande" style="margin-top:10px"><b>'+fmtNota(ultima.rating)+'<span>/10</span></b>'+starsHTML(ultima.rating,18)+'<span class="small muted">sua nota</span></p>':"")+
+    '<div class="film-head" data-cabecalho-uniforme>'+posterHTML(filme)+
+    '<div class="film-head-txt"><h1 class="'+tituloClasse(filme.title).trim()+'">'+esc(filme.title)+"</h1>"+
+    '<p class="film-meta">'+meta+"</p>"+
     "</div></div>"+
+    '<div class="film-notas-faixa"><div id="filme-notas"></div>'+
+    (ultima?.rating!=null?'<p class="film-sua-nota"><b>'+fmtNota(ultima.rating)+'<span>/10</span></b>'+starsHTML(ultima.rating,18)+'<span class="rotulo">sua nota</span></p>':"")+
+    "</div>"+
     '<div class="film-actions" data-acoes-cartao>'+
       '<div class="act-main">'+
         '<button class="act primary" id="f-registrar" '+(ehSerie?'aria-haspopup="true"':"")+'>'+ICON.eye+
