@@ -729,6 +729,12 @@ body.no-anim .pessoa-esqueleto{animation:none}
 .leitura-nota b{display:block;color:var(--text);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
 .leitura-acoes{display:flex;justify-content:flex-end;margin-top:12px}
 .leitura-compartilhar{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;font-size:13px;font-weight:700;color:var(--text);background:rgba(7,9,13,.25)}
+.leitura-pagina .leitura-card{margin-bottom:0}
+.leitura-chamado{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid rgba(245,181,68,.35);border-radius:var(--r-card);background:linear-gradient(155deg,rgba(245,181,68,.13),var(--surface) 62%);color:var(--text);text-decoration:none}
+.leitura-chamado b{display:block;font-size:14.5px;line-height:1.3}
+.leitura-chamado span span{display:block;font-size:12.5px;line-height:1.45;color:var(--muted);margin-top:2px}
+.leitura-icone{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(245,181,68,.16);color:var(--accent);font:800 13px Inter,system-ui,sans-serif}
+.aviso-icone-leitura{flex:none;width:42px;height:63px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,rgba(245,181,68,.35),rgba(245,181,68,.1));color:var(--accent);font:800 14px Inter,system-ui,sans-serif}
 .avisos-btn{position:relative;width:42px;height:42px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);background:transparent}
 .avisos-btn:hover{color:var(--text)}
 .avisos-contador{position:absolute;top:2px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--accent);color:var(--bg);font:800 11px/18px Inter,system-ui,sans-serif;text-align:center}
@@ -2804,6 +2810,8 @@ function perfilGostoHTML(){
     lista("Diretores e criadores",perfil.diretores)+
     lista("Décadas",perfil.decadas.map(([d,v])=>[d+"s",v]))+
     '<p class="tiny muted" style="margin-top:10px">Calculado dos seus favoritos, notas e curtidas. Melhora conforme você registra.</p>'+
+    '<p style="margin-top:12px"><a href="#/leitura" style="font-weight:700;font-size:13.5px">Sua leitura →</a> '+
+    '<span class="tiny muted">o resumo sério do seu consumo</span></p>'+
     "</div></div>";
   return ingresso(gancho,topo,corpo);
 }
@@ -2981,7 +2989,7 @@ function suaLeitura(){
 }
 function suaLeituraHTML(){
   const l=suaLeitura();
-  return '<article class="leitura-card" data-sua-leitura>'+
+  return '<article class="leitura-card" data-sua-leitura data-leitura-notificacao>'+
     '<p class="leitura-kicker">Sua leitura</p>'+
     '<h3 class="leitura-arquetipo">'+esc(l.titulo)+"</h3>"+
     '<p class="leitura-texto">'+esc(l.paragrafo)+"</p>"+
@@ -3011,6 +3019,62 @@ function ligarSuaLeitura(){
   };
 }
 
+/* Sua leitura como notificação: página própria, aviso no sino quando muda.
+   A assinatura ignora números (contagens e percentuais) para só avisar
+   quando o conteúdo muda de forma relevante, não a cada registro. */
+function assinaturaLeitura(l){
+  const base=[l.titulo,l.paragrafo]
+    .concat((l.tracos||[]).flatMap(t=>[t.titulo,t.texto]))
+    .concat([l.pontoCego,l.fronteira]).join("|")
+    .replace(/\d+(?:[.,]\d+)?%?/g,"#").replace(/\s+/g," ").trim().toLowerCase();
+  let h=5381;
+  for(let i=0;i<base.length;i++)h=((h<<5)+h+base.charCodeAt(i))>>>0;
+  return h.toString(36);
+}
+function verificarLeituraNotificacao(){
+  if(S.demo||!S.user)return null;
+  const l=suaLeitura();
+  if(l.vazia)return null;
+  const assinatura=assinaturaLeitura(l);
+  const dados=lerAvisos();
+  if(dados.leituraAssinatura===assinatura)return null;
+  const estreia=!dados.leituraAssinatura;
+  const aviso={id:"leitura:"+assinatura,tipo:"leitura",
+    titulo:estreia?"Sua leitura está pronta":"Sua leitura mudou",
+    descricao:l.titulo+" — um resumo sério do seu perfil de consumo, a partir do diário e dos favoritos.",
+    criadoEm:hojeISO(),lido:false,assinatura};
+  dados.avisos=[aviso].concat(dados.avisos.filter(a=>a.id!==aviso.id)).slice(0,60);
+  dados.leituraAssinatura=assinatura;
+  gravarAvisos(dados);
+  return aviso;
+}
+const leituraNaoLida=()=>lerAvisos().avisos.find(a=>a.tipo==="leitura"&&!a.lido)||null;
+function marcarLeituraLida(){
+  const dados=lerAvisos();let mudou=false;
+  dados.avisos.forEach(a=>{if(a.tipo==="leitura"&&!a.lido){a.lido=true;mudou=true}});
+  if(mudou)gravarAvisos(dados);
+}
+function chamadoLeituraHTML(){
+  const aviso=leituraNaoLida();
+  if(!aviso)return "";
+  return '<a class="leitura-chamado" href="#/leitura" data-leitura-notificacao>'+
+    '<span class="leitura-icone" aria-hidden="true">⌜⌟</span>'+
+    '<span style="flex:1;min-width:0"><b>'+esc(aviso.titulo)+"</b>"+
+    "<span>"+esc(aviso.descricao)+"</span></span>"+
+    '<span aria-hidden="true">→</span></a>';
+}
+function telaLeitura(){
+  verificarLeituraNotificacao();
+  casca("perfil",'<main class="wrap"><div class="stack leitura-pagina" style="gap:16px">'+
+    '<div class="topbar-perfil"><a class="btn-voltar" href="#/inicio" aria-label="Voltar ao início">←</a>'+
+    "<h1>Sua leitura</h1></div>"+
+    '<p class="small muted" style="margin-top:-6px">Um resumo sério do seu perfil de consumo. Ele muda conforme seu diário cresce — e quando muda, você recebe um aviso no sino.</p>'+
+    suaLeituraHTML()+
+    "</div></main>");
+  ligarSuaLeitura();
+  marcarLeituraLida();
+}
+
 /* ===== avisos dentro do site (sem promessa de push) ===== */
 const AVISOS_TTL=6*60*60*1000;
 let avisosChecando=false,avisosSessaoChecado=false;
@@ -3019,9 +3083,10 @@ function lerAvisos(){
   try{
     const d=JSON.parse(localStorage.getItem(chaveAvisos())||"null");
     if(d&&Array.isArray(d.avisos))return {avisos:d.avisos,baseline:d.baseline||{},
-      ultimaChecagem:d.ultimaChecagem||0,primeira:d.primeira!==false};
+      ultimaChecagem:d.ultimaChecagem||0,primeira:d.primeira!==false,
+      leituraAssinatura:d.leituraAssinatura||null};
   }catch(e){}
-  return {avisos:[],baseline:{},ultimaChecagem:0,primeira:true};
+  return {avisos:[],baseline:{},ultimaChecagem:0,primeira:true,leituraAssinatura:null};
 }
 function gravarAvisos(d){
   try{localStorage.setItem(chaveAvisos(),JSON.stringify(d))}catch(e){}
@@ -3152,14 +3217,17 @@ async function verificarAvisos(forcar){
       }));
     }
     const gerado=gerarAvisosCandidatos(candidatos,hojeISO(),atual.baseline,atual.primeira);
+    const fresco=lerAvisos();
     const porId=new Map(atual.avisos.map(a=>[a.id,a]));
+    fresco.avisos.filter(a=>a.tipo==="leitura").forEach(a=>porId.set(a.id,a));
     gerado.avisos.forEach(a=>{if(!porId.has(a.id))porId.set(a.id,a)});
     const limite=Date.now()-90*864e5;
     const avisos=[...porId.values()]
       .filter(a=>parseData(a.criadoEm||hojeISO()).getTime()>=limite)
       .sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm))||Number(a.lido)-Number(b.lido))
       .slice(0,60);
-    const dados={avisos,baseline:gerado.baseline,ultimaChecagem:Date.now(),primeira:false};
+    const dados={avisos,baseline:gerado.baseline,ultimaChecagem:Date.now(),primeira:false,
+      leituraAssinatura:fresco.leituraAssinatura||atual.leituraAssinatura||null};
     gravarAvisos(dados);
     return dados;
   }catch(e){
@@ -3174,8 +3242,12 @@ function abrirAvisos(){
       ?dados.avisos.map((a,i)=>{
           const filme={tmdb_id:a.tmdb_id,media_type:a.media_type,title:a.titulo,
             poster_path:a.poster_path,backdrop_path:a.backdrop_path};
-          return '<button type="button" class="aviso-row'+(a.lido?" lido":"")+'" data-aviso="'+i+'">'+
-            posterHTML(filme)+'<span class="aviso-txt"><span class="aviso-titulo">'+esc(a.titulo)+"</span>"+
+          const icone=a.tipo==="leitura"
+            ?'<span class="aviso-icone-leitura" aria-hidden="true">⌜⌟</span>'
+            :posterHTML(filme);
+          return '<button type="button" class="aviso-row'+(a.lido?" lido":"")+'" data-aviso="'+i+'"'+
+            (a.tipo==="leitura"?" data-leitura-notificacao":"")+">"+icone+
+            '<span class="aviso-txt"><span class="aviso-titulo">'+esc(a.titulo)+"</span>"+
             '<span class="aviso-desc">'+esc(a.descricao)+"</span>"+
             '<span class="tiny muted">'+esc(fmtDataCurta(a.criadoEm)||"")+"</span></span>"+
             '<span class="aviso-ponto" aria-hidden="true"></span></button>';
@@ -3185,7 +3257,8 @@ function abrirAvisos(){
       const d=lerAvisos(),a=d.avisos[Number(b.dataset.aviso)];
       if(!a)return;
       a.lido=true;gravarAvisos(d);fecharFolha();
-      location.hash="#/"+(a.media_type==="tv"?"serie":"filme")+"/"+a.tmdb_id;
+      location.hash=a.tipo==="leitura"?"#/leitura"
+        :"#/"+(a.media_type==="tv"?"serie":"filme")+"/"+a.tmdb_id;
     });
   };
   abrirFolha('<div data-avisos-central><div style="display:flex;align-items:center;gap:10px">'+
@@ -3193,8 +3266,12 @@ function abrirAvisos(){
     '<button type="button" class="btn-quiet" id="avisos-atualizar">Atualizar</button>'+
     '<button type="button" class="btn-quiet" id="avisos-lidos">Marcar lidos</button></div>'+
     '<p class="small muted" style="margin-top:6px">Checado ao abrir o CENA, a partir do seu Quero ver, Desejos e favoritos. Sem notificação fora do site.</p>'+
-    '<div id="avisos-corpo" style="margin-top:10px"></div></div>');
+    '<div id="avisos-corpo" style="margin-top:10px"></div>'+
+    '<p class="small muted" style="margin-top:14px">Sua leitura, o resumo sério do seu perfil de consumo, fica em '+
+    '<a href="#/leitura" id="avisos-leitura" style="font-weight:700">Sua leitura →</a></p></div>');
+  verificarLeituraNotificacao();
   desenhar();
+  $("#avisos-leitura").onclick=()=>fecharFolha();
   $("#avisos-lidos").onclick=()=>{
     const d=lerAvisos();d.avisos.forEach(a=>a.lido=true);gravarAvisos(d);desenhar();
   };
@@ -5212,6 +5289,7 @@ async function render(){
   fecharFolha();
   if(!S.demo&&!S.user){telaEntrada();return}
   const r=parseRota();S.rota=r;
+  verificarLeituraNotificacao();
   try{
     if(r.nome==="buscar")await telaBuscar();
     else if(r.nome==="diario")telaDiario();
@@ -5221,6 +5299,7 @@ async function render(){
     else if(r.nome==="filme")await telaFilme(Number(r.param),"movie");
     else if(r.nome==="serie")await telaFilme(Number(r.param),"tv");
     else if(r.nome==="recomendados")await telaRecomendados();
+    else if(r.nome==="leitura")telaLeitura();
     else if(r.nome==="noticias")await telaNoticias();
     else if(r.nome==="perfil"&&r.param==="editar")telaEditarPerfil();
     else if(r.nome==="perfil"&&r.param==="configuracoes")telaConfiguracoes();
@@ -5786,6 +5865,7 @@ async function telaInicio(){
     (fotoPerfil()?'<a href="#/perfil" aria-label="Seu perfil">'+avatarHTML(true)+"</a>":"")+"</div>"+
     "<div><h1>"+saudacao()+", "+esc(primeiroNome())+'.</h1><p class="muted" style="margin-top:6px;font-size:14px">A sala está pronta. O que vai ser hoje?</p></div></header>';
   html+=fraseFilmeHTML();
+  html+=chamadoLeituraHTML();
   if(vazio)html+=secaoVaziaInicio();
   else html+='<section class="sec hoje-card" data-ambicioso data-hoje-fechado data-hoje-animacao id="hoje-box"></section>';
   if(seriesAssistindo.length||cont){
@@ -6864,7 +6944,6 @@ function telaPerfil(){
     gradeFav("tv","Séries favoritas","serie")+
     retroCartaoHTML()+
     perfilGostoHTML()+
-    suaLeituraHTML()+
     retrospectivaHTML()+
     '<div class="profile-cols"><div class="stack" style="gap:26px">'+
       '<section class="sec"><h2 class="sec-label">Seu ano</h2><div class="ano-faixa">'+
@@ -6900,7 +6979,6 @@ function telaPerfil(){
     "</div></main>");
   ligarRetrospectiva();
   ligarArrastarDispensar();
-  ligarSuaLeitura();
   const ingressoBtn=$("#ingresso-gosto");
   if(ingressoBtn)ingressoBtn.onclick=()=>{
     const corpo=$("#ingresso-corpo"),abrir=corpo.hidden;
