@@ -2265,6 +2265,12 @@ function fecharRetrospectiva(){
 const noticiasEstado={filtro:"tudo",itens:null,carregando:false};
 const FONTES_RSS=[
   {nome:"CinePOP",url:"https://cinepop.com.br/feed/"},
+  {nome:"Omelete",url:"https://news.google.com/rss/search?q=site:omelete.com.br&hl=pt-BR&gl=BR&ceid=BR:pt-419"},
+  {nome:"O Vício",url:"https://ovicio.com.br/feed/"},
+  {nome:"IGN Brasil",url:"https://br.ign.com/feed.xml"},
+  {nome:"AdoroCinema",url:"https://news.google.com/rss/search?q=site:adorocinema.com&hl=pt-BR&gl=BR&ceid=BR:pt-419"},
+  {nome:"Pipoca Moderna",url:"https://pipocamoderna.com.br/feed/"},
+  {nome:"Cine Set",url:"https://cineset.com.br/feed/"},
   {nome:"Rolling Stone Brasil",url:"https://rollingstone.com.br/feed/"},
   {nome:"Variety",url:"https://variety.com/feed/"},
   {nome:"Deadline",url:"https://deadline.com/feed/"}
@@ -2577,9 +2583,10 @@ async function buscarRSS(fonte){
     const d=await r.json();
     if(d.status!=="ok")throw new Error("rss inválido");
     return (d.items||[]).slice(0,12).map(it=>{
-      const titulo=limparHTML(it.title);
+      const titulo=limparHTML(it.title).replace(new RegExp("\\s+-\\s+"+fonte.nome.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"$","i"),"");
       const resumo=limparHTML(it.description||it.content).slice(0,320);
-      const imgBruta=it.thumbnail||(String(it.content||"").match(/<img[^>]+src="([^"]+)"/)||[])[1]||null;
+      const imgBruta=it.thumbnail||it.enclosure?.thumbnail||it.enclosure?.link||
+        (String(it.content||"").match(/<img[^>]+src="([^"]+)"/)||[])[1]||null;
       const img=imgBruta&&/^https?:\/\//.test(imgBruta)?imgBruta.replace(/&amp;/g,"&"):null;
       return {id:"rss:"+it.link,titulo,resumo,fonte:fonte.nome,data:it.pubDate,
         imagem:img,link:it.link,categoria:categoriaNoticia(titulo,resumo),
@@ -2796,7 +2803,7 @@ function seloStreamingHTML(n){
 }
 async function carregarNoticias(forcar){
   if(noticiasEstado.itens&&!forcar)return noticiasEstado.itens;
-  const chaveCache="cena-noticias-v3";
+  const chaveCache="cena-noticias-v4";
   if(!forcar)try{
     const salvo=JSON.parse(localStorage.getItem(chaveCache)||"null");
     if(salvo&&Date.now()-salvo.quando<30*60000&&salvo.itens?.length){
@@ -2819,8 +2826,10 @@ async function carregarNoticias(forcar){
   const vistos=new Set(),hojeISO=new Date().toISOString().slice(0,10);
   const dataOrdem=i=>{const d=String(i.data||"");return d>hojeISO?hojeISO:d};
   itens=itens.filter(i=>{
-    const k=i.titulo.toLowerCase();
-    if(vistos.has(k))return false;vistos.add(k);return true;
+    const k=normBusca(i.titulo.replace(/\s+-\s+[^-]+$/,""));
+    const linkK=i.link?String(i.link).split("?")[0]:"";
+    if(vistos.has(k)||(linkK&&vistos.has(linkK)))return false;
+    vistos.add(k);if(linkK)vistos.add(linkK);return true;
   }).sort((a,b)=>(b.favorito-a.favorito)||dataOrdem(b).localeCompare(dataOrdem(a)));
   if(forcar&&!itens.length)throw new Error("sem notícias frescas");
   noticiasEstado.itens=itens;
@@ -2940,7 +2949,7 @@ async function telaNoticias(){
   noticiasVisiveis=itens;
   const chip=(v,l)=>'<button class="chip '+(noticiasEstado.filtro===v?"on":"")+'" data-not-filtro="'+v+'">'+l+"</button>";
   const corpo=itens.length
-    ?'<div class="noticias-lista">'+itens.map((n,i)=>
+    ?'<div class="noticias-lista" data-noticias-fontes>'+itens.map((n,i)=>
       '<button class="noticia-card" data-noticia="'+i+'">'+
       ((imagemNoticia(n)||candidatosObraNoticia(n).length)
         ?'<span class="noticia-foto" data-foto-slot="'+i+'" data-noticias-foto>'+
