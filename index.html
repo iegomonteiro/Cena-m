@@ -263,6 +263,13 @@ footer.site a{color:var(--soft);font-weight:600}
 .ingresso-corpo.aberto .radar-poligono{animation:none}
 .ingresso-corpo .gosto-track span{width:var(--w)}
 }
+/* puxar pra atualizar (aba Notícias) */
+.ptr{display:flex;align-items:center;justify-content:center;gap:10px;height:0;overflow:hidden;color:var(--muted);font-size:13px;font-weight:600;transition:height .3s cubic-bezier(.2,.8,.3,1)}
+.ptr.arrastando{transition:none}
+.ptr-icone{width:20px;height:20px;flex:none;border-radius:50%;border:2px solid var(--line);border-top-color:var(--amber);transform:rotate(var(--ptr-rot,0deg))}
+.ptr.girando .ptr-icone{animation:ptr-gira .8s linear infinite}
+@keyframes ptr-gira{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ptr{transition:none}.ptr.girando .ptr-icone{animation:none}}
 .noticias-lista{display:flex;flex-direction:column;gap:10px}
 .noticia-card{display:flex;gap:14px;align-items:center;padding:12px;background:var(--surface);border:1px solid rgba(242,239,233,.05);border-radius:16px;width:100%;color:var(--text)}
 .noticia-card img{width:96px;height:68px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface2)}
@@ -1453,10 +1460,10 @@ async function noticiasTMDB(){
   await Promise.all(tarefas);
   return itens;
 }
-async function carregarNoticias(){
-  if(noticiasEstado.itens)return noticiasEstado.itens;
+async function carregarNoticias(forcar){
+  if(noticiasEstado.itens&&!forcar)return noticiasEstado.itens;
   const chaveCache="cena-noticias-v1";
-  try{
+  if(!forcar)try{
     const salvo=JSON.parse(localStorage.getItem(chaveCache)||"null");
     if(salvo&&Date.now()-salvo.quando<30*60000&&salvo.itens?.length){
       noticiasEstado.itens=salvo.itens;return salvo.itens;
@@ -1474,9 +1481,61 @@ async function carregarNoticias(){
     const k=i.titulo.toLowerCase();
     if(vistos.has(k))return false;vistos.add(k);return true;
   }).sort((a,b)=>(b.favorito-a.favorito)||String(b.data).localeCompare(String(a.data)));
+  if(forcar&&!itens.length)throw new Error("sem notícias frescas");
   noticiasEstado.itens=itens;
   try{localStorage.setItem(chaveCache,JSON.stringify({quando:Date.now(),itens}))}catch(e){}
   return itens;
+}
+/* puxar pra atualizar: só no topo, resistência elástica, limiar pra disparar */
+const PTR_LIMIAR=64;
+const ptrResistencia=dy=>Math.min(110,Math.max(0,dy)*0.5);
+const ptrDecisao=distancia=>distancia>=PTR_LIMIAR?"atualizar":"voltar";
+function ligarPuxarNoticias(main,ptr){
+  if(!main||!ptr)return;
+  let ativo=false,assumiu=false,x0=0,y0=0,dist=0,atualizando=false;
+  const texto=ptr.querySelector("[data-ptr-texto]");
+  const recolher=()=>{ptr.classList.remove("arrastando","girando");ptr.style.height="0px"};
+  main.addEventListener("touchstart",e=>{
+    if(atualizando||$("#scrim")||window.scrollY>0)return;
+    const t=e.touches[0];if(!t)return;
+    ativo=true;assumiu=false;x0=t.clientX;y0=t.clientY;dist=0;
+  },{passive:true});
+  main.addEventListener("touchmove",e=>{
+    if(!ativo||atualizando)return;
+    const t=e.touches[0];if(!t)return;
+    const ddx=t.clientX-x0,ddy=t.clientY-y0;
+    if(!assumiu){
+      if(ddy<10||ddy<Math.abs(ddx))return;
+      if(window.scrollY>0||$("#scrim")){ativo=false;return}
+      assumiu=true;ptr.classList.add("arrastando");
+    }
+    if(e.cancelable)e.preventDefault();
+    dist=ptrResistencia(ddy);
+    ptr.style.height=dist+"px";
+    ptr.style.setProperty("--ptr-rot",(dist*3)+"deg");
+    if(texto)texto.textContent=ptrDecisao(dist)==="atualizar"?"Solte para atualizar":"Puxe para atualizar";
+  },{passive:false});
+  const soltar=async()=>{
+    if(!ativo)return;ativo=false;
+    if(!assumiu)return;assumiu=false;
+    ptr.classList.remove("arrastando");
+    if(ptrDecisao(dist)!=="atualizar"){recolher();return}
+    atualizando=true;
+    ptr.classList.add("girando");ptr.style.height="52px";
+    if(texto)texto.textContent="Atualizando…";
+    const filtroAntes=noticiasEstado.filtro;
+    try{
+      await carregarNoticias(true);
+      noticiasEstado.filtro=filtroAntes;
+      await telaNoticias();
+      toast("Notícias atualizadas · "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
+    }catch(err){
+      recolher();
+      toast("Não deu pra atualizar agora — mantive as notícias atuais");
+    }finally{atualizando=false}
+  };
+  main.addEventListener("touchend",soltar);
+  main.addEventListener("touchcancel",soltar);
 }
 let catalogoProvCache=null;
 async function catalogoProvedores(){
@@ -1553,12 +1612,15 @@ async function telaNoticias(){
       (noticiasEstado.filtro==="favoritos"
         ?"Nenhuma notícia ligada aos seus favoritos agora. Volta daqui a pouco."
         :"Nada por aqui com esse filtro agora.")+"</p>";
-  casca("noticias",'<main class="wrap"><div class="stack" data-ambicioso style="gap:22px">'+
+  casca("noticias",'<main class="wrap" id="noticias-main"><div class="ptr" data-noticias-puxar="1" aria-hidden="true">'+
+    '<span class="ptr-icone"></span><span data-ptr-texto>Puxe para atualizar</span></div>'+
+    '<div class="stack" data-ambicioso style="gap:22px">'+
     '<header><h1 class="page-title">Notícias</h1>'+
     '<p class="muted" style="margin-top:6px;font-size:14px">Cinema e séries, com o seu gosto primeiro.</p></header>'+
     '<div class="chips" role="group" aria-label="Filtro de notícias">'+
       chip("tudo","Tudo")+chip("estreias","Estreias")+chip("series","Séries")+chip("favoritos","Seus favoritos")+
     "</div>"+corpo+"</div></main>");
+  ligarPuxarNoticias($("#noticias-main"),$("[data-noticias-puxar]"));
   $$("[data-not-filtro]").forEach(b=>b.onclick=()=>{
     noticiasEstado.filtro=b.dataset.notFiltro;telaNoticias()});
   $$("[data-noticia]").forEach(b=>b.onclick=()=>{
