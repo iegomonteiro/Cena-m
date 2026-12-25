@@ -59,7 +59,7 @@ img{display:block;max-width:100%}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
 .sec h2,.sec-head h2{font:700 20px Inter,system-ui,sans-serif}
 .sec-head a{font-size:13px;color:var(--muted);padding:8px 0;white-space:nowrap}
-.page-title{font:800 30px/1.15 Inter;letter-spacing:-.02em,system-ui,sans-serif}
+.page-title{font:800 26px/1.15 Inter,system-ui,sans-serif;letter-spacing:-.02em}
 .brand{font:800 18px Inter,system-ui,sans-serif;letter-spacing:.14em;white-space:nowrap}
 .badge{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
 .btn{min-height:52px;padding:0 24px;border-radius:var(--r-btn);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;border:1px solid transparent;text-align:center}
@@ -67,9 +67,22 @@ img{display:block;max-width:100%}
 .btn-ghost{background:var(--surface);border-color:var(--line);font-weight:700;color:var(--text)}
 .btn-quiet{min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);padding:0 12px}
 .btn[disabled]{opacity:.55;cursor:wait}
-.chip{min-height:40px;padding:0 14px;border-radius:99px;font-size:13px;white-space:nowrap;background:transparent;color:var(--text);border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px}
+.chip{min-height:36px;padding:0 12px;border-radius:99px;font-size:13px;white-space:nowrap;background:transparent;color:var(--text);border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px}
 .chip.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+/* selecao compacta: segmentado + botao Filtros (Estante/Buscar) */
+.seg{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{flex:1;min-width:0;min-height:34px;padding:0 6px;border-radius:9px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button.on{background:var(--text);color:var(--bg);font-weight:600}
+.filtros-linha{display:flex;align-items:center;gap:10px;min-width:0}
+.filtros-linha .conta{font-size:13px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-filtros{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:99px;font-size:13px;color:var(--text);white-space:nowrap;max-width:72%}
+.btn-filtros .resumo{color:var(--amber);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filtro-grupo{margin-top:18px}
+.filtro-grupo h3{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.filtro-opcoes{display:flex;flex-wrap:wrap;gap:6px}
+.filtro-acoes{display:flex;gap:10px;margin-top:24px}
+.filtro-acoes .btn{flex:1;min-height:48px}
 .chips::-webkit-scrollbar{display:none}
 .input,select.input,textarea.input{width:100%;min-height:52px;border-radius:var(--r-btn);background:var(--surface);border:1px solid var(--line);padding:0 16px}
 textarea.input{padding:14px 16px;min-height:96px;resize:vertical}
@@ -600,6 +613,7 @@ const ICON={
   list:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
   image:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 3.5 3.5L16 13l4 4"/></svg>',
   news:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="14" height="14" rx="2"/><path d="M17.5 9H20a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6"/><path d="M7 9h7M7 13h7M7 17h4"/></svg>',
+  sliders:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
   play:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>'
 };
 const starSVG=(fill,size)=>'<svg viewBox="0 0 24 24" width="'+(size||14)+'" height="'+(size||14)+'" fill="'+(fill?"currentColor":"none")+'" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 4 1.1 5.6L12 16.4l-5.1 2.7L8 13.5 3.8 9.5l5.7-.7z"/></svg>';
@@ -1044,7 +1058,7 @@ async function telaRecomendados(){
     ?selecionarBalanceado(lista,Math.max(30,recEstado.mostrar))
     :lista;
   const visiveis=lista.slice(0,recEstado.mostrar);
-  const chipTipo=(v,l)=>'<button class="chip '+(recEstado.tipo===v?"on":"")+'" data-rec-tipo="'+v+'">'+l+'</button>';
+  const chipTipo=(v,l)=>'<button class="'+(recEstado.tipo===v?"on":"")+'" data-rec-tipo="'+v+'" aria-pressed="'+(recEstado.tipo===v)+'">'+l+'</button>';
   const chipSemente=(v,l)=>'<button class="chip '+(recEstado.semente===v?"on":"")+'" data-rec-semente="'+esc(v)+'">'+esc(l)+'</button>';
   let corpo;
   if(!sementes.length){
@@ -1058,12 +1072,12 @@ async function telaRecomendados(){
       (lista.length>visiveis.length
         ?'<p style="text-align:center"><button class="btn btn-ghost" id="rec-mais">Mostrar mais</button></p>':"");
   }
-  casca("inicio",'<main class="wrap"><div class="stack" data-recomendados style="gap:22px">'+
+  casca("inicio",'<main class="wrap"><div class="stack" data-recomendados style="gap:16px">'+
     '<header><p class="small muted"><a href="#/inicio">← Início</a></p>'+
     '<h1 class="page-title" style="margin-top:8px">Recomendado para você</h1>'+
     (sementes.length?'<p class="muted" style="margin-top:6px;font-size:14px">A partir dos seus favoritos e do que você avaliou bem. Quem aparece por vários deles sobe no match.</p>':"")+
     '</header>'+
-    (sementes.length?'<div class="chips" role="group" aria-label="Tipo">'+
+    (sementes.length?'<div class="seg" role="group" aria-label="Tipo">'+
       chipTipo("tudo","Tudo")+chipTipo("filmes","Filmes")+chipTipo("series","Séries")+'</div>':"")+
     (favoritos.length?'<div class="chips" role="group" aria-label="Por favorito">'+
       chipSemente("","Todos os favoritos")+
@@ -2521,7 +2535,7 @@ async function telaNoticias(){
         :"Nada por aqui com esse filtro agora.")+"</p>";
   casca("noticias",'<main class="wrap" id="noticias-main"><div class="ptr" data-noticias-puxar="1" aria-hidden="true">'+
     '<span class="ptr-icone"></span><span data-ptr-texto>Puxe para atualizar</span></div>'+
-    '<div class="stack" data-ambicioso style="gap:22px">'+
+    '<div class="stack" data-ambicioso style="gap:16px">'+
     '<header><h1 class="page-title">Notícias</h1>'+
     '<p class="muted" style="margin-top:6px;font-size:14px">Cinema e séries, com o seu gosto primeiro.</p></header>'+
     '<div class="chips" role="group" aria-label="Filtro de notícias">'+
@@ -3068,18 +3082,19 @@ async function telaBuscar(){
     '" data-filtro="'+grupo+'" data-valor="'+esc(valor)+'">'+esc(rotulo)+"</button>";
   const generos=buscaEstado.tipo==="filmes"?S.generosFilme:buscaEstado.tipo==="series"?S.generosSerie:S.generos;
   const res=buscaEstado.resultados||[];
-  casca("buscar",'<main class="wrap"><div class="stack" style="gap:24px">'+
+  const segTipo=(v,l)=>'<button class="'+(buscaEstado.tipo===v?"on":"")+'" data-filtro="tipo" data-valor="'+v+'" aria-pressed="'+(buscaEstado.tipo===v)+'">'+l+"</button>";
+  const generoNome=(generos.find(g=>String(g.id)===String(buscaEstado.genero))||{}).name;
+  const resumoFiltros=[generoNome,
+    buscaEstado.ano==="2020+"?"2020+":buscaEstado.ano==="ate2019"?"Até 2019":"",
+    buscaEstado.nota?"Nota "+buscaEstado.nota+"+":""].filter(Boolean).join(" · ");
+  casca("buscar",'<main class="wrap"><div class="stack" data-filtros-compactos="1" style="gap:16px">'+
     '<h1 class="page-title">Buscar</h1>'+
-    '<input class="input" id="busca-q" type="search" placeholder="Nome do filme ou da série…" value="'+esc(buscaEstado.q)+'" aria-label="Buscar filme ou série" autocomplete="off">'+
-    '<div class="chips" role="group" aria-label="Tipo">'+
-      chip("tipo","tudo","Tudo")+chip("tipo","filmes","Filmes")+chip("tipo","series","Séries")+"</div>"+
-    '<div class="chips" role="group" aria-label="Gênero">'+chip("genero","","Todos os gêneros")+
-      generos.map(g=>chip("genero",g.id,g.name)).join("")+"</div>"+
-    '<div class="chips" role="group" aria-label="Ano e nota">'+
-      chip("ano","","Qualquer ano")+chip("ano","2020+","2020 em diante")+chip("ano","ate2019","Até 2019")+
-      chip("nota","","Qualquer nota")+chip("nota","7","Nota 7 ou mais")+chip("nota","9","Nota 9 ou mais")+"</div>"+
-    '<p class="small muted">'+(buscaEstado.q.trim()?"Resultados para “"+esc(buscaEstado.q.trim())+"”":"Em alta agora")+
-      " · "+res.length+" título"+(res.length===1?"":"s")+(S.demo?" de exemplo":"")+"</p>"+
+    '<input class="input" style="min-height:48px" id="busca-q" type="search" placeholder="Nome do filme ou da série…" value="'+esc(buscaEstado.q)+'" aria-label="Buscar filme ou série" autocomplete="off">'+
+    '<div class="seg" role="group" aria-label="Tipo">'+segTipo("tudo","Tudo")+segTipo("filmes","Filmes")+segTipo("series","Séries")+"</div>"+
+    '<div class="filtros-linha"><span class="conta">'+(buscaEstado.q.trim()?"Resultados para “"+esc(buscaEstado.q.trim())+"”":"Em alta agora")+
+      " · "+res.length+" título"+(res.length===1?"":"s")+(S.demo?" de exemplo":"")+"</span>"+
+      '<button class="btn-filtros" id="busca-filtros" aria-haspopup="dialog">'+ICON.sliders+"Filtros"+
+      (resumoFiltros?' <span class="resumo">'+esc(resumoFiltros)+"</span>":"")+"</button></div>"+
     (res.length
       ?'<div class="grid-posters">'+res.map(f=>posterLink(f,esc(f.title)+(f.year?" · "+f.year:""))).join("")+"</div>"
       :'<div class="notice"><strong>Nada por aqui</strong><p class="small muted">Tenta outro nome ou limpa os filtros.</p></div>')+
@@ -3095,6 +3110,33 @@ async function telaBuscar(){
     if(b.dataset.filtro==="tipo")buscaEstado.genero="";
     await executarBusca();telaBuscar();
   });
+  $("#busca-filtros").onclick=()=>abrirFiltrosBusca(generos);
+}
+function abrirFiltrosBusca(generos){
+  const chip=(grupo,valor,rotulo)=>'<button class="chip '+(String(buscaEstado[grupo])===String(valor)?"on":"")+
+    '" data-ffiltro="'+grupo+'" data-valor="'+esc(valor)+'">'+esc(rotulo)+"</button>";
+  abrirFolha('<h2>Filtros</h2>'+
+    '<div class="filtro-grupo"><h3>Gênero</h3><div class="filtro-opcoes">'+chip("genero","","Todos")+
+      generos.map(g=>chip("genero",g.id,g.name)).join("")+"</div></div>"+
+    '<div class="filtro-grupo"><h3>Ano</h3><div class="filtro-opcoes">'+
+      chip("ano","","Qualquer ano")+chip("ano","2020+","2020 em diante")+chip("ano","ate2019","Até 2019")+"</div></div>"+
+    '<div class="filtro-grupo"><h3>Nota</h3><div class="filtro-opcoes">'+
+      chip("nota","","Qualquer nota")+chip("nota","7","Nota 7 ou mais")+chip("nota","9","Nota 9 ou mais")+"</div></div>"+
+    '<div class="filtro-acoes"><button class="btn btn-ghost" id="ff-limpar">Limpar</button>'+
+    '<button class="btn btn-amber" id="ff-ver">Ver resultados</button></div>');
+  $$("[data-ffiltro]").forEach(b=>b.onclick=async()=>{
+    buscaEstado[b.dataset.ffiltro]=b.dataset.valor;
+    await executarBusca();
+    if(S.rota.nome==="buscar")telaBuscar();
+    abrirFiltrosBusca(generos);
+  });
+  $("#ff-limpar").onclick=async()=>{
+    buscaEstado.genero="";buscaEstado.ano="";buscaEstado.nota="";
+    await executarBusca();
+    if(S.rota.nome==="buscar")telaBuscar();
+    abrirFiltrosBusca(generos);
+  };
+  $("#ff-ver").onclick=()=>fecharFolha();
 }
 
 /* ================= biblioteca (estante) ================= */
@@ -3115,7 +3157,9 @@ function telaBiblioteca(){
   if(bibEstado.ordem==="titulo")itens.sort((a,b)=>a.filme.title.localeCompare(b.filme.title,"pt-BR"));
   else if(bibEstado.ordem==="ano")itens.sort((a,b)=>(b.filme.year||0)-(a.filme.year||0));
   else itens.sort((a,b)=>String(b.data).localeCompare(String(a.data)));
-  const aba=(id,rotulo)=>'<button class="chip '+(bibEstado.aba===id?"on":"")+'" data-aba="'+id+'">'+rotulo+"</button>";
+  const aba=(id,rotulo)=>'<button class="'+(bibEstado.aba===id?"on":"")+'" data-aba="'+id+'" aria-pressed="'+(bibEstado.aba===id)+'">'+rotulo+"</button>";
+  const ordemRotulo={recentes:"",titulo:"A–Z",ano:"Ano"}[bibEstado.ordem];
+  const resumoFiltros=[bibEstado.genero,ordemRotulo].filter(Boolean).join(" · ");
   const legenda=i=>esc(i.filme.title)+
     (i.rating!=null?" · "+fmtNota(i.rating)+"/10":"")+
     (tipoDe(i.filme)==="tv"&&i.status?" · "+esc(STATUS_SERIE[i.status]||i.status):"");
@@ -3133,21 +3177,19 @@ function telaBiblioteca(){
     :bibEstado.aba==="desejos"
       ?["Lista de desejos vazia","Na página de um filme ou série, toca em Lista de desejos para guardar aqui sem misturar com o Quero ver."]
       :["Sua lista de quero ver está vazia","Busca um filme ou série e toca em Quero ver."];
-  casca("biblioteca",'<main class="wrap"><div class="stack" style="gap:24px">'+
+  casca("biblioteca",'<main class="wrap"><div class="stack" data-filtros-compactos="1" style="gap:16px">'+
     '<div class="sec-head"><h1 class="page-title">Sua estante</h1><a href="#/listas">Listas →</a></div>'+
-    '<div class="chips">'+aba("assistidos","Assistidos")+aba("quero","Quero ver")+aba("desejos","Lista de desejos")+"</div>"+
-    '<div class="chips"><button class="chip '+(!bibEstado.genero?"on":"")+'" data-genero="">Todos os gêneros</button>'+
-      generos.map(g=>'<button class="chip '+(bibEstado.genero===g?"on":"")+'" data-genero="'+esc(g)+'">'+esc(g)+"</button>").join("")+"</div>"+
-    '<div class="chips">'+[["recentes","Mais recentes"],["titulo","Título A–Z"],["ano","Ano de lançamento"]]
-      .map(([v,l])=>'<button class="chip '+(bibEstado.ordem===v?"on":"")+'" data-ordem="'+v+'">'+l+"</button>").join("")+"</div>"+
+    '<div class="seg" role="group" aria-label="Estante">'+aba("assistidos","Assistidos")+aba("quero","Quero ver")+aba("desejos","Lista de desejos")+"</div>"+
+    '<div class="filtros-linha"><span class="conta">'+itens.length+" título"+(itens.length===1?"":"s")+"</span>"+
+      '<button class="btn-filtros" id="bib-filtros" aria-haspopup="dialog">'+ICON.sliders+"Filtros"+
+      (resumoFiltros?' <span class="resumo">'+esc(resumoFiltros)+"</span>":"")+"</button></div>"+
     (itens.length
       ?'<div class="grid-posters">'+itens.map(cartao).join("")+"</div>"
       :'<div class="notice"><strong>'+vazioTexto[0]+'</strong><p class="small muted">'+vazioTexto[1]+'</p>'+
         '<p><a class="btn btn-amber" href="#/buscar">Buscar título</a></p></div>')+
     "</div></main>");
   $$("[data-aba]").forEach(b=>b.onclick=()=>{bibEstado.aba=b.dataset.aba;bibEstado.genero="";telaBiblioteca()});
-  $$("[data-genero]").forEach(b=>b.onclick=()=>{bibEstado.genero=b.dataset.genero;telaBiblioteca()});
-  $$("[data-ordem]").forEach(b=>b.onclick=()=>{bibEstado.ordem=b.dataset.ordem;telaBiblioteca()});
+  $("#bib-filtros").onclick=()=>abrirFiltrosBib(generos);
   const obraDaChave=chave=>{const w=S.wishlist.find(x=>chaveDe(x)===chave);return w?filmeDe(w):null};
   $$("[data-desejo-mover]").forEach(b=>b.onclick=async()=>{
     const f=obraDaChave(b.dataset.desejoMover);if(!f)return;
@@ -3159,6 +3201,23 @@ function telaBiblioteca(){
     try{await alternarDesejos(f);toast("Removido da Lista de desejos");telaBiblioteca()}
     catch(e){toast("Não deu: "+e.message)}
   });
+}
+
+function abrirFiltrosBib(generos){
+  const chipG=g=>'<button class="chip '+(bibEstado.genero===g?"on":"")+'" data-fgenero="'+esc(g)+'">'+esc(g||"Todos")+"</button>";
+  const chipO=(v,l)=>'<button class="chip '+(bibEstado.ordem===v?"on":"")+'" data-fordem="'+v+'">'+l+"</button>";
+  abrirFolha('<h2>Filtros</h2>'+
+    '<div class="filtro-grupo"><h3>Gênero</h3><div class="filtro-opcoes">'+chipG("")+
+      generos.map(chipG).join("")+"</div></div>"+
+    '<div class="filtro-grupo"><h3>Ordenar por</h3><div class="filtro-opcoes">'+
+      chipO("recentes","Mais recentes")+chipO("titulo","Título A–Z")+chipO("ano","Ano de lançamento")+"</div></div>"+
+    '<div class="filtro-acoes"><button class="btn btn-ghost" id="fb-limpar">Limpar</button>'+
+    '<button class="btn btn-amber" id="fb-ver">Ver a estante</button></div>');
+  const reaplicar=()=>{telaBiblioteca();abrirFiltrosBib(generos)};
+  $$("[data-fgenero]").forEach(b=>b.onclick=()=>{bibEstado.genero=b.dataset.fgenero;reaplicar()});
+  $$("[data-fordem]").forEach(b=>b.onclick=()=>{bibEstado.ordem=b.dataset.fordem;reaplicar()});
+  $("#fb-limpar").onclick=()=>{bibEstado.genero="";bibEstado.ordem="recentes";reaplicar()};
+  $("#fb-ver").onclick=()=>fecharFolha();
 }
 
 /* ================= página do filme ================= */
