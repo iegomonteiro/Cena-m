@@ -616,6 +616,15 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 .search-results{display:flex;flex-direction:column}
 .pick-row{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(242,239,233,.06);width:100%;text-align:left}
 .pick-row .poster{width:44px;flex:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* cartões fechados do Perfil: arrastar pro lado dispensa até amanhã */
+.dispensavel{touch-action:pan-y}
+.dispensavel.arrastando{transition:none}
+.dispensavel.voltando{transition:transform .32s cubic-bezier(.2,.8,.3,1),opacity .32s ease}
+.dispensavel.saindo{transition:transform .3s cubic-bezier(.3,.7,.3,1),opacity .3s ease,height .38s cubic-bezier(.2,.8,.3,1),margin-bottom .38s cubic-bezier(.2,.8,.3,1)}
+.dispensavel.escondido-hoje{display:none!important}
+.toast.toast-acao{display:flex;align-items:center;gap:14px;text-align:left}
+.toast-acao button{font-weight:800;text-decoration:underline;color:inherit;min-height:36px;padding:0 2px;flex:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);font-weight:600;font-size:14px;padding:12px 20px;border-radius:99px;z-index:90;box-shadow:0 14px 34px rgba(0,0,0,.45);max-width:calc(100% - 40px);text-align:center}
 @media(min-width:900px){.toast{bottom:28px}}
 .skel{border-radius:var(--r-poster);aspect-ratio:2/3;background:linear-gradient(120deg,var(--surface) 30%,#1F2735 50%,var(--surface) 70%);background-size:200% 100%;animation:shimmer 1.3s infinite}
@@ -1187,6 +1196,123 @@ function lerDescartados(){
 function descartarRecomendado(filme){
   const d=lerDescartados();d.add(chaveDe(filme));
   try{localStorage.setItem(chaveDescartados(),JSON.stringify([...d]))}catch(e){}
+}
+/* cartões fechados do Perfil (retrospectiva e perfil de gosto):
+   arrastar pro lado dispensa até amanhã — volta na virada do dia,
+   no fuso do aparelho, guardado por usuário. */
+const LIMIAR_DISPENSAR=90;
+function deveDispensar(dx,largura){
+  return Math.abs(dx)>=Math.max(70,Math.min(LIMIAR_DISPENSAR,(largura||0)*.28));
+}
+const chaveCartoesEscondidos=()=>"cena-cartoes-escondidos-"+(uid()||"demo");
+function lerCartoesEscondidos(){
+  try{const m=JSON.parse(localStorage.getItem(chaveCartoesEscondidos())||"{}");
+    return m&&typeof m==="object"?m:{}}catch(e){return{}}
+}
+function salvarCartoesEscondidos(m){
+  try{localStorage.setItem(chaveCartoesEscondidos(),JSON.stringify(m))}catch(e){}
+}
+function cartaoEscondidoHoje(id){
+  const m=lerCartoesEscondidos();
+  if(m[id]===hojeISO())return true;
+  if(m[id]){delete m[id];salvarCartoesEscondidos(m)}
+  return false;
+}
+function definirCartaoEscondidoHoje(id,escondido){
+  const m=lerCartoesEscondidos();
+  if(escondido)m[id]=hojeISO();else delete m[id];
+  salvarCartoesEscondidos(m);
+}
+function toastDesfazer(msg,desfazer){
+  const t=$("#toast");
+  t.innerHTML='<div class="toast toast-acao"><span>'+esc(msg)+
+    '</span><button type="button" id="toast-desfazer">Desfazer</button></div>';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.innerHTML="",6000);
+  const b=$("#toast-desfazer");
+  if(b)b.onclick=()=>{clearTimeout(toastTimer);t.innerHTML="";desfazer()};
+}
+function dispensarCartao(el,id,sinal){
+  definirCartaoEscondidoHoje(id,true);
+  const reduzido=matchMedia("(prefers-reduced-motion: reduce)").matches||
+    document.body.classList.contains("no-anim");
+  const desfazer=()=>{
+    definirCartaoEscondidoHoje(id,false);
+    el.classList.remove("escondido-hoje","saindo","arrastando","voltando");
+    el.style.transform="";el.style.opacity="";el.style.height="";
+    el.style.marginBottom="";el.style.overflow="";
+    toast("Cartão de volta");
+  };
+  if(reduzido){
+    el.classList.add("escondido-hoje");
+    el.style.transform="";el.style.opacity="";
+  }else{
+    const altura=el.offsetHeight,largura=el.offsetWidth;
+    const gap=parseFloat(getComputedStyle(el.parentElement).rowGap)||0;
+    el.style.height=altura+"px";el.style.overflow="hidden";
+    el.classList.remove("arrastando","voltando");el.classList.add("saindo");
+    requestAnimationFrame(()=>{
+      el.style.transform="translateX("+((sinal||1)*(largura+48))+"px)";
+      el.style.opacity="0";el.style.height="0px";
+      el.style.marginBottom=(-gap)+"px";
+    });
+    setTimeout(()=>{
+      el.classList.add("escondido-hoje");el.classList.remove("saindo");
+      el.style.transform="";el.style.opacity="";el.style.height="";
+      el.style.marginBottom="";el.style.overflow="";
+    },430);
+  }
+  toastDesfazer("Escondido até amanhã",desfazer);
+}
+function ligarArrastarDispensar(){
+  $$("[data-arrastar-dispensar]").forEach(el=>{
+    if(el.dataset.arrastarLigado)return;
+    el.dataset.arrastarLigado="1";
+    const id=el.dataset.arrastarDispensar;
+    let inicio=null;
+    el.addEventListener("click",ev=>{
+      if(el.dataset.suprimirClique&&Date.now()-Number(el.dataset.suprimirClique)<450){
+        ev.preventDefault();ev.stopPropagation();
+      }
+    },true);
+    el.addEventListener("pointerdown",ev=>{
+      if(ev.button>0||el.classList.contains("escondido-hoje"))return;
+      /* aberto: o gesto não briga com os botões internos */
+      if(el.querySelector('[aria-expanded="true"]'))return;
+      inicio={x:ev.clientX,y:ev.clientY,id:ev.pointerId,decidido:false};
+    });
+    el.addEventListener("pointermove",ev=>{
+      if(!inicio||ev.pointerId!==inicio.id)return;
+      const dx=ev.clientX-inicio.x,dy=ev.clientY-inicio.y;
+      if(!inicio.decidido){
+        if(Math.abs(dx)<10&&Math.abs(dy)<10)return;
+        if(Math.abs(dy)>Math.abs(dx)*1.2){inicio=null;return}
+        inicio.decidido=true;
+        el.classList.remove("voltando");el.classList.add("arrastando");
+        try{el.setPointerCapture(ev.pointerId)}catch(e){}
+      }
+      ev.preventDefault();
+      el.style.transform="translateX("+dx+"px)";
+      el.style.opacity=String(1-Math.min(.45,Math.abs(dx)/Math.max(1,el.offsetWidth)*.6));
+    });
+    const soltar=ev=>{
+      if(!inicio||ev.pointerId!==inicio.id)return;
+      const dx=ev.clientX-inicio.x,decidido=inicio.decidido;
+      inicio=null;
+      if(!decidido)return;
+      el.dataset.suprimirClique=String(Date.now());
+      el.classList.remove("arrastando");
+      if(deveDispensar(dx,el.offsetWidth)){
+        dispensarCartao(el,id,dx<0?-1:1);
+      }else{
+        el.classList.add("voltando");
+        el.style.transform="";el.style.opacity="";
+        setTimeout(()=>el.classList.remove("voltando"),340);
+      }
+    };
+    el.addEventListener("pointerup",soltar);
+    el.addEventListener("pointercancel",soltar);
+  });
 }
 function sementesRecomendacao(){
   const map=new Map();
@@ -1821,7 +1947,8 @@ function radarGenerosHTML(perfil){
 function perfilGostoHTML(){
   const perfil=perfilGosto();
   const ingresso=(gancho,topo,corpo)=>
-    '<section class="sec" data-ambicioso data-ingresso-gosto>'+
+    '<section class="sec dispensavel'+(cartaoEscondidoHoje("gosto")?" escondido-hoje":"")+
+    '" data-ambicioso data-ingresso-gosto data-arrastar-dispensar="gosto">'+
     '<button type="button" class="ingresso" id="ingresso-gosto" aria-expanded="false" aria-controls="ingresso-corpo">'+
     '<span style="flex:1;min-width:0;display:flex;flex-direction:column"><span class="ingresso-claquete" aria-hidden="true"></span>'+
     '<span class="ingresso-main"><span class="sec-label">Seu perfil de gosto</span>'+
@@ -1829,7 +1956,8 @@ function perfilGostoHTML(){
     (topo?'<span class="ingresso-top">'+topo+"</span>":"")+
     '</span></span>'+
     '<span class="ingresso-canhoto" id="ingresso-dica">toque pra abrir</span>'+
-    '<span class="ingresso-carimbo" aria-hidden="true">Ação!</span></button>'+
+    '<span class="ingresso-carimbo" aria-hidden="true">Ação!</span>'+
+    '<span class="sr-only">Arraste para o lado para esconder até amanhã.</span></button>'+
     '<div class="ingresso-corpo" id="ingresso-corpo" hidden>'+corpo+"</div></section>";
   if(!perfil.sinais||!perfil.generos.length)
     return ingresso("Seu mapa de gosto nasce aqui","Favorite títulos e registre o que assistir",
@@ -2222,7 +2350,8 @@ function retroCartaoHTML(){
   const quadros=Array.from({length:6},(_,i)=>
     '<span class="retro-quadro">'+(favoritos[i]?posterHTML(filmeDe(favoritos[i])):"")+"</span>").join("");
   const mesNome=meses[0].rotulo.split(" de ")[0];
-  return '<section class="retro-cartao" data-retrospectiva data-perfil-completo data-retro-fechada>'+
+  return '<section class="retro-cartao dispensavel'+(cartaoEscondidoHoje("retro")?" escondido-hoje":"")+
+    '" data-retrospectiva data-perfil-completo data-retro-fechada data-arrastar-dispensar="retro">'+
     '<button type="button" class="retro-tira-btn" id="retro-tira-btn" aria-expanded="false" aria-controls="retro-tira-corpo">'+
       '<span class="retro-perf" aria-hidden="true"></span>'+
       '<span class="retro-tira-topo"><span class="retro-tira-texto">'+
@@ -2233,6 +2362,7 @@ function retroCartaoHTML(){
       '<span class="retro-quadros" aria-hidden="true">'+quadros+"</span>"+
       '<span class="retro-perf" aria-hidden="true"></span>'+
       '<span class="retro-feixe" aria-hidden="true"></span>'+
+      '<span class="sr-only">Arraste para o lado para esconder até amanhã.</span>'+
     "</button>"+
     '<div class="retro-tira-corpo" id="retro-tira-corpo" hidden>'+
       '<div class="retro-cartao-ctas">'+
@@ -5033,6 +5163,7 @@ function telaPerfil(){
     "</div></div>"+
     "</div></main>");
   ligarRetrospectiva();
+  ligarArrastarDispensar();
   const ingressoBtn=$("#ingresso-gosto");
   if(ingressoBtn)ingressoBtn.onclick=()=>{
     const corpo=$("#ingresso-corpo"),abrir=corpo.hidden;
@@ -5258,6 +5389,13 @@ function telaConfiguracoes(){
   const interruptor=(chave,rotulo,desc)=>'<button type="button" class="config-row" data-config="'+chave+
     '" aria-pressed="'+String(!!p[chave])+'"><span class="rotulo"><b>'+rotulo+"</b>"+
     (desc?"<span>"+desc+"</span>":"")+'</span><span class="switch'+(p[chave]?" on":"")+'"><i></i></span></button>';
+  const interruptorCartao=(id,rotulo)=>{
+    const visivel=!cartaoEscondidoHoje(id);
+    return '<button type="button" class="config-row" data-cartao-config="'+id+
+      '" aria-pressed="'+String(visivel)+'"><span class="rotulo"><b>'+rotulo+"</b>"+
+      "<span>Arraste o cartão pro lado pra esconder até amanhã</span></span>"+
+      '<span class="switch'+(visivel?" on":"")+'"><i></i></span></button>';
+  };
   const grupo=(titulo,rows)=>'<section class="config-grupo"><h2 class="sec-label">'+titulo+
     '</h2><div class="config-lista">'+rows+"</div></section>";
   casca("perfil",'<main class="wrap"><div class="stack" data-perfil-completo style="gap:20px">'+
@@ -5279,7 +5417,9 @@ function telaConfiguracoes(){
           '" aria-label="'+c.nome+'" aria-pressed="'+String(p.cor_destaque===chave)+'"><i style="background:'+c.hex+'"></i></button>').join("")+
       "</span></div>"+
       interruptor("reduzir_animacoes","Reduzir animações","Desliga transições e movimentos")+
-      interruptor("som_retrospectiva","Som da retrospectiva","Trilha gerada ao assistir"))+
+      interruptor("som_retrospectiva","Som da retrospectiva","Trilha gerada ao assistir")+
+      interruptorCartao("retro","Retrospectiva no perfil")+
+      interruptorCartao("gosto","Perfil de gosto no perfil"))+
     grupo("Dados",
       botaoLinha("config-exportar","Exportar CSV","Seu diário em planilha")+
       '<label class="config-row" style="cursor:pointer"><span class="rotulo"><b>Importar CSV</b>'+
@@ -5299,6 +5439,12 @@ function telaConfiguracoes(){
       toast(chave==="diario_publico"?(valor?"Diário público":"Diário privado"):"Preferência salva");
       telaConfiguracoes();
     }catch(e){toast("Não deu: "+(e.message||e))}
+  });
+  $$("[data-cartao-config]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.cartaoConfig,esconder=!cartaoEscondidoHoje(id);
+    definirCartaoEscondidoHoje(id,esconder);
+    toast(esconder?"Escondido até amanhã":"Cartão de volta no perfil");
+    telaConfiguracoes();
   });
   $$("#config-swatches .swatch").forEach(b=>b.onclick=async()=>{
     try{await salvarPerfil({cor_destaque:b.dataset.cor});telaConfiguracoes()}
