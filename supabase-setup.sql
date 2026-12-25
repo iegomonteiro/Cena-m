@@ -24,6 +24,8 @@ create table if not exists public.cena_diary_entries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   tmdb_id integer not null,
+  media_type text not null default 'movie' check (media_type in ('movie', 'tv')),
+  status text check (status is null or status in ('assistindo', 'concluida', 'abandonada')),
   film jsonb not null,
   watched_on date not null default current_date,
   rating numeric(3,1) check (rating is null or (rating >= 0.5 and rating <= 10)),
@@ -40,10 +42,21 @@ create table if not exists public.cena_diary_entries (
 -- ---------- quero ver ----------
 create table if not exists public.cena_watchlist (
   user_id uuid not null references auth.users(id) on delete cascade,
+  media_type text not null default 'movie' check (media_type in ('movie', 'tv')),
   tmdb_id integer not null,
   film jsonb not null,
   created_at timestamptz not null default now(),
-  primary key (user_id, tmdb_id)
+  primary key (user_id, media_type, tmdb_id)
+);
+
+-- ---------- lista de desejos (separada do Quero ver) ----------
+create table if not exists public.cena_wishlist (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  media_type text not null default 'movie' check (media_type in ('movie', 'tv')),
+  tmdb_id integer not null,
+  film jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, media_type, tmdb_id)
 );
 
 -- ---------- listas ----------
@@ -61,43 +74,47 @@ create table if not exists public.cena_list_items (
   id uuid primary key default gen_random_uuid(),
   list_id uuid not null references public.cena_lists(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
+  media_type text not null default 'movie' check (media_type in ('movie', 'tv')),
   tmdb_id integer not null,
   film jsonb not null,
   position integer not null default 1,
   created_at timestamptz not null default now(),
-  unique (list_id, tmdb_id)
+  unique (list_id, media_type, tmdb_id)
 );
 
 -- ---------- quatro favoritos ----------
 create table if not exists public.cena_favorites (
   user_id uuid not null references auth.users(id) on delete cascade,
   position integer not null check (position between 1 and 4),
+  media_type text not null default 'movie' check (media_type in ('movie', 'tv')),
   tmdb_id integer not null,
   film jsonb not null,
   created_at timestamptz not null default now(),
   primary key (user_id, position),
-  unique (user_id, tmdb_id)
+  unique (user_id, media_type, tmdb_id)
 );
 
 -- ---------- escolha de capa por usuário + filme ----------
 create table if not exists public.cena_poster_choices (
   user_id uuid not null references auth.users(id) on delete cascade,
+  media_type text not null default 'movie' check (media_type in ('movie', 'tv')),
   tmdb_id integer not null,
   poster_path text,
   custom_url text,
   updated_at timestamptz not null default now(),
-  primary key (user_id, tmdb_id),
+  primary key (user_id, media_type, tmdb_id),
   check (poster_path is not null or custom_url is not null)
 );
 
 -- ---------- continuar vendo (opcional, marcação manual) ----------
 create table if not exists public.cena_continue_watching (
   user_id uuid not null references auth.users(id) on delete cascade,
+  media_type text not null default 'movie' check (media_type in ('movie', 'tv')),
   tmdb_id integer not null,
   film jsonb not null,
   position_minutes integer not null check (position_minutes >= 0),
   updated_at timestamptz not null default now(),
-  primary key (user_id, tmdb_id)
+  primary key (user_id, media_type, tmdb_id)
 );
 
 
@@ -190,11 +207,177 @@ begin
   alter table public.cena_lists alter column title set not null;
 end $$;
 
+-- ---------- migração: séries + lista de desejos (banco existente) ----------
+-- ---------- colunas novas ----------
+alter table public.cena_diary_entries
+  add column if not exists media_type text not null default 'movie',
+  add column if not exists status text;
+alter table public.cena_watchlist
+  add column if not exists media_type text not null default 'movie';
+alter table public.cena_list_items
+  add column if not exists media_type text not null default 'movie';
+alter table public.cena_favorites
+  add column if not exists media_type text not null default 'movie';
+alter table public.cena_poster_choices
+  add column if not exists media_type text not null default 'movie';
+alter table public.cena_continue_watching
+  add column if not exists media_type text not null default 'movie';
+
+-- ---------- lista de desejos (separada do Quero ver) ----------
+create table if not exists public.cena_wishlist (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  media_type text not null default 'movie' check (media_type in ('movie', 'tv')),
+  tmdb_id integer not null,
+  film jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, media_type, tmdb_id)
+);
+alter table public.cena_wishlist
+  add column if not exists media_type text not null default 'movie',
+  add column if not exists film jsonb,
+  add column if not exists created_at timestamptz not null default now();
+
+-- ---------- backfill: tudo que existe é filme ----------
+update public.cena_diary_entries    set media_type = 'movie' where media_type is null or media_type = '';
+update public.cena_watchlist        set media_type = 'movie' where media_type is null or media_type = '';
+update public.cena_list_items       set media_type = 'movie' where media_type is null or media_type = '';
+update public.cena_favorites        set media_type = 'movie' where media_type is null or media_type = '';
+update public.cena_poster_choices   set media_type = 'movie' where media_type is null or media_type = '';
+update public.cena_continue_watching set media_type = 'movie' where media_type is null or media_type = '';
+update public.cena_wishlist         set media_type = 'movie' where media_type is null or media_type = '';
+update public.cena_wishlist set film = '{}'::jsonb where film is null;
+
+-- snapshot jsonb acompanha o tipo (o site também normaliza ao ler)
+update public.cena_diary_entries    set film = film || jsonb_build_object('media_type', media_type) where film is not null;
+update public.cena_watchlist        set film = film || jsonb_build_object('media_type', media_type) where film is not null;
+update public.cena_list_items       set film = film || jsonb_build_object('media_type', media_type) where film is not null;
+update public.cena_favorites        set film = film || jsonb_build_object('media_type', media_type) where film is not null;
+update public.cena_continue_watching set film = film || jsonb_build_object('media_type', media_type) where film is not null;
+update public.cena_wishlist         set film = film || jsonb_build_object('media_type', media_type) where film is not null;
+
+-- ---------- padrões, NOT NULL e checks ----------
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['cena_diary_entries','cena_watchlist','cena_list_items',
+                           'cena_favorites','cena_poster_choices',
+                           'cena_continue_watching','cena_wishlist']
+  loop
+    execute format('alter table public.%I alter column media_type set default ''movie''', t);
+    execute format('alter table public.%I alter column media_type set not null', t);
+    if not exists (select 1 from pg_constraint
+                   where conrelid = ('public.' || t)::regclass
+                     and conname = t || '_media_type_check') then
+      execute format('alter table public.%I add constraint %I check (media_type in (''movie'', ''tv''))',
+                     t, t || '_media_type_check');
+    end if;
+  end loop;
+
+  if not exists (select 1 from pg_constraint
+                 where conrelid = 'public.cena_diary_entries'::regclass
+                   and conname = 'cena_diary_entries_status_check') then
+    alter table public.cena_diary_entries
+      add constraint cena_diary_entries_status_check
+      check (status is null or status in ('assistindo', 'concluida', 'abandonada'));
+  end if;
+end $$;
+
+-- ---------- chaves incluindo media_type ----------
+-- Filme e série podem ter o mesmo tmdb_id: a chave precisa do tipo.
+do $$
+declare
+  r record;
+begin
+  -- PKs de watchlist / capas / continuar / desejos
+  for r in
+    select c.conname, c.conrelid::regclass::text as tabela
+    from pg_constraint c
+    where c.contype = 'p'
+      and c.conrelid in ('public.cena_watchlist'::regclass,
+                         'public.cena_poster_choices'::regclass,
+                         'public.cena_continue_watching'::regclass,
+                         'public.cena_wishlist'::regclass)
+      and pg_get_constraintdef(c.oid) not like '%media_type%'
+  loop
+    execute format('alter table %s drop constraint %I', r.tabela, r.conname);
+  end loop;
+
+  if not exists (select 1 from pg_constraint
+                 where conrelid = 'public.cena_watchlist'::regclass and contype = 'p') then
+    alter table public.cena_watchlist
+      add constraint cena_watchlist_pkey primary key (user_id, media_type, tmdb_id);
+  end if;
+  if not exists (select 1 from pg_constraint
+                 where conrelid = 'public.cena_poster_choices'::regclass and contype = 'p') then
+    alter table public.cena_poster_choices
+      add constraint cena_poster_choices_pkey primary key (user_id, media_type, tmdb_id);
+  end if;
+  if not exists (select 1 from pg_constraint
+                 where conrelid = 'public.cena_continue_watching'::regclass and contype = 'p') then
+    alter table public.cena_continue_watching
+      add constraint cena_continue_watching_pkey primary key (user_id, media_type, tmdb_id);
+  end if;
+  if not exists (select 1 from pg_constraint
+                 where conrelid = 'public.cena_wishlist'::regclass and contype = 'p') then
+    alter table public.cena_wishlist
+      add constraint cena_wishlist_pkey primary key (user_id, media_type, tmdb_id);
+  end if;
+
+  -- uniques de favoritos e itens de lista (sem media_type) saem e voltam com tipo
+  for r in
+    select c.conname, c.conrelid::regclass::text as tabela
+    from pg_constraint c
+    where c.contype = 'u'
+      and c.conrelid in ('public.cena_favorites'::regclass,
+                         'public.cena_list_items'::regclass)
+      and pg_get_constraintdef(c.oid) not like '%media_type%'
+  loop
+    execute format('alter table %s drop constraint %I', r.tabela, r.conname);
+  end loop;
+
+  if not exists (select 1 from pg_constraint
+                 where conrelid = 'public.cena_favorites'::regclass
+                   and conname = 'cena_favorites_user_media_tmdb_key') then
+    alter table public.cena_favorites
+      add constraint cena_favorites_user_media_tmdb_key unique (user_id, media_type, tmdb_id);
+  end if;
+  if not exists (select 1 from pg_constraint
+                 where conrelid = 'public.cena_list_items'::regclass
+                   and conname = 'cena_list_items_list_media_tmdb_key') then
+    alter table public.cena_list_items
+      add constraint cena_list_items_list_media_tmdb_key unique (list_id, media_type, tmdb_id);
+  end if;
+end $$;
+
+-- uma entrada por série no diário (filme pode repetir sessão)
+-- filme pode ter várias sessões (rewatch): unique antiga de obra única sai
+alter table public.cena_diary_entries drop constraint if exists cena_diary_entries_user_id_tmdb_id_media_type_key;
+
+create unique index if not exists cena_diary_serie_unica_idx
+  on public.cena_diary_entries (user_id, tmdb_id)
+  where media_type = 'tv';
+
+create index if not exists cena_diary_user_media_filme_idx
+  on public.cena_diary_entries (user_id, media_type, tmdb_id);
+create index if not exists cena_wishlist_user_idx
+  on public.cena_wishlist (user_id, created_at desc);
+
+-- ---------- RLS + grants da lista de desejos ----------
+alter table public.cena_wishlist enable row level security;
+
+drop policy if exists "cena_wishlist_own" on public.cena_wishlist;
+create policy "cena_wishlist_own" on public.cena_wishlist
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.cena_wishlist to authenticated;
+
+
 -- ---------- índices ----------
 create index if not exists cena_diary_user_data_idx
   on public.cena_diary_entries (user_id, watched_on desc, created_at desc);
 create index if not exists cena_diary_user_filme_idx
-  on public.cena_diary_entries (user_id, tmdb_id);
+  on public.cena_diary_entries (user_id, media_type, tmdb_id);
 create index if not exists cena_watchlist_user_idx
   on public.cena_watchlist (user_id, created_at desc);
 create index if not exists cena_lists_user_idx
@@ -256,6 +439,7 @@ create trigger cena_on_auth_user_created
 alter table public.cena_profiles enable row level security;
 alter table public.cena_diary_entries enable row level security;
 alter table public.cena_watchlist enable row level security;
+alter table public.cena_wishlist enable row level security;
 alter table public.cena_lists enable row level security;
 alter table public.cena_list_items enable row level security;
 alter table public.cena_favorites enable row level security;
@@ -272,6 +456,10 @@ create policy "cena_diary_own" on public.cena_diary_entries
 
 drop policy if exists "cena_watchlist_own" on public.cena_watchlist;
 create policy "cena_watchlist_own" on public.cena_watchlist
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "cena_wishlist_own" on public.cena_wishlist;
+create policy "cena_wishlist_own" on public.cena_wishlist
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "cena_lists_own" on public.cena_lists;
@@ -346,6 +534,7 @@ create policy "cena_capas_apaga_na_propria_pasta" on storage.objects
 grant select, insert, update, delete on public.cena_profiles to authenticated;
 grant select, insert, update, delete on public.cena_diary_entries to authenticated;
 grant select, insert, update, delete on public.cena_watchlist to authenticated;
+grant select, insert, update, delete on public.cena_wishlist to authenticated;
 grant select, insert, update, delete on public.cena_lists to authenticated;
 grant select, insert, update, delete on public.cena_list_items to authenticated;
 grant select, insert, update, delete on public.cena_favorites to authenticated;
@@ -353,12 +542,18 @@ grant select, insert, update, delete on public.cena_poster_choices to authentica
 grant select, insert, update, delete on public.cena_continue_watching to authenticated;
 
 -- Colunas do schema antigo que o site não envia: não podem travar insert com NOT NULL.
-alter table public.cena_profiles alter column username drop not null;
-alter table public.cena_lists alter column name drop not null;
-alter table public.cena_poster_choices alter column poster_path drop not null;
-alter table public.cena_diary_entries alter column media_type set default 'movie';
-alter table public.cena_favorites alter column media_type set default 'movie';
-alter table public.cena_watchlist alter column media_type set default 'movie';
-alter table public.cena_list_items alter column media_type set default 'movie';
-alter table public.cena_continue_watching alter column media_type set default 'movie';
-alter table public.cena_poster_choices alter column media_type set default 'movie';
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema='public' and table_name='cena_profiles' and column_name='username') then
+    alter table public.cena_profiles alter column username drop not null;
+  end if;
+  if exists (select 1 from information_schema.columns
+             where table_schema='public' and table_name='cena_lists' and column_name='name') then
+    alter table public.cena_lists alter column name drop not null;
+  end if;
+  if exists (select 1 from information_schema.columns
+             where table_schema='public' and table_name='cena_poster_choices' and column_name='poster_path') then
+    alter table public.cena_poster_choices alter column poster_path drop not null;
+  end if;
+end $$;
