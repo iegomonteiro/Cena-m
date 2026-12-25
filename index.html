@@ -488,7 +488,7 @@ body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none!impor
 .pessoa-meta{margin:2px 0 7px;font-size:11px;color:var(--muted);line-height:1.3;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pessoa-quero{width:100%;height:32px;margin-top:auto;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:99px;color:var(--accent);padding:0 4px;white-space:nowrap}
 .pessoa-quero[disabled]{color:var(--muted);border-color:transparent}
-.pessoa-identidade{margin-top:5px;font-size:13px;color:var(--muted);line-height:1.45}
+.pessoa-identidade{margin-top:5px;font-size:13px;color:var(--muted);line-height:1.45;overflow-wrap:break-word}
 .pessoa-conhecido{margin-top:14px;font-size:13px;color:var(--muted);line-height:1.5}
 .pessoa-conhecido a{color:var(--soft);font-weight:600}
 .pessoa-bio{margin-top:10px;font-size:14px;color:var(--soft);line-height:1.6;white-space:pre-wrap;overflow-wrap:break-word}
@@ -908,6 +908,48 @@ function localCurtoPessoa(local){
   const ultimo=pais[partes[partes.length-1]]||partes[partes.length-1];
   return partes.length>1?partes[0]+", "+ultimo:partes[0];
 }
+/* Altura: o TMDB não traz; vem do Wikidata (P2048) pelo wikidata_id
+   dos external_ids. Sem registro lá, simplesmente não aparece. */
+const UNIDADES_ALTURA={Q11573:1,Q174728:.01,Q218593:.0254,Q3710:.3048};
+function converterAlturaPessoa(valor,unidade){
+  const n=Number(String(valor??"").replace("+",""));
+  if(!Number.isFinite(n)||n<=0)return null;
+  const fator=UNIDADES_ALTURA[String(unidade||"").split("/").pop()];
+  let metros=fator?n*fator:(n>=.5&&n<=2.5?n:(n>=50&&n<=250?n/100:null));
+  if(metros==null||metros<.5||metros>2.5)return null;
+  return Math.round(metros*100)/100;
+}
+function extrairAlturaWikidata(claims){
+  const lista=(claims?.P2048||[]).filter(c=>c&&c.rank!=="deprecated"&&
+    c.mainsnak?.snaktype==="value"&&c.mainsnak?.datavalue?.type==="quantity");
+  const ordenada=[...lista.filter(c=>c.rank==="preferred"),
+    ...lista.filter(c=>c.rank!=="preferred")];
+  for(const c of ordenada){
+    const v=c.mainsnak.datavalue.value||{};
+    const m=converterAlturaPessoa(v.amount,v.unit);
+    if(m!=null)return m;
+  }
+  return null;
+}
+function formatarAlturaPessoa(metros){
+  const n=Number(metros);
+  if(!Number.isFinite(n)||n<.5||n>2.5)return "";
+  return n.toFixed(2).replace(".",",")+" m";
+}
+async function buscarAlturaPessoa(ator){
+  try{
+    const ext=await comTimeoutPessoa(
+      tmdb("/person/"+ator.tmdb_id+"/external_ids"));
+    const qid=String(ext?.wikidata_id||"");
+    if(!/^Q\d+$/.test(qid))return null;
+    const u="https://www.wikidata.org/w/api.php?action=wbgetclaims&entity="+
+      qid+"&property=P2048&format=json&origin=*";
+    const r=await comTimeoutPessoa(fetch(u));
+    if(!r.ok)return null;
+    const j=await r.json();
+    return extrairAlturaWikidata(j?.claims);
+  }catch(e){return null}
+}
 function funcaoPessoa(detalhes,cast,crew){
   const dep=detalhes?.known_for_department||"";
   const fem=detalhes?.gender===1;
@@ -1100,7 +1142,8 @@ function montarPessoa(ator,detalhes,creditos){
     chavesFilmo:[...new Set([...cast,...crew]
       .filter(c=>(c.media_type==="movie"||c.media_type==="tv")&&c.id)
       .map(c=>c.media_type+":"+c.id))],
-    bio:bioPT,bioOriginal:"",bioTraduzida:"",nomesBio:nomesBio.slice(0,40)
+    bio:bioPT,bioOriginal:"",bioTraduzida:"",nomesBio:nomesBio.slice(0,40),
+    altura:null,alturaBuscada:false
   };
 }
 /* Dispara detalhes e créditos em paralelo (uma vez por pessoa/sessão)
@@ -1116,14 +1159,32 @@ function obterPessoa(ator){
         character:(f.cast.find(c=>c.name===ator.name)||{}).character||""}));
     const dados={detalhes:null,filmo,chavesFilmo:filmo.map(f=>chaveDe(f)),
       analise:analisarCreditosPessoa(null,[],[],nomesGenerosPessoa()),
-      bio:"",bioOriginal:"",bioTraduzida:"",nomesBio:[ator.name]};
+      bio:"",bioOriginal:"",bioTraduzida:"",nomesBio:[ator.name],
+      altura:null,alturaBuscada:true};
     entrada={cache:dados,detalhes:Promise.resolve(null),
-      creditos:Promise.resolve({}),completa:Promise.resolve(dados)};
+      creditos:Promise.resolve({}),completa:Promise.resolve(dados),
+      altura:Promise.resolve(null)};
   }else{
     const reg=lerCachePessoa()[id];
+    /* Altura em paralelo, sem segurar nada: entra na linha de
+       identidade quando chegar e fica guardada no cache da pessoa.
+       Cache antigo, sem alturaBuscada, busca uma vez e completa. */
+    let alturaValor;
+    const altura=(reg&&pessoaCacheValida(reg)&&reg.dados.alturaBuscada
+      ?Promise.resolve(reg.dados.altura??null)
+      :buscarAlturaPessoa(ator)).then(v=>{
+        alturaValor=v??null;
+        if(entrada&&entrada.cache){
+          entrada.cache.altura=alturaValor;
+          entrada.cache.alturaBuscada=true;
+          gravarCachePessoa(id,entrada.cache);
+        }
+        return alturaValor;
+      }).catch(()=>null);
     if(pessoaCacheValida(reg)){
       entrada={cache:reg.dados,detalhes:Promise.resolve(reg.dados.detalhes),
-        creditos:Promise.resolve({}),completa:Promise.resolve(reg.dados)};
+        creditos:Promise.resolve({}),completa:Promise.resolve(reg.dados),
+        altura};
     }else{
       const detalhes=comTimeoutPessoa(tmdb("/person/"+ator.tmdb_id));
       const creditos=comTimeoutPessoa(tmdb("/person/"+ator.tmdb_id+"/combined_credits"));
@@ -1135,12 +1196,15 @@ function obterPessoa(ator){
         const dados=montarPessoa(ator,
           d.status==="fulfilled"?d.value:null,
           c.status==="fulfilled"?c.value:{});
+        if(alturaValor!==undefined){
+          dados.altura=alturaValor;dados.alturaBuscada=true;
+        }
         entrada.cache=dados;
         gravarCachePessoa(id,dados);
         return dados;
       });
       completa.catch(()=>{if(pessoaSessao.get(id)===entrada)pessoaSessao.delete(id)});
-      entrada={cache:null,detalhes,creditos,completa};
+      entrada={cache:null,detalhes,creditos,completa,altura};
     }
   }
   pessoaSessao.set(id,entrada);
@@ -1188,6 +1252,8 @@ async function abrirPessoa(ator){
   let suas=cache?suasComPessoaCompleta(cache,suasComPessoaLocal(ator))
     :suasComPessoaLocal(ator);
   let mostrarQtd=12;
+  let alturaAtual=cache?.altura??null;
+  let identidadeAnalise=null,identidadeDetalhes=null;
   const vivo=()=>seq===pessoaFolhaSeq&&
     !!document.querySelector('[data-pessoa-rapida="'+ator.tmdb_id+'"]');
   const slot=nome=>vivo()?document.querySelector('[data-pessoa-slot="'+nome+'"]'):null;
@@ -1233,13 +1299,19 @@ async function abrirPessoa(ator){
         :"");
   }
   function renderIdentidade(analise,detalhes){
+    if(analise)identidadeAnalise=analise;
+    if(detalhes)identidadeDetalhes=detalhes;
+    analise=identidadeAnalise;detalhes=identidadeDetalhes;
     const el=slot("identidade");if(!el)return;
+    const alturaTexto=formatarAlturaPessoa(alturaAtual);
     const identidade=analise
-      ?[analise.funcao,analise.idadeTexto,analise.local].filter(Boolean).join(" · ")
+      ?[analise.funcao,analise.idadeTexto,analise.local,alturaTexto]
+        .filter(Boolean).join(" · ")
       :[funcaoPessoa(detalhes,[],[]),
          idadeEntrePessoa(detalhes?.birthday,new Date().toISOString().slice(0,10))!=null
            ?idadeEntrePessoa(detalhes.birthday,new Date().toISOString().slice(0,10))+" anos":"",
-         localCurtoPessoa(detalhes?.place_of_birth)].filter(Boolean).join(" · ");
+         localCurtoPessoa(detalhes?.place_of_birth),alturaTexto]
+        .filter(Boolean).join(" · ");
     el.innerHTML=identidade?'<p class="pessoa-identidade">'+esc(identidade)+"</p>":"";
     if(detalhes?.profile_path){
       const foto=document.querySelector("[data-pessoa-foto]");
@@ -1322,7 +1394,7 @@ async function abrirPessoa(ator){
   }
   /* Abertura imediata: cabeçalho do elenco + Com você local + esqueletos
      discretos. Com cache, tudo já entra montado, sem esqueleto. */
-  abrirFolha('<div data-pessoa-rapida="'+esc(String(ator.tmdb_id))+'" data-pessoa data-pessoa-bio>'+
+  abrirFolha('<div data-pessoa-rapida="'+esc(String(ator.tmdb_id))+'" data-pessoa data-pessoa-bio data-pessoa-altura>'+
     '<div class="pessoa-cabecalho"><span data-pessoa-foto style="display:contents">'+
     fotoPessoaHTML(cache?.detalhes?.profile_path
       ?{...ator,profile_path:cache.detalhes.profile_path}:ator)+"</span>"+
@@ -1353,6 +1425,13 @@ async function abrirPessoa(ator){
     catch(err){b.disabled=false;toast("Não deu: "+err.message)}
   });
   renderSuas();
+  if(entrada.altura)entrada.altura.then(v=>{
+    if(v==null||!vivo())return;
+    alturaAtual=v;
+    if(dados){dados.altura=v;dados.alturaBuscada=true}
+    if(identidadeAnalise||identidadeDetalhes)
+      renderIdentidade(identidadeAnalise,identidadeDetalhes);
+  }).catch(()=>{});
   if(cache){
     renderIdentidade(cache.analise,cache.detalhes);
     renderConhecidoFichas(cache.analise);
@@ -1382,7 +1461,8 @@ async function abrirPessoa(ator){
       chavesFilmo:[...new Set([...(creditos.cast||[]),...(creditos.crew||[])]
         .filter(c=>(c.media_type==="movie"||c.media_type==="tv")&&c.id)
         .map(c=>c.media_type+":"+c.id))],
-      analise:null,bio:"",bioOriginal:"",bioTraduzida:"",nomesBio:[ator.name]};
+      analise:null,bio:"",bioOriginal:"",bioTraduzida:"",nomesBio:[ator.name],
+      altura:alturaAtual,alturaBuscada:alturaAtual!=null};
     suas=suasComPessoaCompleta(dados,suas);
     renderSuas();renderFilmo();
   }).catch(()=>{});
