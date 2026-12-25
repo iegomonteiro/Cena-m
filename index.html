@@ -1331,7 +1331,7 @@ function sementesRecomendacao(){
   }
   return [...map.values()]
     .sort((a,b)=>(b.ehFavorito-a.ehFavorito)||(b.peso-a.peso))
-    .slice(0,12);
+    .slice(0,18);
 }
 function excluidosRecomendacao(){
   const ex=new Set(lerDescartados());
@@ -1348,12 +1348,14 @@ function pontuarRecomendacoes(sementes,respostas,excluidos){
       if(excluidos.has(k))return;
       let item=mapa.get(k);
       if(!item){item={filme,pontos:0,fontes:new Map()};mapa.set(k,item)}
-      const base=semente.peso*(fonte==="similar"?0.7:1)/(1+idx*0.08);
+      const fator={similar:0.7,pessoa:0.85,genero:0.55}[fonte]??1;
+      const base=semente.peso*fator/(1+idx*0.08);
       item.pontos+=base;
       const sk=semente.chave||chaveDe(semente.filme);
       if(!item.fontes.has(sk))item.fontes.set(sk,{
         chave:sk,titulo:semente.filme.title,ehFavorito:semente.ehFavorito,
-        rating:semente.rating,curtiu:semente.curtiu,peso:semente.peso});
+        rating:semente.rating,curtiu:semente.curtiu,peso:semente.peso,
+        motivoCurto:semente.motivoCurto||null,motivoLongo:semente.motivoLongo||null});
     });
   }
   const lista=[...mapa.values()];
@@ -1367,8 +1369,21 @@ function pontuarRecomendacoes(sementes,respostas,excluidos){
   lista.sort((a,b)=>b.pontos-a.pontos);
   const max=lista[0]?.pontos||1;
   for(const item of lista)
-    item.match=Math.min(98,Math.round(62+36*(item.pontos/max)));
-  return lista.slice(0,90);
+    /* curva suave: a lista longa não achata todo mundo em 62-70 */
+    item.match=Math.min(98,Math.round(62+36*Math.pow(item.pontos/max,.65)));
+  /* pool de 160 sem sufocar as fontes novas: além do topo geral,
+     guarda lugar para itens vindos só de diretor/ator/gênero */
+  const pool=lista.slice(0,120),noPool=new Set(pool.map(i=>chaveDe(i.filme)));
+  for(const item of lista){
+    if(pool.length>=160)break;
+    if(noPool.has(chaveDe(item.filme)))continue;
+    if(item.fontes.some(f=>f.motivoCurto)){pool.push(item);noPool.add(chaveDe(item.filme))}
+  }
+  for(const item of lista){
+    if(pool.length>=160)break;
+    if(!noPool.has(chaveDe(item.filme))){pool.push(item);noPool.add(chaveDe(item.filme))}
+  }
+  return pool.sort((a,b)=>b.pontos-a.pontos);
 }
 function selecionarBalanceado(lista,total){
   const metade=Math.ceil(total/2);
@@ -1385,31 +1400,133 @@ function selecionarBalanceado(lista,total){
   return escolhidos.sort((a,b)=>b.pontos-a.pontos);
 }
 function motivoCurto(item){
-  const t=item.fontes.map(f=>f.titulo);
-  if(!t.length)return"";
-  if(t.length===1)return"Por "+t[0];
-  if(t.length===2)return"Por "+t[0]+" e "+t[1];
-  return"Por "+t[0]+", "+t[1]+" e mais "+(t.length-2);
+  const rotulos=item.fontes.map(f=>f.motivoCurto||("Por "+f.titulo));
+  if(!rotulos.length)return"";
+  if(rotulos.length===1)return rotulos[0];
+  if(rotulos.length===2)return rotulos[0]+" · "+rotulos[1];
+  return rotulos[0]+" · "+rotulos[1]+" e mais "+(rotulos.length-2);
 }
+/* pessoas que ele anda consumindo: diretores/criadores e atores dos
+   favoritos e do diário, com a obra de origem para o motivo honesto */
+function pessoasDoConsumo(){
+  const diretores=new Map(),atores=new Map();
+  const somar=(mapa,nome,peso,origem,ehFavorito)=>{
+    if(!nome)return;
+    const atual=mapa.get(nome)||{nome,peso:0,origem,ehFavorito:!!ehFavorito};
+    atual.peso+=peso;
+    if(ehFavorito&&!atual.ehFavorito){atual.origem=origem;atual.ehFavorito=true}
+    mapa.set(nome,atual);
+  };
+  const somarObra=(filme,peso,ehFavorito)=>{
+    if(!filme)return;
+    (filme.directors?.length?filme.directors:(filme.director?[filme.director]:[]))
+      .forEach(d=>somar(diretores,d,peso,filme.title,ehFavorito));
+    (filme.cast||[]).slice(0,6).forEach(c=>somar(atores,c.name,peso*.8,filme.title,ehFavorito));
+  };
+  S.favorites.forEach(f=>somarObra(filmeDe(f),3,true));
+  const vistos=new Set();
+  S.diary.forEach(e=>{
+    const k=chaveObra(e.tmdb_id,tipoDe(e));
+    if(vistos.has(k))return;vistos.add(k);
+    somarObra(filmeDe(e),pesoDoRegistro(e),false);
+  });
+  const ordenar=m=>[...m.values()].sort((a,b)=>b.peso-a.peso);
+  return {diretores:ordenar(diretores).slice(0,4),atores:ordenar(atores).slice(0,4)};
+}
+const pessoaIdCache=new Map();
+async function filmografiaPessoaPorNome(nome){
+  let id=pessoaIdCache.get(nome);
+  if(id===undefined){
+    const busca=await tmdb("/search/person",{query:nome});
+    const pessoa=(busca.results||[]).find(r=>r&&r.name&&r.id);
+    id=pessoa?pessoa.id:null;
+    pessoaIdCache.set(nome,id);
+  }
+  if(!id)return[];
+  const d=await tmdb("/person/"+id+"/combined_credits");
+  const creditos=[...(d.cast||[]),...(d.crew||[]).filter(c=>c.job==="Director"||c.job==="Creator")];
+  const vistos=new Set();
+  return creditos
+    .filter(c=>(c.media_type==="movie"||c.media_type==="tv")&&c.poster_path&&(c.vote_count||0)>=80)
+    .map(c=>normalizarObra(c,c.media_type))
+    .filter(f=>{const k=chaveDe(f);if(vistos.has(k))return false;vistos.add(k);return true})
+    .sort((a,b)=>((b.vote_average||0)-(a.vote_average||0))||((b.popularity||0)-(a.popularity||0)))
+    .slice(0,20);
+}
+const comTimeout=(promessa,ms)=>Promise.race([promessa,
+  new Promise((_,rej)=>setTimeout(()=>rej(new Error("demorou")),ms))]);
 async function carregarRecomendacoes(){
   const sementes=sementesRecomendacao();
   recCache.sementes=sementes;
   if(!sementes.length){recCache.chave="vazio";recCache.lista=[];return[]}
-  const chave=sementes.map(s=>chaveDe(s.filme)+":"+s.peso.toFixed(2)).join("|");
+  const pessoas=pessoasDoConsumo();
+  const generosTop=perfilGosto().generos.slice(0,3).map(([nome])=>nome);
+  const chave=sementes.map(s=>chaveDe(s.filme)+":"+s.peso.toFixed(2)).join("|")+
+    "|p:"+[...pessoas.diretores,...pessoas.atores].map(p=>p.nome).join(",")+
+    "|g:"+generosTop.join(",");
   if(recCache.chave===chave)return recCache.lista;
   await carregarGeneros();
   const respostas=[];
-  await Promise.all([
-    ...sementes.flatMap(semente=>
-      ["recommendations","similar"].map(async fonte=>{
-        try{
-          const tipo=tipoDe(semente.filme);
-          const d=await tmdb("/"+tipo+"/"+semente.filme.tmdb_id+"/"+fonte);
-          respostas.push({semente,fonte,
-            resultados:(d.results||[]).slice(0,20).map(m=>normalizarObra(m,tipo))});
-        }catch(e){/* uma semente falhar não derruba a lista */}
-      }))
-  ]);
+  const tarefas=[];
+  /* favoritos, notas altas e curtidos: recommendations + similar,
+     e a página 2 das recommendations dos favoritos para multiplicar */
+  for(const semente of sementes){
+    const tipo=tipoDe(semente.filme);
+    const fontes=[["recommendations",1],["similar",1]];
+    if(semente.ehFavorito)fontes.push(["recommendations",2]);
+    for(const [fonte,pagina] of fontes)
+      tarefas.push(async()=>{
+        const d=await comTimeout(tmdb("/"+tipo+"/"+semente.filme.tmdb_id+"/"+fonte,{page:pagina}),9000);
+        respostas.push({semente,fonte,
+          resultados:(d.results||[]).slice(0,20).map(m=>normalizarObra(m,tipo))});
+      });
+  }
+  /* diretores e atores mais assistidos: filmografia bem avaliada */
+  for(const p of pessoas.diretores)
+    tarefas.push(async()=>{
+      const resultados=await comTimeout(filmografiaPessoaPorNome(p.nome),9000);
+      if(resultados.length)respostas.push({fonte:"pessoa",resultados,semente:{
+        chave:"diretor:"+p.nome,peso:Math.min(2.4,.9+p.peso*.18),ehFavorito:false,rating:null,curtiu:false,
+        filme:{title:p.origem},
+        motivoCurto:"Do diretor de "+p.origem,
+        motivoLongo:"Porque "+p.nome+", diretor de "+p.origem+", está no que você anda vendo"}});
+    });
+  for(const p of pessoas.atores)
+    tarefas.push(async()=>{
+      const resultados=await comTimeout(filmografiaPessoaPorNome(p.nome),9000);
+      if(resultados.length)respostas.push({fonte:"pessoa",resultados,semente:{
+        chave:"ator:"+p.nome,peso:Math.min(2.1,.8+p.peso*.16),ehFavorito:false,rating:null,curtiu:false,
+        filme:{title:p.origem},
+        motivoCurto:"Com "+p.nome,
+        motivoLongo:"Porque "+p.nome+" está no elenco do que você anda vendo, como "+p.origem}});
+    });
+  /* gêneros dominantes: discover bem avaliado, filme e série */
+  for(const nome of generosTop)
+    for(const tipo of ["movie","tv"]){
+      const listaGeneros=tipo==="tv"?S.generosSerie:S.generosFilme;
+      const genero=listaGeneros.find(g=>g.name===nome);
+      if(!genero)continue;
+      tarefas.push(async()=>{
+        const d=await comTimeout(tmdb("/discover/"+tipo,{
+          with_genres:genero.id,sort_by:"vote_average.desc",
+          "vote_count.gte":tipo==="tv"?200:500,"vote_average.gte":7}),9000);
+        const resultados=(d.results||[]).slice(0,20).map(m=>normalizarObra(m,tipo));
+        if(resultados.length)respostas.push({fonte:"genero",resultados,semente:{
+          chave:"genero:"+nome,peso:1,ehFavorito:false,rating:null,curtiu:false,
+          filme:{title:nome},
+          motivoCurto:"Porque você ama "+nome.toLowerCase(),
+          motivoLongo:"Porque "+nome.toLowerCase()+" domina o seu gosto"}});
+      });
+    }
+  /* concorrência limitada: no máximo 8 chamadas por vez no iPhone;
+     fonte que demora passa do timeout e a lista sai com o que chegou */
+  let proxima=0;
+  await Promise.all(Array.from({length:Math.min(8,tarefas.length)},async()=>{
+    while(proxima<tarefas.length){
+      const tarefa=tarefas[proxima++];
+      try{await tarefa()}catch(e){/* uma fonte falhar não derruba a lista */}
+    }
+  }));
   const lista=pontuarRecomendacoes(sementes,respostas,new Set());
   lista.forEach(i=>{if(!S.filmeCache[chaveDe(i.filme)]?.completo)S.filmeCache[chaveDe(i.filme)]=i.filme});
   recCache.chave=chave;recCache.lista=lista;
@@ -1437,7 +1554,8 @@ function ligarRecomendados(){
 function abrirRecomendado(item){
   const f=item.filme,ehSerie=tipoDe(f)==="tv";
   const motivos=(item.fontes.length?item.fontes.map(fonte=>'<li>'+
-    (fonte.ehFavorito?"Porque você favoritou <strong>"+esc(fonte.titulo)+"</strong>"
+    (fonte.motivoLongo?esc(fonte.motivoLongo)
+      :fonte.ehFavorito?"Porque você favoritou <strong>"+esc(fonte.titulo)+"</strong>"
       :fonte.rating>=8?"Porque você deu <strong>"+fmtNota(fonte.rating)+"</strong> para <strong>"+esc(fonte.titulo)+"</strong>"
       :"Porque você curtiu <strong>"+esc(fonte.titulo)+"</strong>")+'</li>').join("")
     :(item.motivoTexto?'<li>'+esc(item.motivoTexto)+"</li>":""));
@@ -1490,8 +1608,8 @@ async function telaRecomendados(){
   if(recEstado.semente)
     lista=lista.filter(i=>i.fontes.some(f=>f.chave===recEstado.semente));
   lista=recEstado.tipo==="tudo"&&!recEstado.semente
-    ?selecionarBalanceado(lista,Math.max(30,recEstado.mostrar))
-    :lista;
+    ?selecionarBalanceado(lista,90)
+    :lista.slice(0,90);
   const visiveis=lista.slice(0,recEstado.mostrar);
   const chipTipo=(v,l)=>'<button class="'+(recEstado.tipo===v?"on":"")+'" data-rec-tipo="'+v+'" aria-pressed="'+(recEstado.tipo===v)+'">'+l+'</button>';
   const chipSemente=(v,l)=>'<button class="chip '+(recEstado.semente===v?"on":"")+'" data-rec-semente="'+esc(v)+'">'+esc(l)+'</button>';
@@ -1505,12 +1623,12 @@ async function telaRecomendados(){
   }else{
     corpo='<div class="grid-posters">'+visiveis.map(celulaRecomendado).join("")+'</div>'+
       (lista.length>visiveis.length
-        ?'<p style="text-align:center"><button class="btn btn-ghost" id="rec-mais">Mostrar mais</button></p>':"");
+        ?'<p style="text-align:center"><button class="btn btn-ghost" id="rec-mais">Mostrar mais · '+(lista.length-visiveis.length)+' restantes</button></p>':"");
   }
-  casca("inicio",'<main class="wrap"><div class="stack" data-recomendados style="gap:16px">'+
+  casca("inicio",'<main class="wrap"><div class="stack" data-recomendados data-mais-recomendacoes style="gap:16px">'+
     '<header><p class="small muted"><a href="#/inicio">← Início</a></p>'+
     '<h1 class="page-title" style="margin-top:8px">Recomendado para você</h1>'+
-    (temSemente?'<p class="muted" style="margin-top:6px;font-size:14px">A partir dos seus favoritos e do que você avaliou bem. Quem aparece por vários deles sobe no match.</p>':"")+
+    (temSemente?'<p class="muted" style="margin-top:6px;font-size:14px">Até 90 títulos dos seus favoritos, notas altas, diretores e atores que você anda vendo e seus gêneros dominantes. Quem aparece por vários deles sobe no match.</p>':"")+
     '</header>'+
     (temSemente?'<div class="seg" role="group" aria-label="Tipo">'+
       chipTipo("tudo","Tudo")+chipTipo("filmes","Filmes")+chipTipo("series","Séries")+'</div>':"")+
@@ -1521,7 +1639,7 @@ async function telaRecomendados(){
   carregarFileiras().then(fileiras=>{
     const box=$("#fileiras-box");if(!box)return;
     box.innerHTML='<div class="stack" style="gap:26px;margin-top:6px">'+
-      fileiraHTML("Noite a dois",noiteADoisItens(6),"Pra sala Filminho do HAVEN, cruzando seu gosto com o que vocês veem juntos.")+
+      fileiraHTML("Noite a dois",noiteADoisItens(12),"Pra sala Filminho do HAVEN, cruzando seu gosto com o que vocês veem juntos.")+
       fileiras.map(fl=>fileiraHTML(fl.titulo,fl.itens)).join("")+'</div>';
     ligarRecomendados();
   }).catch(()=>{});
@@ -1847,20 +1965,20 @@ async function carregarFileiras(){
       const id=(kw.results||[])[0]?.id;
       if(id)itens=await descobrirItens("movie",
         {with_keywords:id,sort_by:"vote_average.desc","vote_count.gte":300},
-        ()=>"Viagem no tempo, do jeito que você gosta",6);
+        ()=>"Viagem no tempo, do jeito que você gosta",12);
     }catch(e){}
     if(itens.length<3)
-      itens=rec.filter(i=>generosDe(i.filme).includes(878)).slice(0,6)
+      itens=rec.filter(i=>generosDe(i.filme).includes(878)).slice(0,12)
         .map(i=>({...i,motivoTexto:"Ficção que mexe com o tempo, por "+(i.fontes[0]?.titulo||"seus favoritos")}));
     if(itens.length)fileiras.push({titulo:"Porque você ama viagem no tempo",itens});
   }else if(perfil.generos.length){
     const [nome]=perfil.generos[0];
-    const itens=rec.filter(i=>(i.filme.genres||[]).some(g=>g.name===nome)).slice(0,6);
+    const itens=rec.filter(i=>(i.filme.genres||[]).some(g=>g.name===nome)).slice(0,12);
     if(itens.length)fileiras.push({titulo:"Porque você ama "+nome.toLowerCase(),itens});
   }
   /* joias escondidas */
   const joias=rec.filter(i=>(i.filme.vote_average||0)>=7.4&&(i.filme.popularity||0)<35)
-    .sort((a,b)=>(b.filme.vote_average||0)-(a.filme.vote_average||0)).slice(0,6)
+    .sort((a,b)=>(b.filme.vote_average||0)-(a.filme.vote_average||0)).slice(0,12)
     .map(i=>({...i,motivoTexto:"Nota "+fmtNota(Math.round(i.filme.vote_average*10)/10)+" no TMDB e quase ninguém viu"}));
   if(joias.length)fileiras.push({titulo:"Joias escondidas",itens:joias});
   /* diretor de favorito */
@@ -1875,7 +1993,7 @@ async function carregarFileiras(){
       if(!pessoa)continue;
       const itens=await descobrirItens("movie",
         {with_people:pessoa.id,sort_by:"vote_average.desc","vote_count.gte":200},
-        ()=>"De "+nome+", diretor de um favorito seu",6);
+        ()=>"De "+nome+", diretor de um favorito seu",12);
       if(itens.length){fileiras.push({titulo:"Do diretor de um favorito seu",itens});break}
     }
   }catch(e){}
@@ -1889,13 +2007,13 @@ async function carregarFileiras(){
     const [id,nome]=foraDaZona[0];
     const itens=await descobrirItens("movie",
       {with_genres:id,sort_by:"vote_average.desc","vote_count.gte":500,"vote_average.gte":7.2},
-      ()=>"Um "+nome+" bem avaliado, fora do seu mapa",6);
+      ()=>"Um "+nome+" bem avaliado, fora do seu mapa",12);
     if(itens.length)fileiras.push({titulo:"Pra sair da zona de conforto",itens});
   }
   /* clássicos que faltam */
   const classicos=await descobrirItens("movie",
     {sort_by:"vote_average.desc","vote_count.gte":1500,"primary_release_date.lte":"2000-12-31"},
-    f=>"Clássico de "+(f.year||"outra época")+" que ainda não está no seu diário",6);
+    f=>"Clássico de "+(f.year||"outra época")+" que ainda não está no seu diário",12);
   if(classicos.length)fileiras.push({titulo:"Clássicos que faltam no seu diário",itens:classicos});
   fileiras.forEach(fl=>registrarItens(fl.itens));
   fileirasCache.chave=chave;fileirasCache.lista=fileiras;
@@ -3967,7 +4085,104 @@ const FRASES_FILME=[
   {frase:"Se você não arriscar, não pode criar um futuro.",obra:"One Piece",tema:"aventura",generos:[16,10759],diretores:["Eiichiro Oda"],atores:["Mayumi Tanaka"]},
   {frase:"Eu sou aquele que vai superar os deuses.",obra:"Dragon Ball Super",tema:"aventura",generos:[16,10759,28],diretores:["Akira Toriyama"],atores:["Masako Nozawa"]},
   {frase:"Um coração de aço não enferruja.",obra:"Fullmetal Alchemist: Brotherhood",tema:"drama",generos:[16,10759,18],diretores:["Hiromu Arakawa"],atores:["Romi Park"]},
-  {frase:"Veja você, cowboy do espaço.",obra:"Cowboy Bebop",tema:"ficcao",generos:[16,10765,28],diretores:["Shinichirō Watanabe"],atores:["Kōichi Yamadera"]}
+  {frase:"Veja você, cowboy do espaço.",obra:"Cowboy Bebop",tema:"ficcao",generos:[16,10765,28],diretores:["Shinichirō Watanabe"],atores:["Kōichi Yamadera"]},
+{frase:"Mantenha seus amigos por perto, e seus inimigos mais perto ainda.",obra:"O Poderoso Chefão: Parte II",tema:"crime",generos:[80,18],diretores:["Francis Ford Coppola"],atores:["Al Pacino","Robert De Niro"]},
+  {frase:"Estou tentando, Ringo. Estou tentando com muita força ser o pastor.",obra:"Pulp Fiction",tema:"crime",generos:[80,53],diretores:["Quentin Tarantino"],atores:["Samuel L. Jackson","John Travolta"]},
+  {frase:"Eu não vou morrer sóbrio!",obra:"O Lobo de Wall Street",tema:"crime",generos:[80,18,35],diretores:["Martin Scorsese"],atores:["Leonardo DiCaprio"]},
+  {frase:"O tempo cura todas as feridas.",obra:"True Detective",tema:"crime",generos:[80,9648,18],diretores:["Nic Pizzolatto"],atores:["Matthew McConaughey","Woody Harrelson"]},
+  {frase:"Todo mundo quer ser o rei.",obra:"Fargo",tema:"crime",generos:[80,18,35],diretores:["Noah Hawley"],atores:["Billy Bob Thornton"]},
+  {frase:"Dinheiro não é real. É só uma promessa.",obra:"Ozark",tema:"crime",generos:[80,18,53],diretores:["Bill Dubuque"],atores:["Jason Bateman","Laura Linney"]},
+  {frase:"Você nunca escapa de quem você é.",obra:"Sicario: Terra de Ninguém",tema:"crime",generos:[28,80,53],diretores:["Denis Villeneuve"],atores:["Emily Blunt","Benicio del Toro"]},
+  {frase:"Eu dirijo.",obra:"Drive",tema:"crime",generos:[80,18,53],diretores:["Nicolas Winding Refn"],atores:["Ryan Gosling","Bryan Cranston"]},
+  {frase:"Não se apegue a nada que você não possa largar em trinta segundos.",obra:"Fogo contra Fogo",tema:"crime",generos:[28,80,18],diretores:["Michael Mann"],atores:["Al Pacino","Robert De Niro"]},
+  {frase:"Eu sou o cara que faz o trabalho.",obra:"Os Infiltrados",tema:"crime",generos:[80,18,53],diretores:["Martin Scorsese"],atores:["Leonardo DiCaprio","Matt Damon"]},
+  {frase:"A verdade é que ninguém liga.",obra:"Zodíaco",tema:"crime",generos:[80,9648,53],diretores:["David Fincher"],atores:["Jake Gyllenhaal","Robert Downey Jr."]},
+  {frase:"Você não conhece o poder do lado sombrio.",obra:"Star Wars: Episódio VI",tema:"ficcao",generos:[878,12,28],diretores:["Richard Marquand"],atores:["Mark Hamill","James Earl Jones"]},
+  {frase:"Isso é o caminho.",obra:"The Mandalorian",tema:"ficcao",generos:[10765,10759,18],diretores:["Jon Favreau"],atores:["Pedro Pascal"]},
+  {frase:"A guerra nunca muda.",obra:"Fallout",tema:"ficcao",generos:[10765,18,10759],diretores:["Jonathan Nolan","Lisa Joy"],atores:["Ella Purnell","Walton Goggins"]},
+  {frase:"Aguenta firme e sobrevive.",obra:"The Last of Us",tema:"ficcao",generos:[10765,18],diretores:["Craig Mazin","Neil Druckmann"],atores:["Pedro Pascal","Bella Ramsey"]},
+  {frase:"A linguagem é a primeira arma.",obra:"A Chegada",tema:"ficcao",generos:[878,18],diretores:["Denis Villeneuve"],atores:["Amy Adams","Jeremy Renner"]},
+  {frase:"O futuro não está definido.",obra:"O Exterminador do Futuro",tema:"terminator",generos:[28,878,53],diretores:["James Cameron"],atores:["Arnold Schwarzenegger","Linda Hamilton"]},
+  {frase:"Volte no tempo. Salve o futuro.",obra:"Looper: Assassinos do Futuro",tema:"futuro",generos:[878,28,53],diretores:["Rian Johnson"],atores:["Joseph Gordon-Levitt","Bruce Willis"]},
+  {frase:"Estamos vivendo em um loop.",obra:"12 Macacos",tema:"futuro",generos:[878,9648,53],diretores:["Terry Gilliam"],atores:["Bruce Willis","Brad Pitt"]},
+  {frase:"Cada dia é uma chance de fazer de novo.",obra:"Questão de Tempo",tema:"drama",generos:[10749,18,14],diretores:["Richard Curtis"],atores:["Domhnall Gleeson","Rachel McAdams"]},
+  {frase:"O tempo é um círculo plano.",obra:"True Detective",tema:"dark",generos:[80,9648,18],diretores:["Nic Pizzolatto"],atores:["Matthew McConaughey"]},
+  {frase:"A gente se encontra no passado.",obra:"Steins;Gate",tema:"futuro",generos:[16,10765,18],diretores:["Hiroshi Hamasaki"],atores:["Mamoru Miyano"]},
+  {frase:"Houston, temos um problema.",obra:"Apollo 13",tema:"ficcao",generos:[18,36],diretores:["Ron Howard"],atores:["Tom Hanks"]},
+  {frase:"A vida encontra um caminho.",obra:"Jurassic Park",tema:"aventura",generos:[878,12,53],diretores:["Steven Spielberg"],atores:["Jeff Goldblum","Sam Neill"]},
+  {frase:"Telefone, minha casa.",obra:"E.T. - O Extraterrestre",tema:"ficcao",generos:[878,10751,14],diretores:["Steven Spielberg"],atores:["Henry Thomas"]},
+  {frase:"Me desculpe, Dave. Não posso fazer isso.",obra:"2001: Uma Odisseia no Espaço",tema:"ficcao",generos:[878,18],diretores:["Stanley Kubrick"],atores:["Keir Dullea"]},
+  {frase:"Venha comigo se quiser viver.",obra:"O Exterminador do Futuro",tema:"terminator",generos:[28,878,53],diretores:["James Cameron"],atores:["Michael Biehn","Linda Hamilton"]},
+  {frase:"Se ele sangra, a gente pode matar.",obra:"O Predador",tema:"terror",generos:[28,878,53],diretores:["John McTiernan"],atores:["Arnold Schwarzenegger"]},
+  {frase:"Vivo ou morto, você vem comigo.",obra:"RoboCop",tema:"robot",generos:[28,80,878],diretores:["Paul Verhoeven"],atores:["Peter Weller"]},
+  {frase:"Eu vejo você.",obra:"Avatar",tema:"aventura",generos:[878,12,28],diretores:["James Cameron"],atores:["Sam Worthington","Zoe Saldaña"]},
+  {frase:"Eu sou um homem de palavra.",obra:"Duna: Parte Dois",tema:"ficcao",generos:[878,12],diretores:["Denis Villeneuve"],atores:["Timothée Chalamet","Zendaya"]},
+  {frase:"Não é sobre o destino. É sobre a jornada.",obra:"Perdido em Marte",tema:"ficcao",generos:[878,18,12],diretores:["Ridley Scott"],atores:["Matt Damon"]},
+  {frase:"O passado é só uma história que contamos.",obra:"Ela",tema:"drama",generos:[10749,878,18],diretores:["Spike Jonze"],atores:["Joaquin Phoenix","Scarlett Johansson"]},
+  {frase:"Você foi criado para ser mais.",obra:"Ex Machina: Instinto Artificial",tema:"robot",generos:[878,18],diretores:["Alex Garland"],atores:["Alicia Vikander","Oscar Isaac"]},
+  {frase:"Bem-vindo a Westworld.",obra:"Westworld",tema:"robot",generos:[10765,18],diretores:["Jonathan Nolan","Lisa Joy"],atores:["Evan Rachel Wood","Anthony Hopkins"]},
+  {frase:"Isso não é um teste. É a sua vida.",obra:"Black Mirror",tema:"robot",generos:[10765,18,9648],diretores:["Charlie Brooker"],atores:["Bryce Dallas Howard"]},
+  {frase:"O trabalho é misterioso e importante.",obra:"Ruptura",tema:"robot",generos:[10765,9648,18],diretores:["Dan Erickson","Ben Stiller"],atores:["Adam Scott"]},
+  {frase:"Eu sou o Homem-Aranha.",obra:"Homem-Aranha",tema:"aranha",generos:[28,12,878],diretores:["Sam Raimi"],atores:["Tobey Maguire","Willem Dafoe"]},
+  {frase:"Qualquer um pode usar a máscara.",obra:"Homem-Aranha no Aranhaverso",tema:"aranha",generos:[16,28,12],diretores:["Bob Persichetti"],atores:["Shameik Moore"]},
+  {frase:"Então foi assim que aconteceu.",obra:"Logan",tema:"drama",generos:[28,18,878],diretores:["James Mangold"],atores:["Hugh Jackman","Patrick Stewart"]},
+  {frase:"Eu sou Groot.",obra:"Guardiões da Galáxia",tema:"aventura",generos:[28,878,12],diretores:["James Gunn"],atores:["Chris Pratt","Vin Diesel"]},
+  {frase:"Wakanda para sempre!",obra:"Pantera Negra",tema:"aventura",generos:[28,12,878],diretores:["Ryan Coogler"],atores:["Chadwick Boseman"]},
+  {frase:"Homelander não é herói. Ele é o problema.",obra:"The Boys",tema:"crime",generos:[10765,10759,18],diretores:["Eric Kripke"],atores:["Antony Starr","Karl Urban"]},
+  {frase:"Pense, Mark, pense!",obra:"Invencível",tema:"aventura",generos:[16,10759,18],diretores:["Robert Kirkman"],atores:["Steven Yeun","J.K. Simmons"]},
+  {frase:"Lembre-se, lembre-se do cinco de novembro.",obra:"V de Vingança",tema:"crime",generos:[28,53,878],diretores:["James McTeigue"],atores:["Hugo Weaving","Natalie Portman"]},
+  {frase:"A noite é mais escura antes do amanhecer.",obra:"Batman: O Cavaleiro das Trevas",tema:"batman",generos:[28,80,18],diretores:["Christopher Nolan"],atores:["Christian Bale","Aaron Eckhart"]},
+  {frase:"Não é quem eu sou por dentro. É o que eu faço.",obra:"Batman Begins",tema:"batman",generos:[28,80,18],diretores:["Christopher Nolan"],atores:["Christian Bale","Liam Neeson"]},
+  {frase:"Você é o herói que Gotham merece.",obra:"Batman: O Cavaleiro das Trevas",tema:"batman",generos:[28,80,18],diretores:["Christopher Nolan"],atores:["Gary Oldman","Christian Bale"]},
+  {frase:"O medo é uma ferramenta.",obra:"Batman",tema:"batman",generos:[80,9648,53],diretores:["Matt Reeves"],atores:["Robert Pattinson"],titulos:["The Batman"]},
+  {frase:"Esperança é uma coisa boa. Talvez a melhor.",obra:"Um Sonho de Liberdade",tema:"drama",generos:[18,80],diretores:["Frank Darabont"],atores:["Tim Robbins","Morgan Freeman"]},
+  {frase:"Nunca deixe ninguém dizer que você não pode.",obra:"À Procura da Felicidade",tema:"drama",generos:[18],diretores:["Gabriele Muccino"],atores:["Will Smith"]},
+  {frase:"Cidade das estrelas, você brilha só pra mim.",obra:"La La Land: Cantando Estações",tema:"drama",generos:[35,18,10402],diretores:["Damien Chazelle"],atores:["Ryan Gosling","Emma Stone"]},
+  {frase:"A perfeição não é só sobre controle.",obra:"Cisne Negro",tema:"drama",generos:[18,53],diretores:["Darren Aronofsky"],atores:["Natalie Portman"]},
+  {frase:"Eu só espero que minha morte faça mais sentido que minha vida.",obra:"Coringa",tema:"crime",generos:[80,18,53],diretores:["Todd Phillips"],atores:["Joaquin Phoenix"]},
+  {frase:"A vida é bela.",obra:"A Vida é Bela",tema:"drama",generos:[35,18,10752],diretores:["Roberto Benigni"],atores:["Roberto Benigni"]},
+  {frase:"Se avexe não.",obra:"O Auto da Compadecida",tema:"leve",generos:[35,18],diretores:["Guel Arraes"],atores:["Matheus Nachtergaele","Selton Mello"]},
+  {frase:"Missão dada é missão cumprida.",obra:"Tropa de Elite 2",tema:"crime",generos:[80,18,28],diretores:["José Padilha"],atores:["Wagner Moura"]},
+  {frase:"Você quer brincar de um jogo?",obra:"Jogos Mortais",tema:"terror",generos:[27,9648,53],diretores:["James Wan"],atores:["Tobin Bell"]},
+  {frase:"Não durma. Ele vem nos sonhos.",obra:"A Hora do Pesadelo",tema:"terror",generos:[27],diretores:["Wes Craven"],atores:["Robert Englund"]},
+  {frase:"Qual é o seu filme de terror favorito?",obra:"Pânico",tema:"terror",generos:[27,9648],diretores:["Wes Craven"],atores:["Neve Campbell"]},
+  {frase:"Se você ficar em silêncio, sobrevive.",obra:"Um Lugar Silencioso",tema:"terror",generos:[27,18,878],diretores:["John Krasinski"],atores:["Emily Blunt","John Krasinski"]},
+  {frase:"Saia da minha casa!",obra:"Corra!",tema:"terror",generos:[27,9648,53],diretores:["Jordan Peele"],atores:["Daniel Kaluuya"]},
+  {frase:"O poder de Cristo te obriga!",obra:"O Exorcista",tema:"terror",generos:[27],diretores:["William Friedkin"],atores:["Linda Blair","Max von Sydow"]},
+  {frase:"Você vai precisar de um barco maior.",obra:"Tubarão",tema:"terror",generos:[53,27,12],diretores:["Steven Spielberg"],atores:["Roy Scheider"]},
+  {frase:"Todos nós enlouquecemos um pouco às vezes.",obra:"Psicose",tema:"terror",generos:[27,9648,53],diretores:["Alfred Hitchcock"],atores:["Anthony Perkins"]},
+  {frase:"O que acontece em Vegas fica em Vegas.",obra:"Se Beber, Não Case!",tema:"leve",generos:[35],diretores:["Todd Phillips"],atores:["Bradley Cooper","Zach Galifianakis"]},
+  {frase:"Eu sou o rei da escola de rock!",obra:"Escola de Rock",tema:"leve",generos:[35,10402],diretores:["Richard Linklater"],atores:["Jack Black"]},
+  {frase:"Alguém me segure!",obra:"O Máskara",tema:"leve",generos:[35,14,80],diretores:["Chuck Russell"],atores:["Jim Carrey"]},
+  {frase:"Isso é o que ela disse.",obra:"The Office",tema:"leve",generos:[35],diretores:["Greg Daniels"],atores:["Steve Carell"]},
+  {frase:"Legal. Legal, legal, legal.",obra:"Brooklyn Nine-Nine",tema:"leve",generos:[35,80],diretores:["Michael Schur","Dan Goor"],atores:["Andy Samberg"]},
+  {frase:"Nós estávamos dando um tempo!",obra:"Friends",tema:"leve",generos:[35,10749],diretores:["David Crane","Marta Kauffman"],atores:["David Schwimmer","Jennifer Aniston"]},
+  {frase:"Tatakae!",obra:"Attack on Titan",tema:"aventura",generos:[16,10759,18],diretores:["Hajime Isayama"],atores:["Yūki Kaji"]},
+  {frase:"Eu sou a justiça!",obra:"Death Note",tema:"dark",generos:[16,9648,18],diretores:["Tsugumi Ohba"],atores:["Mamoru Miyano"]},
+  {frase:"Respire. Concentre-se.",obra:"Demon Slayer",tema:"aventura",generos:[16,10759,14],diretores:["Koyoharu Gotouge"],atores:["Natsuki Hanae"]},
+  {frase:"Ao longo do céu e da terra, só eu sou o honrado.",obra:"Jujutsu Kaisen",tema:"aventura",generos:[16,10759,14],diretores:["Gege Akutami"],atores:["Yūichi Nakamura"]},
+  {frase:"Suba no robô, Shinji.",obra:"Neon Genesis Evangelion",tema:"robot",generos:[16,10765,18],diretores:["Hideaki Anno"],atores:["Megumi Ogata"]},
+  {frase:"Kaneda!",obra:"Akira",tema:"ficcao",generos:[16,878,28],diretores:["Katsuhiro Otomo"],atores:["Mitsuo Iwata"]},
+  {frase:"Não olhe para trás. Siga em frente.",obra:"A Viagem de Chihiro",tema:"aventura",generos:[16,14,10751],diretores:["Hayao Miyazaki"],atores:["Rumi Hiiragi"]},
+  {frase:"Seu nome é...?",obra:"Your Name",tema:"drama",generos:[16,10749,14],diretores:["Makoto Shinkai"],atores:["Ryūnosuke Kamiki"]},
+  {frase:"Eu não tenho inimigos.",obra:"Vinland Saga",tema:"drama",generos:[16,10759,18],diretores:["Makoto Yukimura"],atores:["Yūto Uemura"]},
+  {frase:"O que é um homem? Uma pilha miserável de segredos.",obra:"Castlevania",tema:"dark",generos:[16,10765,18],diretores:["Warren Ellis"],atores:["Richard Armitage"]},
+  {frase:"Não é mentira se você acredita.",obra:"Seinfeld",tema:"leve",generos:[35],diretores:["Larry David","Jerry Seinfeld"],atores:["Jerry Seinfeld","Jason Alexander"]},
+  {frase:"O custo das mentiras.",obra:"Chernobyl",tema:"drama",generos:[18,36],diretores:["Craig Mazin"],atores:["Jared Harris","Stellan Skarsgård"]},
+  {frase:"Acredite no processo.",obra:"Ted Lasso",tema:"leve",generos:[35,18],diretores:["Bill Lawrence","Jason Sudeikis"],atores:["Jason Sudeikis"]},
+  {frase:"Não seja um herói. Seja um homem.",obra:"Better Call Saul",tema:"crime",generos:[80,18],diretores:["Vince Gilligan","Peter Gould"],atores:["Bob Odenkirk"]},
+  {frase:"Isso não acabou até eu dizer que acabou.",obra:"El Camino: Um Filme Breaking Bad",tema:"breaking-bad",generos:[80,18,53],diretores:["Vince Gilligan"],atores:["Aaron Paul"]},
+  {frase:"Você não sabe com quem está mexendo.",obra:"Mr. Robot",tema:"robot",generos:[80,18,53],diretores:["Sam Esmail"],atores:["Rami Malek"],titulos:["Mr. Robot: Sociedade Hacker","Sociedade Hacker"]},
+  {frase:"Gerônimo!",obra:"Doctor Who",tema:"doctor-who",generos:[10765,18,12],diretores:["Steven Moffat"],atores:["Matt Smith"]},
+  {frase:"Alons-y!",obra:"Doctor Who",tema:"doctor-who",generos:[10765,18,12],diretores:["Russell T Davies"],atores:["David Tennant"]},
+  {frase:"O tempo não é linear.",obra:"Dark",tema:"dark",generos:[10765,9648,18],diretores:["Baran bo Odar","Jantje Friese"],atores:["Louis Hofmann"]},
+  {frase:"Grande Scott!",obra:"De Volta para o Futuro",tema:"futuro",generos:[878,12,35],diretores:["Robert Zemeckis"],atores:["Christopher Lloyd","Michael J. Fox"]},
+  {frase:"Eu preciso de suas roupas, suas botas e sua motocicleta.",obra:"O Exterminador do Futuro 2",tema:"terminator",generos:[28,878,53],diretores:["James Cameron"],atores:["Arnold Schwarzenegger"],titulos:["O Exterminador do Futuro 2: O Julgamento Final"]},
+  {frase:"Meu sentido aranha está formigando.",obra:"Homem-Aranha 2",tema:"aranha",generos:[28,12,878],diretores:["Sam Raimi"],atores:["Tobey Maguire"]},
+  {frase:"Não importa o que aconteça, continue nadando.",obra:"Procurando Nemo",tema:"leve",generos:[16,10751,12],diretores:["Andrew Stanton"],atores:["Ellen DeGeneres"]},
+  {frase:"A aventura está lá fora!",obra:"Up: Altas Aventuras",tema:"aventura",generos:[16,12,35],diretores:["Pete Docter"],atores:["Edward Asner"]},
+  {frase:"Lembre de mim.",obra:"Viva: A Vida é uma Festa",tema:"drama",generos:[16,10751,14],diretores:["Lee Unkrich"],atores:["Anthony Gonzalez"]},
+  {frase:"O medo é o assassino da mente.",obra:"Duna: Parte Dois",tema:"ficcao",generos:[878,12],diretores:["Denis Villeneuve"],atores:["Timothée Chalamet"]}
 ];
 const normalizarNomeFrase=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 function sinaisFrase(){
@@ -4005,7 +4220,10 @@ function pesoFrase(f,sinais){
 }
 function sortearFrase(sinais,ultima,rng){
   const aleatorio=rng||Math.random;
-  const pesos=FRASES_FILME.map(f=>f.frase===ultima?0:pesoFrase(f,sinais));
+  const ultimaFrase=typeof ultima==="string"?ultima:ultima?.frase;
+  const ultimaObra=ultima&&typeof ultima==="object"?ultima.obra:null;
+  const pesos=FRASES_FILME.map(f=>
+    (f.frase===ultimaFrase||(ultimaObra&&f.obra===ultimaObra))?0:pesoFrase(f,sinais));
   const total=pesos.reduce((a,b)=>a+b,0);
   if(!(total>0))return FRASES_FILME[0];
   let alvo=aleatorio()*total;
@@ -4021,14 +4239,18 @@ function fraseSorteada(){
   if(fraseDaAbertura)return fraseDaAbertura;
   const chave="cena-ultima-frase-"+(uid()||"demo");
   let ultima=null;
-  try{ultima=localStorage.getItem(chave)}catch(e){}
+  try{
+    const guardada=localStorage.getItem(chave);
+    ultima=guardada&&guardada.startsWith("{")?JSON.parse(guardada):guardada;
+  }catch(e){}
   fraseDaAbertura=sortearFrase(sinaisFrase(),ultima);
-  try{localStorage.setItem(chave,fraseDaAbertura.frase)}catch(e){}
+  try{localStorage.setItem(chave,JSON.stringify(
+    {frase:fraseDaAbertura.frase,obra:fraseDaAbertura.obra}))}catch(e){}
   return fraseDaAbertura;
 }
 function fraseFilmeHTML(){
   const f=fraseSorteada();
-  return '<section class="frase-filme" data-frase-filme data-frase-sorteada data-tema="'+esc(f.tema)+
+  return '<section class="frase-filme" data-frase-filme data-frase-sorteada data-mais-frases data-tema="'+esc(f.tema)+
     '" aria-label="Frase de '+esc(f.obra)+'">'+
     '<canvas aria-hidden="true"></canvas>'+
     '<span class="frase-filme-in"><span class="frase-filme-texto">“'+esc(f.frase)+'”</span>'+
