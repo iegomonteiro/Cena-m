@@ -396,11 +396,17 @@ footer.site a{color:var(--soft);font-weight:600}
 .empty-art .l{left:14px;top:30px;border:1px dashed #3A4354;background:#0F131B;transform:rotate(-9deg)}
 .empty-art .r{left:106px;top:30px;border:1px dashed #3A4354;background:#0F131B;transform:rotate(9deg)}
 .empty-art .c{left:58px;top:12px;width:104px;height:156px;border:1px solid #3A4354;background:var(--surface);display:flex;align-items:center;justify-content:center;font:500 40px Inter,system-ui,sans-serif;color:var(--muted)}
-/* folha / modal */
-.scrim{position:fixed;inset:0;background:rgba(4,6,9,.72);z-index:60;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--surface2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:min(640px,100%);max-height:92dvh;overflow-y:auto;padding:14px 20px calc(24px + env(safe-area-inset-bottom));animation:up .28s ease}
+/* folha / modal — gesto de app: tocar fora fecha, arrastar pra baixo fecha */
+.scrim{position:fixed;inset:0;background:rgba(4,6,9,0);z-index:60;display:flex;align-items:flex-end;justify-content:center;transition:background .38s ease;overscroll-behavior:contain}
+.scrim.aberto{background:rgba(4,6,9,.72)}
+.sheet{background:var(--surface2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:min(640px,100%);max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.8,.3,1);will-change:transform}
+.scrim.aberto .sheet{transform:translateY(0)}
+.sheet.arrastando{transition:none;overflow-y:hidden}
+.sheet.voltando{transition:transform .38s cubic-bezier(.2,.9,.3,1.12)}
 @media(min-width:700px){.scrim{align-items:center;padding:24px}.sheet{border-radius:22px;border:1px solid var(--line)}}
-.sheet .grab{width:44px;height:5px;border-radius:4px;background:var(--line);margin:0 auto 16px}
+.sheet .grab-zone{position:sticky;top:0;z-index:3;background:var(--surface2);margin:0 -20px;padding:12px 20px 14px;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.sheet .grab-zone:active{cursor:grabbing}
+.sheet .grab{width:44px;height:5px;border-radius:4px;background:var(--line);margin:0 auto}
 .sheet h2{font:700 24px Inter;letter-spacing:-.01em,system-ui,sans-serif}
 .sheet .form{display:flex;flex-direction:column;gap:18px;margin-top:18px}
 @keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
@@ -2406,14 +2412,103 @@ async function abrirTrocarCapa(filme){
 const lerComoDataURL=arq=>new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=erro;r.readAsDataURL(arq)});
 
 /* ================= folha inferior ================= */
+/* gesto de app: tocar fora fecha; segurar e arrastar pra baixo fecha
+   (a folha acompanha o dedo, o fundo clareia; passou do limiar ou flick
+   fecha deslizando, soltou antes volta com mola). Com a rolagem interna
+   fora do topo, o arrasto não briga: só assume com scrollTop no topo. */
+const FOLHA_LIMIAR=110;
+function folhaDecisao(dy,vy){return dy>FOLHA_LIMIAR||(dy>36&&vy>0.55)?"fechar":"voltar"}
+const folhaMovimentoReduzido=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+let folhaTimer=null,folhaTravouCorpo=false,folhaOverflowAntes="";
+function folhaTravarCorpo(){
+  if(folhaTravouCorpo)return;
+  folhaOverflowAntes=document.body.style.overflow||"";
+  document.body.style.overflow="hidden";folhaTravouCorpo=true;
+}
+function folhaDestravarCorpo(){
+  if(!folhaTravouCorpo)return;
+  document.body.style.overflow=folhaOverflowAntes;folhaTravouCorpo=false;
+}
 function abrirFolha(html){
-  $("#overlay").innerHTML='<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">'+
-    '<div class="grab" aria-hidden="true"></div>'+html+"</div></div>";
-  $("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim")fecharFolha()});
+  clearTimeout(folhaTimer);folhaTimer=null;
+  $("#overlay").innerHTML='<div class="scrim" id="scrim" data-folha-gesto="1"><div class="sheet" id="folha" role="dialog" aria-modal="true">'+
+    '<div class="grab-zone" aria-hidden="true"><div class="grab"></div></div>'+html+"</div></div>";
+  folhaTravarCorpo();
+  const scrim=$("#scrim"),folha=$("#folha");
+  scrim.addEventListener("click",e=>{if(e.target.id==="scrim")fecharFolha()});
   document.addEventListener("keydown",escFecha);
+  ligarGestoFolha(scrim,folha);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>scrim.classList.add("aberto")));
 }
 function escFecha(e){if(e.key==="Escape")fecharFolha()}
-function fecharFolha(){$("#overlay").innerHTML="";document.removeEventListener("keydown",escFecha)}
+function fecharFolha(){
+  const scrim=$("#scrim"),folha=$("#folha");
+  document.removeEventListener("keydown",escFecha);
+  if(!scrim){folhaDestravarCorpo();return}
+  if(scrim.dataset.fechando)return;
+  scrim.dataset.fechando="1";
+  folhaDestravarCorpo();
+  if(folhaMovimentoReduzido()||!folha){$("#overlay").innerHTML="";return}
+  folha.classList.remove("arrastando","voltando");
+  folha.style.transform="translateY(105%)";
+  scrim.classList.remove("aberto");
+  clearTimeout(folhaTimer);
+  folhaTimer=setTimeout(()=>{if($("#scrim")===scrim)$("#overlay").innerHTML="";folhaTimer=null},400);
+}
+function ligarGestoFolha(scrim,folha){
+  let ativo=false,assumiu=false,x0=0,y0=0,dy=0,pontos=[],daAlca=false;
+  const interativo=t=>t.closest&&t.closest("input,textarea,select,button,a,[contenteditable],.rate-range");
+  function comecar(x,y,alvo){
+    if(scrim.dataset.fechando)return;
+    daAlca=!!(alvo.closest&&alvo.closest(".grab-zone"));
+    if(!daAlca&&interativo(alvo))return;
+    ativo=true;assumiu=false;x0=x;y0=y;dy=0;pontos=[[performance.now(),y]];
+  }
+  function mover(x,y,ev){
+    if(!ativo||scrim.dataset.fechando)return;
+    const ddx=x-x0,ddy=y-y0;
+    if(!assumiu){
+      if(ddy<8||ddy<Math.abs(ddx))return;
+      if(!daAlca&&folha.scrollTop>0){ativo=false;return}
+      assumiu=true;folha.classList.remove("voltando");folha.classList.add("arrastando");
+    }
+    if(ev&&ev.cancelable)ev.preventDefault();
+    dy=Math.max(0,ddy);
+    folha.style.transform="translateY("+dy+"px)";
+    const alfa=Math.max(0,.72*(1-dy/Math.max(240,folha.offsetHeight)));
+    scrim.style.background="rgba(4,6,9,"+alfa.toFixed(3)+")";
+    const agora=performance.now();pontos.push([agora,y]);
+    while(pontos.length>2&&agora-pontos[0][0]>120)pontos.shift();
+  }
+  function soltar(){
+    if(!ativo)return;ativo=false;
+    if(!assumiu)return;assumiu=false;
+    const [t1,y1]=pontos[0],[t2,y2]=pontos[pontos.length-1];
+    const vy=t2>t1?(y2-y1)/(t2-t1):0;
+    folha.classList.remove("arrastando");
+    scrim.style.background="";
+    if(folhaDecisao(dy,vy)==="fechar"){fecharFolha();return}
+    folha.classList.add("voltando");
+    folha.style.transform="translateY(0)";
+    setTimeout(()=>{folha.classList.remove("voltando");folha.style.transform=""},400);
+  }
+  folha.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="touch")return; /* toque vai pelo touch, pra não brigar com a rolagem */
+    comecar(e.clientX,e.clientY,e.target);
+    if(ativo)folha.setPointerCapture&&folha.setPointerCapture(e.pointerId);
+  });
+  folha.addEventListener("pointermove",e=>{if(e.pointerType!=="touch")mover(e.clientX,e.clientY,e)});
+  folha.addEventListener("pointerup",e=>{if(e.pointerType!=="touch")soltar()});
+  folha.addEventListener("pointercancel",e=>{if(e.pointerType!=="touch")soltar()});
+  folha.addEventListener("touchstart",e=>{
+    const t=e.touches[0];if(t)comecar(t.clientX,t.clientY,e.target);
+  },{passive:true});
+  folha.addEventListener("touchmove",e=>{
+    const t=e.touches[0];if(t)mover(t.clientX,t.clientY,e);
+  },{passive:false});
+  folha.addEventListener("touchend",soltar);
+  folha.addEventListener("touchcancel",soltar);
+}
 
 async function buscarParaEscolher(q,tipo){
   tipo=tipo||"tudo";
