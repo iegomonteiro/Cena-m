@@ -28,7 +28,7 @@ const CONFIG = {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -49,7 +49,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 ::placeholder{color:var(--muted)}
 img{display:block;max-width:100%}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.serif{font-family:Newsreader,Georgia,serif}
+.titulo-obra{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.015em}
 .muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
 .wrap{width:100%;max-width:1180px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px 40px;min-width:0}
 @media(min-width:900px){.wrap{padding:calc(40px + env(safe-area-inset-top)) 56px 56px}}
@@ -63,7 +63,7 @@ img{display:block;max-width:100%}
 .badge{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
 .btn{min-height:52px;padding:0 24px;border-radius:var(--r-btn);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;border:1px solid transparent;text-align:center}
 .btn-amber{background:var(--amber);color:var(--bg)}
-.btn-ghost{background:var(--surface);border-color:var(--line);font-weight:600;color:var(--text)}
+.btn-ghost{background:var(--surface);border-color:var(--line);font-weight:700;color:var(--text)}
 .btn-quiet{min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);padding:0 12px}
 .btn[disabled]{opacity:.55;cursor:wait}
 .chip{min-height:40px;padding:0 14px;border-radius:99px;font-size:13px;white-space:nowrap;background:transparent;color:var(--text);border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px}
@@ -83,9 +83,9 @@ label.field{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(
 .poster:active{transform:scale(.95)}
 @media(hover:hover){.poster:hover{transform:translateY(-4px)}}
 .poster img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}
-.poster::after{content:attr(data-title);position:absolute;left:12px;right:12px;bottom:12px;font:600 15px/1.25 Newsreader,Georgia,serif;color:var(--soft)}
+.poster::after{content:attr(data-title);position:absolute;left:12px;right:12px;bottom:12px;font:700 14px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.01em;color:var(--soft)}
 .poster-fallback{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:14px;background:linear-gradient(160deg,#232C3D,#12161F)}
-.poster-fallback .t{font:600 17px/1.2 Newsreader,Georgia,serif}
+.poster-fallback .t{font:700 16px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.01em}
 .poster-fallback .y{font-size:12px;color:var(--muted)}
 .poster-fallback::before{content:"⌜⌟";position:absolute;top:10px;left:12px;color:var(--muted);font-family:Inter,system-ui,sans-serif}
 .grid-posters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -179,7 +179,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .progress i{display:block;height:4px;border-radius:4px;background:var(--text)}
 .feature{display:flex;gap:18px;align-items:flex-end;padding:20px;border-radius:var(--r-card);background:linear-gradient(135deg,#2B1116,var(--surface))}
 .feature .poster{width:92px;flex:none}
-.feature .t{font:600 22px/1.15 Newsreader,Georgia,serif}
+.feature .t{font:800 20px/1.15 Inter,system-ui,sans-serif;letter-spacing:-.02em}
 @media(min-width:900px){.home-cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}}
 /* recomendado para você */
 .rec-cell{text-align:left;width:100%}
@@ -219,7 +219,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .ingresso-claquete{display:block;height:14px;background:repeating-linear-gradient(45deg,var(--amber) 0 16px,#171208 16px 32px);transform-origin:left center;transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
 .ingresso.aberto .ingresso-claquete{transform:rotate(-4deg) translateY(-2px)}
 .ingresso-main{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px;flex:1;min-width:0}
-.ingresso-gancho{font:600 19px/1.25 Newsreader,Georgia,serif}
+.ingresso-gancho{font:700 18px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.015em}
 .ingresso-top{font-size:13px;color:var(--muted)}
 .ingresso-canhoto{flex:none;width:76px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;border-left:2px dashed rgba(242,239,233,.22);font-size:12px;font-weight:700;color:var(--amber)}
 .ingresso-carimbo{position:absolute;right:88px;top:34px;padding:3px 10px;border:2px solid var(--amber);border-radius:8px;color:var(--amber);font:800 15px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:0;transform:rotate(-14deg) scale(1.7);pointer-events:none}
@@ -250,8 +250,8 @@ footer.site a{color:var(--soft);font-weight:600}
 .film-head{position:relative;display:flex;gap:20px;align-items:flex-end}
 .film-head .poster{width:128px;flex:none}
 @media(min-width:900px){.film-head .poster{width:190px}}
-.film-head h1{font:600 30px/1.12 Newsreader,Georgia,serif}
-@media(min-width:900px){.film-head h1{font-size:44px}}
+.film-head h1{font:800 28px/1.12 Inter,system-ui,sans-serif;letter-spacing:-.02em}
+@media(min-width:900px){.film-head h1{font-size:40px}}
 .film-meta{font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
 /* cartão de ações (protótipo cena-acoes-filme aprovado) */
 .film-actions{position:relative;margin-top:22px;background:rgba(23,29,39,.92);border:1px solid rgba(242,239,233,.08);border-radius:var(--r-card);padding:12px;display:flex;flex-direction:column;gap:10px;max-width:640px}
@@ -292,7 +292,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .diary-row .day span{font-size:11px;color:var(--muted);text-transform:uppercase}
 .diary-row .poster{width:52px;flex:none}
 .diary-row .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
-.diary-row .t{font:600 17px Newsreader,Georgia,serif}
+.diary-row .t{font:700 16px Inter,system-ui,sans-serif;letter-spacing:-.01em}
 @media(min-width:900px){.diary-cols{display:grid;grid-template-columns:220px 1fr;gap:48px;align-items:start}
 .diary-months-nav{position:sticky;top:32px;display:flex;flex-direction:column;gap:8px}
 .diary-months-nav a{color:var(--muted);padding:6px 0}.diary-months-nav a:hover{color:var(--text)}}
@@ -311,7 +311,7 @@ footer.site a{color:var(--soft);font-weight:600}
 /* perfil */
 .profile-head{display:flex;gap:14px;align-items:center}
 .avatar-edit{position:relative;padding:0;border-radius:50%;flex:none;cursor:pointer}
-.avatar-edit .avatar{width:64px;height:64px;font-size:26px}
+.avatar-edit .avatar{width:64px;height:64px;font-size:24px}
 .avatar-overlay{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(5,8,12,.48);opacity:0;pointer-events:none;transition:opacity .16s ease}
 .avatar-edit.revealed .avatar-overlay{opacity:1;pointer-events:auto}
 .avatar-pencil{width:40px;height:40px;border-radius:50%;background:var(--amber);color:#1A1206;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.55)}
@@ -760,7 +760,7 @@ function abrirRecomendado(item){
     '<div style="display:flex;gap:16px;align-items:flex-start">'+
       '<span style="width:92px;flex:none">'+posterHTML(f)+'</span>'+
       '<div style="min-width:0;flex:1"><p class="tiny muted" style="letter-spacing:.08em;font-weight:700">RECOMENDADO PARA VOCÊ</p>'+
-      '<h2 class="serif" style="font-weight:600;margin-top:4px">'+esc(f.title)+'</h2>'+
+      '<h2 class="titulo-obra" style="font-weight:700;margin-top:4px">'+esc(f.title)+'</h2>'+
       '<p class="tiny muted" style="margin-top:4px">'+esc([(ehSerie?"Série":"Filme"),f.year,(f.genres||[]).slice(0,2).map(g=>g.name).join(", "),
         f.vote_average?"TMDB "+fmtNota(Math.round(f.vote_average*10)/10):null].filter(Boolean).join(" · "))+'</p>'+
       '<p style="margin-top:10px"><span class="rec-match">'+item.match+'%</span> <span class="small muted">de match com seu gosto</span></p>'+
@@ -810,7 +810,7 @@ async function telaRecomendados(){
   const chipSemente=(v,l)=>'<button class="chip '+(recEstado.semente===v?"on":"")+'" data-rec-semente="'+esc(v)+'">'+esc(l)+'</button>';
   let corpo;
   if(!sementes.length){
-    corpo='<section class="empty"><div><h2 class="serif" style="font-size:26px;font-weight:500">Ainda não conheço seu gosto</h2>'+
+    corpo='<section class="empty"><div><h2 class="titulo-obra" style="font-size:24px;font-weight:700">Ainda não conheço seu gosto</h2>'+
       '<p class="small muted" style="max-width:320px;margin:10px auto 0">Favorite filmes e séries ou avalie com 8 ou mais — as recomendações nascem daí.</p></div>'+
       '<button class="btn btn-amber" data-acao="registrar">Registrar um título</button></section>';
   }else if(!visiveis.length){
@@ -986,7 +986,7 @@ function desenharHoje(){
   box.innerHTML=cab+
     '<div style="display:flex;gap:16px;margin-top:12px;align-items:flex-start">'+
       '<span style="width:92px;flex:none">'+posterHTML(f)+"</span>"+
-      '<div style="min-width:0;flex:1"><h2 class="serif" style="font-weight:600;font-size:22px">'+esc(f.title)+"</h2>"+
+      '<div style="min-width:0;flex:1"><h2 class="titulo-obra" style="font-weight:700;font-size:22px">'+esc(f.title)+"</h2>"+
       '<p class="tiny muted" style="margin-top:4px">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,
         (f.genres||[]).slice(0,2).map(g=>g.name).join(", "),f.runtime?fmtDur(f.runtime):null].filter(Boolean).join(" · "))+"</p>"+
       '<p style="margin-top:8px"><span class="rec-match" style="font-size:24px">'+item.match+'%</span> <span class="small muted">de match · '+esc(motivoCurto(item)||item.motivoTexto||"")+"</span></p>"+
@@ -1209,7 +1209,7 @@ function retrospectivaHTML(){
     (melhor?'<div style="display:flex;gap:14px;align-items:center;margin-top:12px">'+
       '<span style="width:52px;flex:none">'+posterHTML(melhor)+"</span>"+
       '<div style="min-width:0"><p class="tiny muted">O título que definiu seu ano</p>'+
-      '<p class="serif" style="font-size:18px;font-weight:600">'+esc(melhor.title)+"</p>"+
+      '<p class="titulo-obra" style="font-size:18px;font-weight:700">'+esc(melhor.title)+"</p>"+
       '<p class="small muted">Sua nota: '+fmtNota(r.melhor.rating)+"/10</p></div></div>":"")+
     "</section>";
 }
@@ -1767,7 +1767,7 @@ function saudacao(){
 }
 function secaoVaziaInicio(){
   return '<section class="empty"><div class="empty-art" aria-hidden="true"><span class="l"></span><span class="r"></span><span class="c">⌜⌟</span></div>'+
-    "<div><h2 class=\"serif\" style=\"font-size:26px;font-weight:500\">As luzes ainda estão acesas</h2>"+
+    "<div><h2 class=\"titulo-obra\" style=\"font-size:24px;font-weight:700\">As luzes ainda estão acesas</h2>"+
     '<p class="small muted" style="max-width:300px;margin:10px auto 0">Registre o primeiro filme ou série e seu diário começa a passar aqui.</p></div>'+
     '<button class="btn btn-amber" data-acao="registrar">Registrar primeiro título</button></section>';
 }
@@ -1797,13 +1797,13 @@ async function telaInicio(){
     html+='<section class="sec"><h2>Continuar vendo</h2><div style="display:flex;flex-direction:column;gap:10px">'+
       seriesAssistindo.map(e=>{const f=filmeDe(e);return '<a class="continue-card" href="'+rotaObra(f)+'">'+
         posterHTML(f)+'<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">'+
-        '<span class="serif" style="font-size:17px;font-weight:600">'+esc(f.title)+"</span>"+
+        '<span class="titulo-obra" style="font-size:17px;font-weight:700">'+esc(f.title)+"</span>"+
         '<span class="tiny muted">Série · Assistindo'+(f.seasons?" · "+f.seasons+" temporada"+(f.seasons===1?"":"s"):"")+"</span></span></a>"}).join("")+
       (cont?(()=>{const f=filmeDe(cont),total=f.runtime||0,pos=cont.position_minutes||0;
         const pct=total?Math.min(100,Math.round(pos/total*100)):0;
         return '<a class="continue-card" href="'+rotaObra(f)+'">'+posterHTML(f)+
           '<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">'+
-          '<span class="serif" style="font-size:17px;font-weight:600">'+esc(f.title)+"</span>"+
+          '<span class="titulo-obra" style="font-size:17px;font-weight:700">'+esc(f.title)+"</span>"+
           '<span class="tiny muted">Parou em '+fmtDur(pos)+(total?" · faltam "+fmtDur(Math.max(0,total-pos)):"")+"</span>"+
           (total?'<span class="progress"><i style="width:'+pct+'%"></i></span>':"")+"</span></a>"})():"")+
       "</div></section>";
@@ -2293,7 +2293,7 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
     '<div style="display:flex;gap:16px;align-items:center">'+
       '<span style="width:56px;flex:none">'+posterHTML(filmePreset)+"</span>"+
       '<div style="min-width:0"><h2>'+(existente?"Editar registro":"Registrar")+"</h2>"+
-      '<p class="serif" style="font-size:18px;font-weight:600">'+esc(filmePreset.title)+"</p>"+
+      '<p class="titulo-obra" style="font-size:18px;font-weight:700">'+esc(filmePreset.title)+"</p>"+
       '<p class="tiny muted">'+esc([(ehSerie?"Série":"Filme"),filmePreset.year,filmePreset.director,
         ehSerie&&filmePreset.seasons?filmePreset.seasons+" temporada"+(filmePreset.seasons===1?"":"s"):null].filter(Boolean).join(" · "))+"</p></div></div>"+
     '<div class="form">'+
@@ -2543,7 +2543,7 @@ function telaLista(id){
           const f=filmeDe(i);
           return '<div class="list-row"><span class="n">'+(n+1)+"</span>"+
             '<a href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f)+"</a>"+
-            '<span style="flex:1;min-width:0"><a class="serif" style="font-size:17px;font-weight:600" href="'+rotaObra(f)+'">'+esc(f.title)+"</a>"+
+            '<span style="flex:1;min-width:0"><a class="titulo-obra" style="font-size:17px;font-weight:700" href="'+rotaObra(f)+'">'+esc(f.title)+"</a>"+
             '<span class="tiny muted" style="display:block">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,f.director].filter(Boolean).join(" · "))+"</span></span>"+
             '<button class="icon-btn" data-mover="-1" data-item="'+i.id+'" aria-label="Subir" '+(n===0?"disabled style='opacity:.35'":"")+">↑</button>"+
             '<button class="icon-btn" data-mover="1" data-item="'+i.id+'" aria-label="Descer" '+(n===itens.length-1?"disabled style='opacity:.35'":"")+">↓</button>"+
