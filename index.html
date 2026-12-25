@@ -181,6 +181,17 @@ footer.site a{color:var(--soft);font-weight:600}
 .feature .poster{width:92px;flex:none}
 .feature .t{font:600 22px/1.15 Newsreader,Georgia,serif}
 @media(min-width:900px){.home-cols{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}}
+/* recomendado para você */
+.rec-cell{text-align:left;width:100%}
+.rec-poster{position:relative;display:block}
+.match-badge{position:absolute;right:8px;top:8px;z-index:2;background:var(--amber);color:var(--bg);font:800 11px Inter,system-ui,sans-serif;padding:3px 8px;border-radius:99px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.rec-titulo{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-motivo{font-size:11px;color:var(--muted);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rec-match{font:800 30px Inter,system-ui,sans-serif;color:var(--amber);letter-spacing:-.02em}
+.rec-motivos{display:flex;flex-direction:column;gap:6px}
+.rec-motivos li{font-size:14px;color:var(--soft)}
+.rec-acoes{display:flex;flex-direction:column;gap:10px}
+.rec-acoes .btn{width:100%}
 /* filme */
 .film-hero{position:relative;margin:-28px -20px 0;padding:28px 20px 0;overflow:hidden}
 @media(min-width:900px){.film-hero{margin:-40px -56px 0;padding:40px 56px 0}}
@@ -552,6 +563,226 @@ const registroSerie=id=>entradasDaObra(id,"tv")[0]||null;
 const noQueroVer=(id,tipo)=>S.watchlist.some(w=>w.tmdb_id===id&&tipoDe(w)===(tipo||"movie"));
 const nosDesejos=(id,tipo)=>S.wishlist.some(w=>w.tmdb_id===id&&tipoDe(w)===(tipo||"movie"));
 const favoritoPos=(id,tipo)=>(S.favorites.find(f=>f.tmdb_id===id&&tipoDe(f)===(tipo||"movie"))||{}).position||null;
+/* ================= recomendado para você ================= */
+const recCache={chave:null,lista:[],sementes:[]};
+const recEstado={tipo:"tudo",semente:"",mostrar:18};
+const chaveDescartados=()=>"cena-rec-descartados-"+(uid()||"demo");
+function lerDescartados(){
+  try{return new Set(JSON.parse(localStorage.getItem(chaveDescartados())||"[]"))}
+  catch(e){return new Set()}
+}
+function descartarRecomendado(filme){
+  const d=lerDescartados();d.add(chaveDe(filme));
+  try{localStorage.setItem(chaveDescartados(),JSON.stringify([...d]))}catch(e){}
+}
+function sementesRecomendacao(){
+  const map=new Map();
+  for(const f of S.favorites){
+    const filme=filmeDe(f);
+    map.set(chaveDe(filme),{filme,peso:3,ehFavorito:true,rating:null,curtiu:false});
+  }
+  const melhores=new Map();
+  for(const e of S.diary){
+    if(!(e.rating>=8||e.liked))continue;
+    const k=chaveObra(e.tmdb_id,tipoDe(e));
+    const atual=melhores.get(k);
+    if(!atual||(e.rating||0)>(atual.rating||0))melhores.set(k,e);
+  }
+  for(const e of melhores.values()){
+    const filme=filmeDe(e),k=chaveDe(filme);
+    if(map.has(k))continue;
+    let peso=e.rating>=8?1+(e.rating-8)/2:1.2;
+    if(e.liked)peso+=0.5;
+    map.set(k,{filme,peso,ehFavorito:false,rating:e.rating,curtiu:Boolean(e.liked)});
+  }
+  return [...map.values()]
+    .sort((a,b)=>(b.ehFavorito-a.ehFavorito)||(b.peso-a.peso))
+    .slice(0,12);
+}
+function excluidosRecomendacao(){
+  const ex=new Set(lerDescartados());
+  for(const lista of [S.diary,S.watchlist,S.wishlist,S.favorites,S.continuar])
+    for(const r of lista)ex.add(chaveObra(r.tmdb_id,tipoDe(r)));
+  return ex;
+}
+function pontuarRecomendacoes(sementes,respostas,excluidos){
+  const mapa=new Map();
+  for(const {semente,fonte,resultados} of respostas){
+    (resultados||[]).forEach((filme,idx)=>{
+      if(!filme||filme.tmdb_id==null)return;
+      const k=chaveDe(filme);
+      if(excluidos.has(k))return;
+      let item=mapa.get(k);
+      if(!item){item={filme,pontos:0,fontes:new Map()};mapa.set(k,item)}
+      const base=semente.peso*(fonte==="similar"?0.7:1)/(1+idx*0.08);
+      item.pontos+=base;
+      const sk=chaveDe(semente.filme);
+      if(!item.fontes.has(sk))item.fontes.set(sk,{
+        chave:sk,titulo:semente.filme.title,ehFavorito:semente.ehFavorito,
+        rating:semente.rating,curtiu:semente.curtiu,peso:semente.peso});
+    });
+  }
+  const lista=[...mapa.values()];
+  for(const item of lista){
+    const va=item.filme.vote_average;
+    if(va>6)item.pontos+=(va-6)*0.06;
+    item.fontes=[...item.fontes.values()]
+      .sort((a,b)=>(b.ehFavorito-a.ehFavorito)||(b.peso-a.peso));
+    item.pontos+=Math.max(0,item.fontes.length-1)*0.35;
+  }
+  lista.sort((a,b)=>b.pontos-a.pontos);
+  const max=lista[0]?.pontos||1;
+  for(const item of lista)
+    item.match=Math.min(98,Math.round(62+36*(item.pontos/max)));
+  return lista.slice(0,90);
+}
+function selecionarBalanceado(lista,total){
+  const metade=Math.ceil(total/2);
+  const filmes=lista.filter(i=>tipoDe(i.filme)==="movie");
+  const series=lista.filter(i=>tipoDe(i.filme)==="tv");
+  const escolhidos=[...filmes.slice(0,metade),...series.slice(0,total-metade)];
+  if(escolhidos.length<total){
+    const usados=new Set(escolhidos.map(i=>chaveDe(i.filme)));
+    for(const item of lista){
+      if(escolhidos.length>=total)break;
+      if(!usados.has(chaveDe(item.filme)))escolhidos.push(item);
+    }
+  }
+  return escolhidos.sort((a,b)=>b.pontos-a.pontos);
+}
+function motivoCurto(item){
+  const t=item.fontes.map(f=>f.titulo);
+  if(!t.length)return"";
+  if(t.length===1)return"Por "+t[0];
+  if(t.length===2)return"Por "+t[0]+" e "+t[1];
+  return"Por "+t[0]+", "+t[1]+" e mais "+(t.length-2);
+}
+async function carregarRecomendacoes(){
+  const sementes=sementesRecomendacao();
+  recCache.sementes=sementes;
+  if(!sementes.length){recCache.chave="vazio";recCache.lista=[];return[]}
+  const chave=sementes.map(s=>chaveDe(s.filme)+":"+s.peso.toFixed(2)).join("|");
+  if(recCache.chave===chave)return recCache.lista;
+  await carregarGeneros();
+  const respostas=[];
+  await Promise.all(sementes.flatMap(semente=>
+    ["recommendations","similar"].map(async fonte=>{
+      try{
+        const tipo=tipoDe(semente.filme);
+        const d=await tmdb("/"+tipo+"/"+semente.filme.tmdb_id+"/"+fonte);
+        respostas.push({semente,fonte,
+          resultados:(d.results||[]).slice(0,20).map(m=>normalizarObra(m,tipo))});
+      }catch(e){/* uma semente falhar não derruba a lista */}
+    })));
+  const lista=pontuarRecomendacoes(sementes,respostas,new Set());
+  lista.forEach(i=>{if(!S.filmeCache[chaveDe(i.filme)]?.completo)S.filmeCache[chaveDe(i.filme)]=i.filme});
+  recCache.chave=chave;recCache.lista=lista;
+  return lista;
+}
+function recomendacoesAtuais(){
+  const ex=excluidosRecomendacao();
+  return recCache.lista.filter(i=>!ex.has(chaveDe(i.filme)));
+}
+function celulaRecomendado(item){
+  const f=item.filme;
+  return '<button class="poster-cell rec-cell" data-rec="'+chaveDe(f)+'" aria-label="'+esc(f.title)+', '+item.match+'% de match">'+
+    '<span class="rec-poster">'+posterHTML(f)+'<span class="match-badge">'+item.match+'%</span></span>'+
+    '<span class="rec-titulo">'+esc(f.title)+'</span>'+
+    '<span class="rec-motivo">'+esc(motivoCurto(item))+'</span></button>';
+}
+function ligarRecomendados(){
+  $$("[data-rec]").forEach(b=>b.onclick=()=>{
+    const item=recomendacoesAtuais().find(i=>chaveDe(i.filme)===b.dataset.rec);
+    if(item)abrirRecomendado(item);
+  });
+}
+function abrirRecomendado(item){
+  const f=item.filme,ehSerie=tipoDe(f)==="tv";
+  const motivos=item.fontes.map(fonte=>'<li>'+
+    (fonte.ehFavorito?"Porque você favoritou <strong>"+esc(fonte.titulo)+"</strong>"
+      :fonte.rating>=8?"Porque você deu <strong>"+fmtNota(fonte.rating)+"</strong> para <strong>"+esc(fonte.titulo)+"</strong>"
+      :"Porque você curtiu <strong>"+esc(fonte.titulo)+"</strong>")+'</li>').join("");
+  abrirFolha(
+    '<div style="display:flex;gap:16px;align-items:flex-start">'+
+      '<span style="width:92px;flex:none">'+posterHTML(f)+'</span>'+
+      '<div style="min-width:0;flex:1"><p class="tiny muted" style="letter-spacing:.08em;font-weight:700">RECOMENDADO PARA VOCÊ</p>'+
+      '<h2 class="serif" style="font-weight:600;margin-top:4px">'+esc(f.title)+'</h2>'+
+      '<p class="tiny muted" style="margin-top:4px">'+esc([(ehSerie?"Série":"Filme"),f.year,(f.genres||[]).slice(0,2).map(g=>g.name).join(", "),
+        f.vote_average?"TMDB "+fmtNota(Math.round(f.vote_average*10)/10):null].filter(Boolean).join(" · "))+'</p>'+
+      '<p style="margin-top:10px"><span class="rec-match">'+item.match+'%</span> <span class="small muted">de match com seu gosto</span></p>'+
+      '</div></div>'+
+    '<ul class="rec-motivos" style="margin-top:18px;list-style:none;padding:0">'+motivos+'</ul>'+
+    (f.overview?'<p class="small muted" style="margin-top:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">'+esc(f.overview)+'</p>':"")+
+    '<div class="rec-acoes" style="margin-top:20px">'+
+      '<button class="btn btn-amber" id="rec-quero">+ Quero ver</button>'+
+      '<button class="btn btn-ghost" id="rec-javi">Já vi</button>'+
+      '<button class="btn btn-ghost" id="rec-nao">Não tenho interesse</button>'+
+      '<a class="btn-quiet" href="'+rotaObra(f)+'">Ver detalhes →</a>'+
+    '</div>');
+  $("#rec-quero").onclick=async e=>{
+    e.currentTarget.disabled=true;
+    try{
+      await alternarQueroVer(f);
+      fecharFolha();toast("Adicionado ao Quero ver");render();
+    }catch(err){toast("Não deu: "+err.message);e.currentTarget.disabled=false}
+  };
+  $("#rec-javi").onclick=()=>abrirRegistrar(f);
+  $("#rec-nao").onclick=()=>{
+    descartarRecomendado(f);
+    fecharFolha();toast("Beleza, não mostro mais esse");render();
+  };
+}
+async function telaRecomendados(){
+  if(!recCache.lista.length&&recCache.chave===null)
+    casca("inicio",'<main class="wrap"><div class="stack" data-recomendados><h1 class="page-title">Recomendado para você</h1>'+
+      '<p class="muted">Cruzando seus favoritos e notas altas…</p>'+
+      '<div class="grid-posters">'+'<div class="skel"></div>'.repeat(6)+'</div></div></main>');
+  await carregarRecomendacoes();
+  const sementes=recCache.sementes;
+  const favoritos=sementes.filter(s=>s.ehFavorito);
+  let lista=recomendacoesAtuais();
+  if(recEstado.tipo==="filmes")lista=lista.filter(i=>tipoDe(i.filme)==="movie");
+  if(recEstado.tipo==="series")lista=lista.filter(i=>tipoDe(i.filme)==="tv");
+  if(recEstado.semente)
+    lista=lista.filter(i=>i.fontes.some(f=>f.chave===recEstado.semente));
+  lista=recEstado.tipo==="tudo"&&!recEstado.semente
+    ?selecionarBalanceado(lista,Math.max(30,recEstado.mostrar))
+    :lista;
+  const visiveis=lista.slice(0,recEstado.mostrar);
+  const chipTipo=(v,l)=>'<button class="chip '+(recEstado.tipo===v?"on":"")+'" data-rec-tipo="'+v+'">'+l+'</button>';
+  const chipSemente=(v,l)=>'<button class="chip '+(recEstado.semente===v?"on":"")+'" data-rec-semente="'+esc(v)+'">'+esc(l)+'</button>';
+  let corpo;
+  if(!sementes.length){
+    corpo='<section class="empty"><div><h2 class="serif" style="font-size:26px;font-weight:500">Ainda não conheço seu gosto</h2>'+
+      '<p class="small muted" style="max-width:320px;margin:10px auto 0">Favorite filmes e séries ou avalie com 8 ou mais — as recomendações nascem daí.</p></div>'+
+      '<button class="btn btn-amber" data-acao="registrar">Registrar um título</button></section>';
+  }else if(!visiveis.length){
+    corpo='<p class="muted" style="padding:24px 0">Nada por aqui com esse filtro. Tenta outro favorito ou volta pra Tudo.</p>';
+  }else{
+    corpo='<div class="grid-posters">'+visiveis.map(celulaRecomendado).join("")+'</div>'+
+      (lista.length>visiveis.length
+        ?'<p style="text-align:center"><button class="btn btn-ghost" id="rec-mais">Mostrar mais</button></p>':"");
+  }
+  casca("inicio",'<main class="wrap"><div class="stack" data-recomendados style="gap:22px">'+
+    '<header><p class="small muted"><a href="#/inicio">← Início</a></p>'+
+    '<h1 class="page-title" style="margin-top:8px">Recomendado para você</h1>'+
+    (sementes.length?'<p class="muted" style="margin-top:6px;font-size:14px">A partir dos seus favoritos e do que você avaliou bem. Quem aparece por vários deles sobe no match.</p>':"")+
+    '</header>'+
+    (sementes.length?'<div class="chips" role="group" aria-label="Tipo">'+
+      chipTipo("tudo","Tudo")+chipTipo("filmes","Filmes")+chipTipo("series","Séries")+'</div>':"")+
+    (favoritos.length?'<div class="chips" role="group" aria-label="Por favorito">'+
+      chipSemente("","Todos os favoritos")+
+      favoritos.map(s=>chipSemente(chaveDe(s.filme),"Por "+s.filme.title)).join("")+'</div>':"")+
+    corpo+'</div></main>');
+  $$("[data-rec-tipo]").forEach(b=>b.onclick=()=>{
+    recEstado.tipo=b.dataset.recTipo;recEstado.mostrar=18;telaRecomendados()});
+  $$("[data-rec-semente]").forEach(b=>b.onclick=()=>{
+    recEstado.semente=b.dataset.recSemente;recEstado.mostrar=18;telaRecomendados()});
+  const mais=$("#rec-mais");
+  if(mais)mais.onclick=()=>{recEstado.mostrar+=18;telaRecomendados()};
+  ligarRecomendados();
+}
+
 
 async function salvarRegistro(dados,existenteId){
   dados={media_type:"movie",status:null,...dados};
@@ -718,6 +949,14 @@ function demoTmdb(path,params={}){
     fonte.forEach(f=>f.genres.forEach(g=>map[g.id]=g));
     return Promise.resolve({genres:Object.values(map)});
   }
+  const mRec=path.match(/^\/(movie|tv)\/(\d+)\/(recommendations|similar)$/);
+  if(mRec){
+    const tipo=mRec[1],id=Number(mRec[2]);
+    const fonte=DEMO_OBRAS.filter(f=>f.media_type===tipo&&f.tmdb_id!==id);
+    const giro=fonte.length?id%fonte.length:0;
+    const lista=[...fonte.slice(giro),...fonte.slice(0,giro)];
+    return Promise.resolve({results:lista.map(f=>({...f,id:f.tmdb_id,media_type:f.media_type}))});
+  }
   const mImg=path.match(/^\/(movie|tv)\/(\d+)\/images$/);
   if(mImg)return Promise.resolve({posters:[]});
   const mDet=path.match(/^\/(movie|tv)\/(\d+)$/);
@@ -809,6 +1048,7 @@ async function render(){
     else if(r.nome==="lista")telaLista(r.param);
     else if(r.nome==="filme")await telaFilme(Number(r.param),"movie");
     else if(r.nome==="serie")await telaFilme(Number(r.param),"tv");
+    else if(r.nome==="recomendados")await telaRecomendados();
     else if(r.nome==="perfil")telaPerfil();
     else await telaInicio();
   }catch(e){
@@ -934,6 +1174,7 @@ function secaoVaziaInicio(){
 async function telaInicio(){
   const ultimos=S.diary.slice(0,6);
   const quero=S.watchlist.slice(0,6);
+  const recPromise=carregarRecomendacoes().catch(()=>[]);
   let destaque=null;
   try{
     const d=await tmdb("/discover/movie",{sort_by:"popularity.desc",region:"BR"});
@@ -970,6 +1211,13 @@ async function telaInicio(){
       '<div class="grid-posters">'+ultimos.map(e=>posterLink(filmeDe(e),
         (e.rating!=null?notaSelo(e.rating):"")+(tipoDe(e)==="tv"&&e.status?' <span class="status-badge">'+esc(STATUS_SERIE[e.status]||e.status)+"</span>":"")+(e.liked?' <span class="heart-on">'+heartSVG(true,13)+"</span>":""))).join("")+"</div></section>";
   }
+  await recPromise;
+  const recomendados=selecionarBalanceado(recomendacoesAtuais(),6);
+  if(recomendados.length){
+    html+='<section class="sec" data-recomendados><div class="sec-head"><h2>Recomendado para você</h2><a href="#/recomendados">Ver tudo →</a></div>'+
+      '<p class="small muted" style="margin-top:-8px">A partir dos seus favoritos e notas altas.</p>'+
+      '<div class="grid-posters">'+recomendados.map(celulaRecomendado).join("")+"</div></section>";
+  }
   if(quero.length){
     html+='<section class="sec"><div class="sec-head"><h2>Quero ver</h2><a href="#/biblioteca">Ver tudo →</a></div>'+
       '<div class="grid-posters">'+quero.map(w=>posterLink(filmeDe(w),esc(filmeDe(w).title))).join("")+"</div></section>";
@@ -987,6 +1235,7 @@ async function telaInicio(){
   }
   html+="</div></main>";
   casca("inicio",html);
+  ligarRecomendados();
 }
 
 /* ================= buscar ================= */
