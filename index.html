@@ -192,10 +192,25 @@ footer.site a{color:var(--soft);font-weight:600}
 .film-head h1{font:600 30px/1.12 Newsreader,Georgia,serif}
 @media(min-width:900px){.film-head h1{font-size:44px}}
 .film-meta{font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
-.film-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;position:relative}
-.act{min-height:48px;padding:0 18px;border-radius:var(--r-btn);background:var(--surface);border:1px solid var(--line);font-weight:600;display:inline-flex;align-items:center;gap:8px}
-.act.on{border-color:var(--text)}
+/* cartão de ações (protótipo cena-acoes-filme aprovado) */
+.film-actions{position:relative;margin-top:22px;background:rgba(23,29,39,.92);border:1px solid rgba(242,239,233,.08);border-radius:var(--r-card);padding:12px;display:flex;flex-direction:column;gap:10px;max-width:640px}
+.act-main{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.act{min-height:48px;padding:0 14px;border-radius:var(--r-btn);background:var(--surface2);border:1px solid var(--line);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;white-space:nowrap}
+.act.on{border-color:var(--amber);color:var(--amber)}
+.act.on svg{fill:currentColor}
 .act.primary{background:var(--amber);color:var(--bg);border-color:var(--amber);font-weight:700}
+.act.primary .chev{font-size:12px;line-height:1}
+.act-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.act-tile{min-height:62px;padding:10px 4px 8px;border-radius:var(--r-btn);background:var(--surface2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:600;color:var(--soft);min-width:0}
+.act-tile svg{flex:none}
+.act-tile.on{border-color:var(--amber);color:var(--amber)}
+.act-tile.on svg{fill:currentColor}
+.act-tile.on .heart-ic svg{fill:#FF6F61}
+.act-rare{display:flex;border-top:1px solid rgba(242,239,233,.08);padding-top:2px}
+.act-rare button{flex:1;min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);min-width:0;white-space:nowrap}
+.act-rare button+button{border-left:1px solid rgba(242,239,233,.08)}
+.act-rare svg{width:17px;height:17px;flex:none}
+@media(min-width:900px){.film-actions{max-width:560px}}
 .tabs{display:flex;gap:8px;margin-top:28px;border-bottom:1px solid rgba(242,239,233,.08)}
 .tabs button{min-height:44px;padding:0 6px;margin-right:18px;color:var(--muted);font-weight:600;border-bottom:2px solid transparent}
 .tabs button.on{color:var(--text);border-bottom-color:var(--text)}
@@ -1115,6 +1130,7 @@ async function telaFilme(id,tipo){
   const quero=noQueroVer(id,tipo);
   const desejo=nosDesejos(id,tipo);
   const fav=favoritoPos(id,tipo);
+  const emLista=S.listItems.some(i=>i.tmdb_id===id&&tipoDe(i)===tipo);
   const cont=S.continuar.find(c=>c.tmdb_id===id&&tipoDe(c)===tipo);
   const backdrop=filme.backdrop_path?IMG+"w1280"+filme.backdrop_path:null;
   const meta=ehSerie
@@ -1178,23 +1194,49 @@ async function telaFilme(id,tipo){
     '<p class="film-meta">'+esc(meta)+"</p>"+
     (ultima?.rating!=null?'<p class="nota-grande" style="margin-top:10px"><b>'+fmtNota(ultima.rating)+'<span>/10</span></b>'+starsHTML(ultima.rating,18)+'<span class="small muted">sua nota</span></p>':"")+
     "</div></div>"+
-    '<div class="film-actions">'+
-      '<button class="act primary" id="f-registrar">'+ICON.eye+
-        (ehSerie?(ultima?"Editar registro":"Registrar série"):(entradas.length?"Registrar de novo":"Assistido"))+"</button>"+
-      '<button class="act '+(quero?"on":"")+'" id="f-quero">'+ICON.bookmark+(quero?"No Quero ver":"Quero ver")+"</button>"+
-      '<button class="act '+(desejo?"on":"")+'" id="f-desejo" aria-pressed="'+desejo+'">'+ICON.bookmark+(desejo?"Na Lista de desejos":"Lista de desejos")+"</button>"+
-      '<button class="act" id="f-coracao" aria-label="Curtir">'+heartSVG(Boolean(ultima?.liked),20)+(ultima?.liked?"Curtido":"Curtir")+"</button>"+
-      '<button class="act" id="f-lista">'+ICON.list+"Lista</button>"+
-      '<button class="act" id="f-fav">'+(fav?"★ Favorito "+fav:"☆ Favorito")+"</button>"+
-      '<button class="act" id="f-capa">'+ICON.image+"Trocar capa</button>"+
-      (ehSerie?"":'<button class="act" id="f-continuar">'+ICON.play+(cont?"Parou em "+fmtDur(cont.position_minutes):"Marcar onde parei")+"</button>")+
+    '<div class="film-actions" data-acoes-cartao>'+
+      '<div class="act-main">'+
+        '<button class="act primary" id="f-registrar" '+(ehSerie?'aria-haspopup="true"':"")+'>'+ICON.eye+
+          (ehSerie?(ultima?.status?STATUS_SERIE[ultima.status]:"Registrar série"):(entradas.length?"Registrar de novo":"Assistido"))+
+          (ehSerie?'<span class="chev" aria-hidden="true">▾</span>':"")+"</button>"+
+        '<button class="act '+(quero?"on":"")+'" id="f-quero" aria-pressed="'+quero+'">'+ICON.bookmark+(quero?"No Quero ver":"Quero ver")+"</button>"+
+      "</div>"+
+      '<div class="act-grid">'+
+        '<button class="act-tile '+(desejo?"on":"")+'" id="f-desejo" aria-pressed="'+desejo+'" aria-label="Lista de desejos">'+ICON.bookmark+"<span>Desejos</span></button>"+
+        '<button class="act-tile '+(ultima?.liked?"on":"")+'" id="f-coracao" aria-pressed="'+Boolean(ultima?.liked)+'" aria-label="Curtir"><span class="heart-ic">'+heartSVG(Boolean(ultima?.liked),20)+"</span><span>"+(ultima?.liked?"Curtido":"Curtir")+"</span></button>"+
+        '<button class="act-tile '+(emLista?"on":"")+'" id="f-lista" aria-label="Adicionar a uma lista">'+ICON.list+"<span>Lista</span></button>"+
+        '<button class="act-tile '+(fav?"on":"")+'" id="f-fav" aria-label="Favorito">'+starSVG(Boolean(fav),20)+"<span>"+(fav?"Favorito "+fav:"Favorito")+"</span></button>"+
+      "</div>"+
+      '<div class="act-rare">'+
+        '<button id="f-capa">'+ICON.image+"Trocar capa</button>"+
+        (ehSerie?"":'<button id="f-continuar">'+ICON.play+(cont?"Parou em "+fmtDur(cont.position_minutes):"Marcar onde parei")+"</button>")+
+      "</div>"+
     "</div></div>"+
     '<div class="tabs" role="tablist">'+[["sinopse","Sinopse"],["elenco","Elenco"],["onde","Onde ver"]]
       .map(([id2,l])=>'<button role="tab" class="'+(filmeAba===id2?"on":"")+'" data-aba-filme="'+id2+'">'+l+"</button>").join("")+"</div>"+
     '<div style="padding:24px 0 8px">'+abaHTML+"</div>"+
     '<div class="stack" style="gap:28px;margin-top:20px">'+sessoes+"</div></main>");
   $$("[data-aba-filme]").forEach(b=>b.onclick=()=>{filmeAba=b.dataset.abaFilme;telaFilme(id,tipo)});
-  $("#f-registrar").onclick=()=>abrirRegistrar(filme);
+  $("#f-registrar").onclick=()=>{
+    if(!ehSerie){abrirRegistrar(filme);return}
+    abrirFolha('<h2>'+esc(filme.title)+'</h2><p class="small muted" style="margin-top:6px">Como está esta série para você?</p>'+
+      '<div class="form">'+
+      Object.entries(STATUS_SERIE).map(([v,l])=>'<button class="btn '+(ultima?.status===v?"btn-amber":"btn-ghost")+'" data-status-serie="'+v+'">'+l+"</button>").join("")+
+      '<button class="btn btn-ghost" id="serie-editar">'+(ultima?"Editar registro (nota, review…)":"Registrar com nota e review")+"</button>"+
+      "</div>");
+    $$("[data-status-serie]").forEach(b=>b.onclick=async()=>{
+      const status=b.dataset.statusSerie;
+      if(!ultima){abrirRegistrar(filme,{status});return}
+      b.disabled=true;
+      try{
+        await salvarRegistro({tmdb_id:id,media_type:"tv",status,film:snapshot(filme),watched_on:ultima.watched_on,
+          rating:ultima.rating,liked:ultima.liked,review:ultima.review,tags:ultima.tags||[],rewatch:false,
+          with_whom:ultima.with_whom,where_watched:ultima.where_watched},ultima.id);
+        fecharFolha();toast("Status: "+STATUS_SERIE[status]);telaFilme(id,tipo);
+      }catch(err){toast("Não deu: "+err.message);b.disabled=false}
+    });
+    $("#serie-editar").onclick=()=>abrirRegistrar(filme);
+  };
   $("#f-quero").onclick=async e=>{
     e.currentTarget.disabled=true;
     try{const agora=await alternarQueroVer(filme);toast(agora?"Adicionado ao Quero ver":"Removido do Quero ver");telaFilme(id,tipo)}
