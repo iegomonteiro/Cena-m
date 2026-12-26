@@ -881,19 +881,27 @@ body.no-anim .pessoa-esqueleto{animation:none}
   #topico-esconder{margin-left:auto;min-height:40px;padding:0 16px}
 }
 /* ===== amizade ===== */
-.amigo-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(242,239,233,.07)}
+.amigo-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(242,239,233,.07)}
 .amigo-row:last-child{border-bottom:0}
-.amigo-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.amigo-nome{font-weight:700;font-size:15px;line-height:1.3;color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amigo-user{font-size:12.5px;color:var(--muted)}
-.amigo-acoes{display:flex;gap:8px;align-items:center;flex:none}
-.btn-amizade{min-height:40px;padding:0 15px;border-radius:99px;font:700 13px Inter,system-ui,sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--text);white-space:nowrap}
+.amigo-id{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.amigo-nome{font-weight:700;font-size:14.5px;line-height:1.3;color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amigo-user{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amigo-acoes{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:none}
+.amigo-acoes-coluna{flex-direction:column;align-items:flex-end;gap:1px}
+.amigo-estado{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.amigo-estado::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.amigo-estado.amigos{color:var(--accent)}
+.btn-amizade{min-height:36px;padding:0 13px;border-radius:99px;font:700 12.5px Inter,system-ui,sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--text);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .btn-amizade.principal{background:var(--accent);border-color:transparent;color:var(--bg)}
 .btn-amizade:disabled{opacity:.6}
+.btn-cancelar-amizade{min-height:28px;padding:0 2px;background:none;border:0;font:600 12px Inter,system-ui,sans-serif;color:var(--muted);white-space:nowrap}
+.amigo-selo-acoes{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn-desfazer-amizade{background:none;border:0;padding:4px 0;font:600 12.5px Inter,system-ui,sans-serif;color:#F87171;white-space:nowrap}
+.perfil-stats-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .amigos-perfil-lista{display:flex;flex-wrap:wrap;gap:10px}
 .amigo-chip{display:flex;flex-direction:column;align-items:center;gap:6px;width:64px;color:var(--text);text-decoration:none}
 .amigo-chip span{font-size:12px;font-weight:600;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.avatar-pessoa{width:48px;height:48px;border-radius:50%;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font:800 19px Inter,system-ui,sans-serif;color:#fff;border:1px solid var(--line)}
+.avatar-pessoa{width:40px;height:40px;border-radius:50%;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font:800 16px Inter,system-ui,sans-serif;color:#fff;border:1px solid var(--line)}
 .avatar-pessoa img{width:100%;height:100%;object-fit:cover;display:block}
 .avatar-pessoa.grande{width:72px;height:72px;font-size:28px}
 .aviso-avatar{flex:none;width:42px;height:63px;display:flex;align-items:center;justify-content:center}
@@ -907,7 +915,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular></div>
+<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -8222,10 +8230,10 @@ function botoesAmizadeHTML(p){
   const id=p.outro_id||p.id,rel=p.relacao||
     (p.status==="accepted"?"amigos":p.direcao==="enviada"?"enviada":"recebida");
   if(rel==="amigos")
-    return '<a class="btn-amizade" href="'+rotaAmigo(p)+'">Amigos</a>';
+    return '<span class="amigo-estado amigos">Amigos</span>';
   if(rel==="enviada")
-    return '<button type="button" class="btn-amizade" disabled>Solicitação enviada</button>'+
-      '<button type="button" class="btn-quiet" data-amizade="remover" data-outro="'+id+'">Cancelar</button>';
+    return '<span class="amigo-estado">Solicitação enviada</span>'+
+      '<button type="button" class="btn-cancelar-amizade" data-amizade="remover" data-outro="'+id+'">Cancelar</button>';
   if(rel==="recebida")
     return '<button type="button" class="btn-amizade principal" data-amizade="aceitar" data-outro="'+id+'">Aceitar</button>'+
       '<button type="button" class="btn-amizade" data-amizade="recusar" data-outro="'+id+'">Recusar</button>';
@@ -8237,7 +8245,7 @@ function linhaPessoaHTML(p){
     '<span class="amigo-id"><a class="amigo-nome" href="'+rotaAmigo(p)+'">'+
       esc(p.display_name||"Sem nome")+"</a>"+
     (p.username?'<span class="amigo-user">@'+esc(p.username)+"</span>":"")+"</span>"+
-    '<span class="amigo-acoes">'+botoesAmizadeHTML(p)+"</span></div>";
+    '<span class="amigo-acoes'+((p.relacao==="enviada"||(p.status==="pending"&&p.direcao==="enviada"))?" amigo-acoes-coluna":"")+'">'+botoesAmizadeHTML(p)+"</span></div>";
 }
 function ligarBotoesAmizade(aoMudar){
   $$("[data-amizade]").forEach(b=>b.onclick=async()=>{
@@ -8314,9 +8322,15 @@ async function telaAmigos(){
     const {data,error}=await sb.rpc("cena_buscar_pessoas",{p_termo:termo});
     if(ultimoTermo!==termo||!document.body.contains(el))return;
     if(error){el.innerHTML='<p class="small muted">Não deu pra buscar agora. Tenta de novo.</p>';return}
-    el.innerHTML=(data&&data.length)
-      ?"<div>"+data.map(linhaPessoaHTML).join("")+"</div>"
-      :'<p class="small muted">Ninguém encontrado com “'+esc(termo)+'”. Confere o @usuário — a pessoa precisa ter conta no CENA.</p>';
+    const jaNasListas=new Set(S.amizades.map(a=>a.outro_id));
+    const novos=(data||[]).filter(p=>!jaNasListas.has(p.id));
+    const repetidos=(data||[]).length-novos.length;
+    el.innerHTML=novos.length
+      ?"<div>"+novos.map(linhaPessoaHTML).join("")+"</div>"+
+        (repetidos?'<p class="small muted">Quem já está nas suas solicitações ou amigos aparece nas listas abaixo.</p>':"")
+      :repetidos
+        ?'<p class="small muted">Essa pessoa já está nas suas solicitações ou amigos, nas listas abaixo.</p>'
+        :'<p class="small muted">Ninguém encontrado com “'+esc(termo)+'”. Confere o @usuário — a pessoa precisa ter conta no CENA.</p>';
     ligarBotoesAmizade(async()=>{desenharListas();await buscar()});
   };
   $("#amigos-busca").addEventListener("input",()=>{
@@ -8351,7 +8365,7 @@ async function telaAmigo(chave){
       '<div class="amigo-row">'+avatarPessoaHTML(p,true)+
       '<span class="amigo-id"><span class="amigo-nome">'+esc(p.display_name||"Sem nome")+"</span>"+
       (p.username?'<span class="amigo-user">@'+esc(p.username)+"</span>":"")+"</span>"+
-      '<span class="amigo-acoes">'+botoesAmizadeHTML({...p,relacao:rel})+"</span></div>"+
+      '<span class="amigo-acoes'+(rel==="enviada"?" amigo-acoes-coluna":"")+'">'+botoesAmizadeHTML({...p,relacao:rel})+"</span></div>"+
       '<p class="small muted">'+(rel==="enviada"
         ?"Solicitação enviada. Quando "+esc(String(p.display_name||"a pessoa").trim().split(/\s+/)[0])+" aceitar, o diário dela aparece aqui."
         :rel==="recebida"
@@ -8380,7 +8394,8 @@ async function telaAmigo(chave){
       '<div class="perfil-banner'+(p.capa_url&&!/image\.tmdb\.org/.test(p.capa_url)?" perfil-banner-upload":"")+'">'+
         imgNitidaHTML(p.capa_url,"")+"</div>"+
       '<div class="perfil-topo">'+avatarPessoaHTML(p,true)+
-      '<span class="selo-privacidade">Amigos</span></div>'+
+      '<span class="amigo-selo-acoes"><span class="selo-privacidade">Amigos</span>'+
+      '<button type="button" class="btn-desfazer-amizade" id="amigo-desfazer">Desfazer amizade</button></span></div>'+
       '<div class="perfil-id" style="margin-top:10px">'+
       '<div class="perfil-nome-linha"><h1 class="profile-name">'+esc(p.display_name||"Sem nome")+"</h1></div>"+
       '<p class="profile-meta">'+(p.username?"@"+esc(p.username)+" · ":"")+
@@ -8394,7 +8409,7 @@ async function telaAmigo(chave){
             esc(String(p.link).replace(/^https?:\/\//,""))+"</a>":"")+"</p>"
         :"")+
       "</div></header>"+
-    '<div class="perfil-stats">'+
+    '<div class="perfil-stats perfil-stats-4">'+
       '<div class="ano-item"><b>'+(resumo.registros||0)+'</b><span>registros</span></div>'+
       '<div class="ano-item"><b>'+(resumo.filmes||0)+'</b><span>filmes</span></div>'+
       '<div class="ano-item"><b>'+(resumo.series||0)+'</b><span>séries</span></div>'+
@@ -8422,7 +8437,6 @@ async function telaAmigo(chave){
           (n?'<span class="bar-seg filme" style="width:'+Math.round(n/maxDist*100)+'%"></span>':"")+
           "</span><span>"+n+"</span></div>").join("")+"</div></section>"
       :"")+
-    '<p><button type="button" class="btn-quiet" id="amigo-desfazer">Desfazer amizade</button></p>'+
     "</div></main>");
   $("#amigo-desfazer").onclick=async()=>{
     if(!confirm("Desfazer amizade com "+(p.display_name||"essa pessoa")+"? Vocês deixam de ver o diário um do outro."))return;
