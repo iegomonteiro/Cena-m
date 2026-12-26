@@ -373,8 +373,8 @@ footer.site a{color:var(--soft);font-weight:600}
 .stream-chegando{color:var(--amber);border-color:rgba(245,181,68,.45);background:rgba(245,181,68,.1)}
 .stream-vod{color:#A8CCFF;border-color:rgba(120,180,255,.4);background:rgba(120,180,255,.1)}
 /* filme */
-/* fundo da obra: faixa superior desfocada que derrete no fundo da página
-   (tratamento aprovado no protótipo cena-fundo-da-obra) */
+/* fundo da obra: faixa superior com blur leve (foto ainda reconhecível)
+   que derrete no fundo da página; imagem sempre alternativa ao pôster */
 .film-hero{position:relative;margin:-28px -20px 0;padding:28px 20px 0;overflow:hidden;background:linear-gradient(180deg,#141A25,var(--bg) 340px)}
 @media(min-width:900px){.film-hero{margin:-40px -56px 0;padding:40px 56px 0}}
 .film-hero.com-faixa{padding-top:118px}
@@ -382,11 +382,9 @@ footer.site a{color:var(--soft);font-weight:600}
 .film-backdrop{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .film-backdrop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
 .film-backdrop.faixa{bottom:auto;height:308px}
-.film-backdrop.faixa img{filter:blur(14px) saturate(.92) brightness(.86);transform:scale(1.12);transform-origin:center 18%;will-change:transform}
-@media(min-width:900px){.film-backdrop.faixa{height:438px}.film-backdrop.faixa img{filter:blur(18px) saturate(.92) brightness(.86);transform:scale(1.08)}}
-.film-backdrop.faixa::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,14,19,.30),rgba(11,14,19,.08) 46%,rgba(11,14,19,.46)),linear-gradient(180deg,rgba(11,14,19,.18) 0%,rgba(11,14,19,.28) 34%,rgba(11,14,19,.72) 68%,var(--bg) 100%)}
-.film-backdrop.reserva img{filter:blur(12px) brightness(.45);transform:scale(1.12)}
-.film-backdrop.reserva::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,14,19,.25),var(--bg) 92%)}
+.film-backdrop.faixa img{filter:blur(6px) saturate(.96) brightness(.92);transform:scale(1.05);transform-origin:center 18%;will-change:transform}
+@media(min-width:900px){.film-backdrop.faixa{height:438px}.film-backdrop.faixa img{filter:blur(8px) saturate(.96) brightness(.92);transform:scale(1.04)}}
+.film-backdrop.faixa::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,14,19,.22),rgba(11,14,19,.04) 46%,rgba(11,14,19,.36)),linear-gradient(180deg,rgba(11,14,19,.10) 0%,rgba(11,14,19,.20) 34%,rgba(11,14,19,.68) 68%,var(--bg) 100%)}
 .film-hero.com-faixa .film-head h1,.film-hero.com-faixa .film-meta{text-shadow:0 2px 18px rgba(0,0,0,.72),0 1px 3px rgba(0,0,0,.8)}
 .film-hero.com-faixa .film-head .poster{box-shadow:0 18px 42px rgba(0,0,0,.55)}
 .film-head{position:relative;display:flex;gap:16px;align-items:flex-end}
@@ -1951,6 +1949,8 @@ function normalizarObra(m,tipo){
     original_title:m.original_title||m.original_name||"",
     year:data?Number(String(data).slice(0,4)):null,
     release_date:data,poster_path:m.poster_path||null,backdrop_path:m.backdrop_path||null,
+    fundos_alternativos:(m.images?.backdrops||[]).map(i=>({file_path:i.file_path,vote_average:i.vote_average||0,vote_count:i.vote_count||0,iso_639_1:i.iso_639_1||null})),
+    capas_alternativas:(m.images?.posters||[]).map(i=>({file_path:i.file_path,vote_average:i.vote_average||0,vote_count:i.vote_count||0,iso_639_1:i.iso_639_1||null})),
     overview:m.overview||"",runtime:m.runtime||(m.episode_run_time?.[0]||null),
     seasons:m.number_of_seasons??m.seasons_count??null,
     episodes:m.number_of_episodes??m.episodes_count??null,
@@ -1968,7 +1968,7 @@ async function detalhesObra(id,tipo){
   tipo=tipo||"movie";
   const chave=chaveObra(id,tipo);
   if(S.filmeCache[chave]?.completo)return S.filmeCache[chave];
-  const m=await tmdb("/"+tipo+"/"+id,{append_to_response:"credits,watch/providers,external_ids,videos"});
+  const m=await tmdb("/"+tipo+"/"+id,{append_to_response:"credits,watch/providers,external_ids,videos,images",include_image_language:"pt,en,null"});
   const f=normalizarObra(m,tipo);
   f.providers=m["watch/providers"]?.results?.BR||null;
   f.videos=m.videos?.results||[];
@@ -2077,6 +2077,29 @@ function capaURL(filme,tamanho){
   if(escolha?.custom_url)return escolha.custom_url;
   const path=escolha?.poster_path||filme.poster_path;
   return path?IMG+(tamanho||"w500")+path:null;
+}
+/* fundo da página da obra: sempre uma imagem alternativa, nunca o
+   pôster exibido (nem a capa alternativa escolhida). Prefere um
+   backdrop diferente do principal — que muitas vezes repete a cena
+   do cartaz —, sem texto e bem votado; sem backdrop, usa outro
+   cartaz da obra; sem nada diferente, devolve null e fica só o
+   gradiente, em vez de repetir a capa borrada. */
+function escolherFundoObra(filme,escolha){
+  const capaExibida=escolha?.custom_url?null:(escolha?.poster_path||filme.poster_path||null);
+  const ordenar=lista=>lista.slice().sort((a,b)=>
+    ((a.iso_639_1?1:0)-(b.iso_639_1?1:0))||
+    ((b.vote_average||0)-(a.vote_average||0))||
+    ((b.vote_count||0)-(a.vote_count||0)));
+  const vistos=new Set();
+  const fundos=ordenar((filme.fundos_alternativos||[])
+    .concat(filme.backdrop_path?[{file_path:filme.backdrop_path,vote_average:0,vote_count:0,iso_639_1:null}]:[])
+    .filter(i=>i.file_path&&i.file_path!==capaExibida&&!vistos.has(i.file_path)&&vistos.add(i.file_path)));
+  const alternativo=fundos.find(i=>i.file_path!==filme.backdrop_path);
+  if(alternativo)return alternativo.file_path;
+  if(fundos.length)return fundos[0].file_path;
+  const capas=ordenar((filme.capas_alternativas||[])
+    .filter(i=>i.file_path&&i.file_path!==capaExibida));
+  return capas.length?capas[0].file_path:null;
 }
 /* capas rápidas: cada superfície pede o tamanho do espaço que ocupa
    (srcset deixa o aparelho escolher pela densidade da tela) em vez de
@@ -7321,12 +7344,11 @@ async function telaFilme(id,tipo){
   const fav=favoritoPos(id,tipo);
   const emLista=S.listItems.some(i=>i.tmdb_id===id&&tipoDe(i)===tipo);
   const cont=S.continuar.find(c=>c.tmdb_id===id&&tipoDe(c)===tipo);
-  const backdrop=filme.backdrop_path?IMG+"w780"+filme.backdrop_path:null;
-  const backdropSrcset=filme.backdrop_path
-    ?IMG+"w500"+filme.backdrop_path+" 500w, "+IMG+"w780"+filme.backdrop_path+" 780w, "+IMG+"w1280"+filme.backdrop_path+" 1280w"
+  const fundoPath=escolherFundoObra(filme,S.posters[chaveDe(filme)]);
+  const backdrop=fundoPath?IMG+"w780"+fundoPath:null;
+  const backdropSrcset=fundoPath
+    ?IMG+"w500"+fundoPath+" 500w, "+IMG+"w780"+fundoPath+" 780w, "+IMG+"w1280"+fundoPath+" 1280w"
     :null;
-  /* sem backdrop: a capa vira o fundo borrado de antes, sem buraco */
-  const reserva=!backdrop?capaURL(filme,"w500"):null;
   const metaPartes=(ehSerie
     ?[filme.year,filme.director?"criação de "+filme.director:null,
       filme.seasons?filme.seasons+" temporada"+(filme.seasons===1?"":"s"):null,
@@ -7381,9 +7403,8 @@ async function telaFilme(id,tipo){
           '<button class="icon-btn" data-excluir="'+e.id+'" aria-label="Excluir registro">×</button></div>';
       }).join("")+"</div></section>"
     :"";
-  casca("buscar",'<main class="wrap"><div class="film-hero'+(backdrop?" com-faixa":"")+'" data-obra-desktop '+(backdrop?"data-fundo-faixa data-fundo-opaco data-fundo-blur":"data-fundo-reserva")+'>'+
+  casca("buscar",'<main class="wrap"><div class="film-hero'+(backdrop?" com-faixa":"")+'" data-obra-desktop '+(backdrop?"data-fundo-faixa data-fundo-opaco data-fundo-blur data-fundo-alternativo":"data-fundo-reserva")+'>'+
     (backdrop?'<div class="film-backdrop faixa" aria-hidden="true"><img src="'+esc(backdrop)+'" srcset="'+esc(backdropSrcset)+'" sizes="(min-width:900px) 900px, 390px" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest(\'.film-hero\').classList.remove(\'com-faixa\');this.parentElement.remove()"></div>'
-      :reserva?'<div class="film-backdrop reserva" aria-hidden="true"><img src="'+esc(reserva)+'" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.parentElement.remove()"></div>'
       :"")+
     '<div class="film-head" data-cabecalho-uniforme>'+posterHTML(filme,"",{prioridade:true,sizes:"(min-width:900px) 210px, 112px"})+
     '<div class="film-head-txt"><h1 class="'+tituloClasse(filme.title).trim()+'">'+esc(filme.title)+"</h1>"+
