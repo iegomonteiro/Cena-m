@@ -996,7 +996,7 @@ if(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_ANON_KEY&&window.supabase){
 }
 const S={
   demo:false,user:null,profile:null,carregando:true,
-  diary:[],watchlist:[],wishlist:[],lists:[],listItems:[],favorites:[],posters:{},continuar:[],
+  diary:[],watchlist:[],wishlist:[],lists:[],listItems:[],favorites:[],posters:{},continuar:[],descartados:[],
   generos:[],generosFilme:[],generosSerie:[],filmeCache:{},amizades:[],amizadesCarregadas:false,rota:{nome:"inicio",param:null}
 };
 const uid=()=>S.user?.id;
@@ -2043,7 +2043,7 @@ async function carregarGeneros(){
 /* ================= dados (Supabase ou exemplo) ================= */
 async function carregarTudo(){
   if(S.demo){carregarDemo();return}
-  const [perfil,diario,quero,desejos,listas,itens,favs,capas,cont]=await Promise.all([
+  const [perfil,diario,quero,desejos,listas,itens,favs,capas,cont,desc]=await Promise.all([
     sb.from("cena_profiles").select("*").eq("id",uid()).maybeSingle(),
     sb.from("cena_diary_entries").select("*").eq("user_id",uid()).order("watched_on",{ascending:false}).order("created_at",{ascending:false}),
     sb.from("cena_watchlist").select("*").eq("user_id",uid()).order("created_at",{ascending:false}),
@@ -2052,7 +2052,8 @@ async function carregarTudo(){
     sb.from("cena_list_items").select("*").eq("user_id",uid()).order("position",{ascending:true}),
     sb.from("cena_favorites").select("*").eq("user_id",uid()).order("position",{ascending:true}),
     sb.from("cena_poster_choices").select("*").eq("user_id",uid()),
-    sb.from("cena_continue_watching").select("*").eq("user_id",uid()).order("updated_at",{ascending:false})
+    sb.from("cena_continue_watching").select("*").eq("user_id",uid()).order("updated_at",{ascending:false}),
+    sb.from("cena_dismissed").select("*").eq("user_id",uid()).order("created_at",{ascending:false})
   ]);
   for(const r of [diario,quero,desejos,listas,itens,favs,capas,cont])if(r.error)throw r.error;
   S.profile=perfil.data||null;
@@ -2067,6 +2068,10 @@ async function carregarTudo(){
   S.listItems=(itens.data||[]).map(normRow);S.favorites=(favs.data||[]).map(normRow);
   S.continuar=(cont.data||[]).map(normRow);
   S.posters={};(capas.data||[]).forEach(c=>S.posters[chaveObra(c.tmdb_id,tipoDe(c))]=c);
+  /* "Não tenho interesse" mora na conta (cena_dismissed); se a tabela
+     ainda não existir neste banco, cai para o aparelho sem quebrar */
+  S.descartados=desc.error?[]:(desc.data||[]).map(normRow);
+  migrarDescartadosLocais().catch(()=>{});
   aplicarAparencia();
 }
 const filmeDe=row=>({...row.film,tmdb_id:row.tmdb_id??row.film?.tmdb_id,media_type:tipoDe(row)});
@@ -2079,14 +2084,73 @@ const favoritoPos=(id,tipo)=>(S.favorites.find(f=>f.tmdb_id===id&&tipoDe(f)===(t
 /* ================= recomendado para você ================= */
 const recCache={chave:null,lista:[],sementes:[]};
 const recEstado={tipo:"tudo",semente:"",mostrar:18};
+/* "Não tenho interesse": guardado na conta (cena_dismissed) e espelhado
+   no aparelho. Antes era só localStorage — trocar de aparelho ou limpar
+   o navegador fazia a recomendação voltar, e os Tópicos nem consultavam. */
 const chaveDescartados=()=>"cena-rec-descartados-"+(uid()||"demo");
-function lerDescartados(){
+function lerDescartadosLocais(){
   try{return new Set(JSON.parse(localStorage.getItem(chaveDescartados())||"[]"))}
   catch(e){return new Set()}
 }
-function descartarRecomendado(filme){
-  const d=lerDescartados();d.add(chaveDe(filme));
+function gravarDescartadosLocais(d){
   try{localStorage.setItem(chaveDescartados(),JSON.stringify([...d]))}catch(e){}
+}
+function lerDescartados(){
+  const d=lerDescartadosLocais();
+  (S.descartados||[]).forEach(r=>d.add(chaveObra(r.tmdb_id,tipoDe(r))));
+  return d;
+}
+const semInteresse=filme=>lerDescartados().has(chaveDe(filme));
+function invalidarCachesDescartados(){
+  /* fileiras, tópicos e pool do Pra hoje guardam itens da sessão:
+     sem invalidar, o descartado voltava pelo cache */
+  if(typeof fileirasCache!=="undefined")fileirasCache.chave=null;
+  if(typeof topicosCache!=="undefined")topicosCache.clear();
+  if(typeof hojePoolExtra!=="undefined"){hojePoolExtra.chave=null;hojePoolExtra.itens=[]}
+  embaralhoSessao.homeAssinatura=null;embaralhoSessao.homeOrdem=null;
+}
+async function migrarDescartadosLocais(){
+  if(S.demo||!uid())return;
+  const noBanco=new Set((S.descartados||[]).map(r=>chaveObra(r.tmdb_id,tipoDe(r))));
+  const faltam=[...lerDescartadosLocais()].filter(k=>!noBanco.has(k));
+  if(!faltam.length)return;
+  const linhas=faltam.map(k=>{
+    const [tipo,id]=k.split(":");
+    const filme=S.filmeCache[k];
+    return {user_id:uid(),tmdb_id:Number(id),media_type:tipo==="tv"?"tv":"movie",
+      film:filme?snapshot(filme):null};
+  }).filter(l=>Number.isFinite(l.tmdb_id));
+  if(!linhas.length)return;
+  const {error}=await sb.from("cena_dismissed").upsert(linhas,
+    {onConflict:"user_id,tmdb_id,media_type",ignoreDuplicates:true});
+  if(!error)linhas.forEach(l=>{
+    if(!S.descartados.some(r=>chaveObra(r.tmdb_id,tipoDe(r))===chaveObra(l.tmdb_id,l.media_type)))
+      S.descartados.unshift({...l,media_type:l.media_type,film:l.film||{}});
+  });
+}
+async function descartarRecomendado(filme){
+  const k=chaveDe(filme);
+  const locais=lerDescartadosLocais();locais.add(k);gravarDescartadosLocais(locais);
+  if(!S.descartados.some(r=>chaveObra(r.tmdb_id,tipoDe(r))===k))
+    S.descartados.unshift({tmdb_id:filme.tmdb_id,media_type:tipoDe(filme),film:snapshot(filme)});
+  invalidarCachesDescartados();
+  if(!S.demo&&uid()){
+    const {error}=await sb.from("cena_dismissed").upsert(
+      {user_id:uid(),tmdb_id:filme.tmdb_id,media_type:tipoDe(filme),film:snapshot(filme)},
+      {onConflict:"user_id,tmdb_id,media_type"});
+    if(error)throw error;
+  }
+}
+async function desfazerDescarte(filme){
+  const k=chaveDe(filme);
+  const locais=lerDescartadosLocais();locais.delete(k);gravarDescartadosLocais(locais);
+  S.descartados=(S.descartados||[]).filter(r=>chaveObra(r.tmdb_id,tipoDe(r))!==k);
+  invalidarCachesDescartados();
+  if(!S.demo&&uid()){
+    const {error}=await sb.from("cena_dismissed").delete()
+      .eq("user_id",uid()).eq("tmdb_id",filme.tmdb_id).eq("media_type",tipoDe(filme));
+    if(error)throw error;
+  }
 }
 /* cartões fechados do Perfil (retrospectiva e perfil de gosto):
    arrastar pro lado dispensa até amanhã — volta na virada do dia,
@@ -2556,9 +2620,16 @@ function abrirRecomendado(item){
     }catch(err){toast("Não deu: "+err.message);e.currentTarget.disabled=false}
   };
   $("#rec-javi").onclick=()=>abrirRegistrar(f);
-  $("#rec-nao").onclick=()=>{
-    descartarRecomendado(f);
-    fecharFolha();toast("Anotado: menos disso nas próximas");render();
+  $("#rec-nao").onclick=async()=>{
+    fecharFolha();
+    try{
+      await descartarRecomendado(f);
+      toastDesfazer("Anotado: "+f.title+" não volta nas recomendações",async()=>{
+        try{await desfazerDescarte(f);toast("De volta às recomendações");render()}
+        catch(e){toast("Não deu: "+e.message)}
+      });
+    }catch(e){toast("Não deu: "+e.message)}
+    render();
   };
 }
 async function telaRecomendados(){
@@ -2593,7 +2664,7 @@ async function telaRecomendados(){
       (lista.length>visiveis.length
         ?'<p style="text-align:center"><button class="btn btn-ghost" id="rec-mais">Mostrar mais · '+(lista.length-visiveis.length)+' restantes</button></p>':"");
   }
-  casca("inicio",'<main class="wrap"><div class="stack" data-recomendados data-mais-recomendacoes data-recomendados-embaralhados style="gap:16px">'+
+  casca("inicio",'<main class="wrap"><div class="stack" data-recomendados data-mais-recomendacoes data-recomendados-embaralhados data-sem-interesse style="gap:16px">'+
     '<header><p class="small muted"><a href="#/inicio">← Início</a></p>'+
     '<div style="display:flex;align-items:center;gap:12px;margin-top:8px">'+
     '<h1 class="page-title" style="flex:1;min-width:0">Recomendado para você</h1>'+
@@ -3046,7 +3117,7 @@ async function descobrirItens(tipo,params,motivoFn,limite){
   }catch(e){return[]}
 }
 async function carregarFileiras(){
-  const chave=recCache.chave+"|"+S.diary.length+"|"+S.favorites.length;
+  const chave=recCache.chave+"|"+S.diary.length+"|"+S.favorites.length+"|d:"+[...lerDescartados()].sort().join(",");
   if(fileirasCache.chave===chave&&fileirasCache.lista)return fileirasCache.lista;
   await carregarRecomendacoes().catch(()=>[]);
   const rec=recomendacoesAtuais();
@@ -3128,6 +3199,7 @@ function noiteADoisItens(limite){
   return embaralharPonderado(candidatos).slice(0,limite||6);
 }
 function fileiraHTML(titulo,itens,sub){
+  itens=(itens||[]).filter(i=>!semInteresse(i.filme));
   if(!itens.length)return"";
   /* candidatos a mais guardados na fileira: exibe 12 sorteados da sessão */
   itens=embaralharPonderado(itens).slice(0,12);
@@ -5637,7 +5709,7 @@ function carregarDemo(){
   S.lists=[{id:"demo-lista-1",title:"Para noites de chuva",description:"Filmes e séries lentos, janelas molhadas e nenhuma pressa. Lista de exemplo.",is_public:false,created_at:ano+"-12-12T20:00:00"}];
   S.listItems=[{id:"demo-item-1",list_id:"demo-lista-1",tmdb_id:194,media_type:"movie",film:f(194),position:1},{id:"demo-item-2",list_id:"demo-lista-1",tmdb_id:70523,media_type:"tv",film:tv(70523),position:2}];
   S.favorites=[{position:1,tmdb_id:83867,media_type:"tv",film:tv(83867)},{position:2,tmdb_id:598,media_type:"movie",film:f(598)}];
-  S.posters={};S.continuar=[];
+  S.posters={};S.continuar=[];S.descartados=[];
   DEMO_OBRAS.forEach(x=>S.filmeCache[chaveDe(x)]=x);
 }
 
@@ -5690,11 +5762,11 @@ function matchTopico(filme,ctx){
   return Math.max(52,Math.min(98,Math.round(pontos)));
 }
 function itensTopico(filmes,ctx){
-  const vistos=new Set(),itens=[];
+  const vistos=new Set(),itens=[],descartados=lerDescartados();
   for(const filme of filmes||[]){
     if(!filme||!filme.tmdb_id)continue;
     const k=chaveDe(filme);
-    if(vistos.has(k))continue;
+    if(vistos.has(k)||descartados.has(k))continue;
     vistos.add(k);
     itens.push({filme,match:matchTopico(filme,ctx),notas:null,notasBuscadas:false});
   }
@@ -5973,7 +6045,7 @@ async function verificarTopicosSeguidos(forcar){
     const {vistos,quero}=conjuntosDoPerfil();
     const novos=itens.slice(0,10).filter(i=>{
       const k=chaveDe(i.filme);
-      return !conhecidos.has(k)&&!vistos.has(k)&&!quero.has(k);
+      return !conhecidos.has(k)&&!vistos.has(k)&&!quero.has(k)&&!semInteresse(i.filme);
     });
     if(novos.length&&conhecidos.size){
       const i=novos[0];
@@ -6114,7 +6186,7 @@ async function telaTopicos(){
   await Promise.all(Array.from({length:Math.min(6,fila.length)},async()=>{
     while(proxima<fila.length){
       const def=fila[proxima++];
-      const itens=await carregarTopico(def).catch(()=>[]);
+      const itens=(await carregarTopico(def).catch(()=>[])).filter(i=>!semInteresse(i.filme));
       const card=document.querySelector('[data-topico-card="'+def.id+'"]');
       if(!card)continue;
       const colagem=card.querySelector("[data-topico-colagem]");
@@ -6187,7 +6259,7 @@ async function telaTopico(id){
     '<div id="topico-corpo"><div class="grid-posters">'+'<div class="skel"></div>'.repeat(6)+"</div></div>"+
     "</div></main>");
   ligarSeguirTopicos(defs,()=>telaTopico(id));
-  const itens=await carregarTopico(def).catch(()=>[]);
+  const itens=(await carregarTopico(def).catch(()=>[])).filter(i=>!semInteresse(i.filme));
   const corpo=$("#topico-corpo");
   if(!corpo||S.rota.nome!=="topico"||S.rota.param!==id)return;
   const conj=conjuntosDoPerfil();
@@ -6929,7 +7001,7 @@ async function telaInicio(){
   try{
     const d=await tmdb("/discover/movie",{sort_by:"popularity.desc",region:"BR"});
     const lista=(d.results||[]).map(m=>normalizarObra(m,"movie"));
-    destaque=lista.find(f=>!entradasDaObra(f.tmdb_id,"movie").length)||lista[0]||null;
+    destaque=lista.find(f=>!entradasDaObra(f.tmdb_id,"movie").length&&!semInteresse(f))||lista.find(f=>!semInteresse(f))||null;
     lista.forEach(f=>S.filmeCache[chaveDe(f)]=S.filmeCache[chaveDe(f)]||f);
   }catch(e){/* destaque é opcional */}
   const seriesAssistindo=S.diary.filter(e=>tipoDe(e)==="tv"&&e.status==="assistindo");
@@ -8663,6 +8735,7 @@ function telaConfiguracoes(){
       "<span>Letterboxd, IMDb ou CSV genérico, com prévia</span></span>"+
       '<input type="file" id="config-importar" accept=".csv,text/csv" hidden><span class="seta">›</span></label>'+
       botaoLinha("config-backup","Backup","JSON com diário, listas e favoritos")+
+      botaoLinha("config-sem-interesse","Sem interesse","Títulos que você descartou das recomendações",String(lerDescartados().size))+
       '<div id="csv-status" style="padding:0 16px"></div>')+
     grupo("Sobre",
       linha("Versão","CENA "+CENA_VERSAO)+
@@ -8704,14 +8777,49 @@ function telaConfiguracoes(){
   };
   const sairDemo=$("#config-sair-demo");
   if(sairDemo)sairDemo.onclick=()=>{S.demo=false;S.user=null;location.hash="#/entrada";render()};
+  $("#config-sem-interesse").onclick=abrirSemInteresse;
   $("#config-exportar").onclick=exportarCSV;
   $("#config-importar").onchange=e=>importarCSV(e.target.files[0]);
   $("#config-backup").onclick=exportarBackup;
 }
+function abrirSemInteresse(){
+  const linhas=(S.descartados||[]).slice();
+  const conhecidos=new Set(linhas.map(r=>chaveObra(r.tmdb_id,tipoDe(r))));
+  /* descartados antigos só do aparelho, ainda sem snapshot */
+  [...lerDescartadosLocais()].filter(k=>!conhecidos.has(k)).forEach(k=>{
+    const [tipo,id]=k.split(":");
+    const filme=S.filmeCache[k];
+    linhas.push({tmdb_id:Number(id),media_type:tipo==="tv"?"tv":"movie",
+      film:filme?snapshot(filme):{title:"Título descartado"}});
+  });
+  const item=r=>{
+    const f=filmeDe(r),k=chaveDe(f);
+    return '<div class="config-row" data-sem-interesse="'+esc(k)+'">'+
+      '<span style="width:38px;flex:none">'+posterHTML(f)+"</span>"+
+      '<span class="rotulo"><b>'+esc(f.title||"Título descartado")+"</b>"+
+      "<span>"+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year].filter(Boolean).join(" · "))+"</span></span>"+
+      '<button type="button" class="chip" data-restaurar="'+esc(k)+'">Restaurar</button></div>';
+  };
+  abrirFolha('<h2 data-sem-interesse>Sem interesse</h2>'+
+    '<p class="small muted" style="margin-top:6px">Estes títulos não aparecem na home, nos Recomendados, nas fileiras, no Pra hoje à noite, na Noite a dois nem nos Tópicos — em nenhum aparelho da sua conta.</p>'+
+    (linhas.length
+      ?'<div class="config-lista" style="margin-top:14px">'+linhas.map(item).join("")+"</div>"
+      :'<p class="small muted" style="margin-top:14px">Nada descartado ainda. Em uma recomendação, toque em “Não tenho interesse” e ela some de vez.</p>'));
+  $$("[data-restaurar]").forEach(b=>b.onclick=async()=>{
+    const r=linhas.find(x=>chaveDe(filmeDe(x))===b.dataset.restaurar);
+    if(!r)return;
+    b.disabled=true;
+    try{
+      await desfazerDescarte(filmeDe(r));
+      toast("De volta às recomendações");
+      abrirSemInteresse();
+    }catch(e){toast("Não deu: "+e.message);b.disabled=false}
+  });
+}
 function exportarBackup(){
   const dados={exportado_em:new Date().toISOString(),perfil:S.profile,diario:S.diary,
     quero_ver:S.watchlist,lista_de_desejos:S.wishlist,favoritos:S.favorites,
-    listas:S.lists,itens_das_listas:S.listItems,capas_escolhidas:S.posters};
+    listas:S.lists,itens_das_listas:S.listItems,capas_escolhidas:S.posters,sem_interesse:S.descartados};
   const blob=new Blob([JSON.stringify(dados,null,2)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download="cena-backup.json";a.click();
