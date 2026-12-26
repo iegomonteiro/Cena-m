@@ -2539,7 +2539,7 @@ async function buscarConsensoRT(filme){
   }
   const q=new URLSearchParams({tipo:tipoDe(filme),
     titulo:filme.original_title||filme.title||"",ano:filme.year||"",wikidata});
-  const r=await fetch("/api/rt-consenso?"+q);
+  const r=await fetch("https://cena-consenso.onrender.com/api/rt-consenso?"+q);
   if(!r.ok)throw new Error("consenso "+r.status);
   const dados=await r.json();
   gravarCacheConsenso(chave,dados);
