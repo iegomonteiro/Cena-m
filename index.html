@@ -823,6 +823,24 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .home-head{gap:0}
   .perfil-atalhos{display:none}
 }
+/* ===== amizade ===== */
+.amigo-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(242,239,233,.07)}
+.amigo-row:last-child{border-bottom:0}
+.amigo-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.amigo-nome{font-weight:700;font-size:15px;line-height:1.3;color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amigo-user{font-size:12.5px;color:var(--muted)}
+.amigo-acoes{display:flex;gap:8px;align-items:center;flex:none}
+.btn-amizade{min-height:40px;padding:0 15px;border-radius:99px;font:700 13px Inter,system-ui,sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--text);white-space:nowrap}
+.btn-amizade.principal{background:var(--accent);border-color:transparent;color:var(--bg)}
+.btn-amizade:disabled{opacity:.6}
+.amigos-perfil-lista{display:flex;flex-wrap:wrap;gap:10px}
+.amigo-chip{display:flex;flex-direction:column;align-items:center;gap:6px;width:64px;color:var(--text);text-decoration:none}
+.amigo-chip span{font-size:12px;font-weight:600;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar-pessoa{width:48px;height:48px;border-radius:50%;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font:800 19px Inter,system-ui,sans-serif;color:#fff;border:1px solid var(--line)}
+.avatar-pessoa img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar-pessoa.grande{width:72px;height:72px;font-size:28px}
+.aviso-avatar{flex:none;width:42px;height:63px;display:flex;align-items:center;justify-content:center}
+.amigo-fav-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:560px}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -913,7 +931,7 @@ if(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_ANON_KEY&&window.supabase){
 const S={
   demo:false,user:null,profile:null,carregando:true,
   diary:[],watchlist:[],wishlist:[],lists:[],listItems:[],favorites:[],posters:{},continuar:[],
-  generos:[],generosFilme:[],generosSerie:[],filmeCache:{},rota:{nome:"inicio",param:null}
+  generos:[],generosFilme:[],generosSerie:[],filmeCache:{},amizades:[],amizadesCarregadas:false,rota:{nome:"inicio",param:null}
 };
 const uid=()=>S.user?.id;
 const nomeExibicao=()=>S.profile?.display_name||S.user?.user_metadata?.display_name||(S.user?.email?S.user.email.split("@")[0]:"você");
@@ -3306,7 +3324,7 @@ async function verificarAvisos(forcar){
     const gerado=gerarAvisosCandidatos(candidatos,hojeISO(),atual.baseline,atual.primeira);
     const fresco=lerAvisos();
     const porId=new Map(atual.avisos.map(a=>[a.id,a]));
-    fresco.avisos.filter(a=>a.tipo==="leitura").forEach(a=>porId.set(a.id,a));
+    fresco.avisos.filter(a=>a.tipo==="leitura"||a.tipo==="amizade").forEach(a=>porId.set(a.id,a));
     gerado.avisos.forEach(a=>{if(!porId.has(a.id))porId.set(a.id,a)});
     const limite=Date.now()-90*864e5;
     const avisos=[...porId.values()]
@@ -3331,7 +3349,9 @@ function abrirAvisos(){
             poster_path:a.poster_path,backdrop_path:a.backdrop_path};
           const icone=a.tipo==="leitura"
             ?'<span class="aviso-icone-leitura" aria-hidden="true">⌜⌟</span>'
-            :posterHTML(filme);
+            :a.tipo==="amizade"
+              ?'<span class="aviso-avatar">'+avatarPessoaHTML({display_name:a.titulo,avatar_url:a.avatar_url,avatar_color:a.avatar_color})+"</span>"
+              :posterHTML(filme);
           return '<button type="button" class="aviso-row'+(a.lido?" lido":"")+'" data-aviso="'+i+'"'+
             (a.tipo==="leitura"?" data-leitura-notificacao":"")+">"+icone+
             '<span class="aviso-txt"><span class="aviso-titulo">'+esc(a.titulo)+"</span>"+
@@ -3339,12 +3359,13 @@ function abrirAvisos(){
             '<span class="tiny muted">'+esc(fmtDataCurta(a.criadoEm)||"")+"</span></span>"+
             '<span class="aviso-ponto" aria-hidden="true"></span></button>';
         }).join("")
-      :'<p class="small muted">Nenhum aviso por enquanto. Quando algo do seu Quero ver, dos Desejos ou dos favoritos estrear, chegar ao streaming ou sair em VOD, aparece aqui.</p>';
+      :'<p class="small muted">Nenhum aviso por enquanto. Solicitações de amizade e estreias do seu Quero ver, dos Desejos ou dos favoritos aparecem aqui.</p>';
     $$("[data-aviso]").forEach(b=>b.onclick=()=>{
       const d=lerAvisos(),a=d.avisos[Number(b.dataset.aviso)];
       if(!a)return;
       a.lido=true;gravarAvisos(d);fecharFolha();
       location.hash=a.tipo==="leitura"?"#/leitura"
+        :a.tipo==="amizade"?(a.destino||"#/amigos")
         :"#/"+(a.media_type==="tv"?"serie":"filme")+"/"+a.tmdb_id;
     });
   };
@@ -3368,6 +3389,7 @@ function abrirAvisos(){
     const b=$("#avisos-atualizar");if(b){b.disabled=false;b.textContent="Atualizar"}
   };
   verificarAvisos(false).then(desenhar).catch(()=>{});
+  carregarAmizades().then(desenhar).catch(()=>{});
 }
 
 /* ===== trailer oficial leve ===== */
@@ -5364,6 +5386,7 @@ function ligarAcoesGlobais(){
   if(S.user&&!S.demo&&!avisosSessaoChecado){
     avisosSessaoChecado=true;
     setTimeout(()=>verificarAvisos(false).catch(()=>{}),600);
+    setTimeout(()=>carregarAmizades().catch(()=>{}),300);
   }
   const sair=$("[data-acao='sair-demo']");
   if(sair)sair.onclick=()=>{S.demo=false;S.user=null;location.hash="#/entrada";render()};
@@ -5389,6 +5412,8 @@ async function render(){
     else if(r.nome==="serie")await telaFilme(Number(r.param),"tv");
     else if(r.nome==="recomendados")await telaRecomendados();
     else if(r.nome==="leitura")telaLeitura();
+    else if(r.nome==="amigos")await telaAmigos();
+    else if(r.nome==="amigo")await telaAmigo(r.param);
     else if(r.nome==="noticias")await telaNoticias();
     else if(r.nome==="perfil"&&r.param==="editar")telaEditarPerfil();
     else if(r.nome==="perfil"&&r.param==="configuracoes")telaConfiguracoes();
@@ -7114,6 +7139,8 @@ function telaPerfil(){
       '<div class="ano-item"><b>'+S.watchlist.length+'</b><span>quero ver</span></div>'+
     "</div>"+
     '<nav class="perfil-atalhos" aria-label="Atalhos do perfil"><a href="#/buscar">Buscar</a><a href="#/biblioteca">Estante</a><a href="#/listas">Listas</a></nav>'+
+    '<section class="sec" id="amigos-perfil" data-amizade><h2 class="sec-label">Amigos</h2>'+
+    '<p class="small muted">Carregando…</p></section>'+
     gradeFav("movie","Filmes favoritos","filme")+
     gradeFav("tv","Séries favoritas","serie")+
     retroCartaoHTML()+
@@ -7199,7 +7226,293 @@ function telaPerfil(){
     if(rem)rem.onclick=async()=>{await definirFavorito(pos,null,tipo);fecharFolha();telaPerfil()};
   });
   preencherAtoresMaisAssistidos($("#atores-mais-assistidos")).catch(()=>{});
+  preencherAmigosPerfil().catch(()=>{});
 }
+
+/* ===== amizade =====
+   Busca, solicitação e página do amigo. A privacidade mora no banco:
+   as funções cena_* só devolvem perfil/favoritos/registros pra amigo
+   aceito, respeitando mostrar_notas e mostrar_atividade. */
+function avatarPessoaHTML(p,grande){
+  const foto=p?.avatar_url;
+  const preset=PRESETS_AVATAR.find(x=>x.id===p?.avatar_color);
+  const fundo=preset?preset.css:"linear-gradient(140deg,#F5B544,#B45309)";
+  const inicial=esc((String(p?.display_name||"?").trim()[0]||"?").toUpperCase());
+  return '<span class="avatar-pessoa'+(grande?" grande":"")+'"'+(foto?"":' style="background:'+fundo+'"')+">"+
+    (foto?'<img src="'+esc(foto)+'" alt="" loading="lazy" onerror="this.remove()">':inicial)+"</span>";
+}
+const rotaAmigo=p=>"#/amigo/"+encodeURIComponent(p?.username||p?.outro_id||p?.id||"");
+function gerarAvisosAmizade(){
+  if(S.demo||!S.user)return;
+  const atuais=new Map();
+  for(const a of S.amizades){
+    if(a.status==="pending"&&a.direcao==="recebida"){
+      const id="amizade-pedido:"+a.outro_id+":"+a.created_at;
+      atuais.set(id,{id,tipo:"amizade",titulo:a.display_name||"Alguém",
+        descricao:"quer ser seu amigo no CENA. Toque pra responder.",
+        destino:"#/amigos",avatar_url:a.avatar_url||null,avatar_color:a.avatar_color||null,
+        criadoEm:String(a.created_at||hojeISO()).slice(0,10),lido:false});
+    }else if(a.status==="accepted"&&a.direcao==="enviada"&&
+             Date.now()-new Date(a.updated_at).getTime()<30*864e5){
+      const id="amizade-aceita:"+a.outro_id+":"+a.updated_at;
+      atuais.set(id,{id,tipo:"amizade",titulo:a.display_name||"Alguém",
+        descricao:"aceitou sua solicitação de amizade.",
+        destino:rotaAmigo(a),avatar_url:a.avatar_url||null,avatar_color:a.avatar_color||null,
+        criadoEm:String(a.updated_at||hojeISO()).slice(0,10),lido:false});
+    }
+  }
+  const dados=lerAvisos();
+  const antes=new Map(dados.avisos.map(a=>[a.id,a]));
+  let mudou=false;
+  const avisos=dados.avisos.filter(a=>{
+    if(a.tipo!=="amizade")return true;
+    if(atuais.has(a.id))return true;
+    mudou=true;return false;
+  });
+  for(const [id,aviso] of atuais)
+    if(!antes.has(id)){avisos.unshift(aviso);mudou=true}
+  if(mudou){
+    dados.avisos=avisos
+      .sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm))||Number(a.lido)-Number(b.lido))
+      .slice(0,60);
+    gravarAvisos(dados);
+  }
+}
+async function carregarAmizades(){
+  if(S.demo||!S.user||!sb)return S.amizades;
+  const {data,error}=await sb.rpc("cena_minhas_amizades");
+  if(error)throw error;
+  S.amizades=data||[];S.amizadesCarregadas=true;
+  gerarAvisosAmizade();
+  return S.amizades;
+}
+async function acaoAmizade(acao,outroId){
+  if(S.demo){toast("Na conta de exemplo não dá pra adicionar amigos");return null}
+  let r;
+  if(acao==="enviar")r=await sb.rpc("cena_amizade_enviar",{p_outro:outroId});
+  else if(acao==="aceitar")r=await sb.rpc("cena_amizade_responder",{p_outro:outroId,p_aceitar:true});
+  else if(acao==="recusar")r=await sb.rpc("cena_amizade_responder",{p_outro:outroId,p_aceitar:false});
+  else r=await sb.rpc("cena_amizade_remover",{p_outro:outroId});
+  if(r.error)throw r.error;
+  await carregarAmizades().catch(()=>{});
+  return r.data;
+}
+function botoesAmizadeHTML(p){
+  const id=p.outro_id||p.id,rel=p.relacao||
+    (p.status==="accepted"?"amigos":p.direcao==="enviada"?"enviada":"recebida");
+  if(rel==="amigos")
+    return '<a class="btn-amizade" href="'+rotaAmigo(p)+'">Amigos</a>';
+  if(rel==="enviada")
+    return '<button type="button" class="btn-amizade" disabled>Solicitação enviada</button>'+
+      '<button type="button" class="btn-quiet" data-amizade="remover" data-outro="'+id+'">Cancelar</button>';
+  if(rel==="recebida")
+    return '<button type="button" class="btn-amizade principal" data-amizade="aceitar" data-outro="'+id+'">Aceitar</button>'+
+      '<button type="button" class="btn-amizade" data-amizade="recusar" data-outro="'+id+'">Recusar</button>';
+  if(rel==="eu")return '<span class="small muted">Você</span>';
+  return '<button type="button" class="btn-amizade principal" data-amizade="enviar" data-outro="'+id+'">Adicionar amigo</button>';
+}
+function linhaPessoaHTML(p){
+  return '<div class="amigo-row">'+avatarPessoaHTML(p)+
+    '<span class="amigo-id"><a class="amigo-nome" href="'+rotaAmigo(p)+'">'+
+      esc(p.display_name||"Sem nome")+"</a>"+
+    (p.username?'<span class="amigo-user">@'+esc(p.username)+"</span>":"")+"</span>"+
+    '<span class="amigo-acoes">'+botoesAmizadeHTML(p)+"</span></div>";
+}
+function ligarBotoesAmizade(aoMudar){
+  $$("[data-amizade]").forEach(b=>b.onclick=async()=>{
+    const acao=b.dataset.amizade,outro=b.dataset.outro;
+    b.disabled=true;
+    try{
+      const r=await acaoAmizade(acao,outro);
+      toast(acao==="enviar"?(r==="amigos"?"Agora vocês são amigos":"Solicitação enviada")
+        :acao==="aceitar"?"Agora vocês são amigos"
+        :acao==="recusar"?"Solicitação recusada":"Pronto");
+      if(aoMudar)await aoMudar();
+    }catch(e){b.disabled=false;toast("Não deu: "+(e.message||e))}
+  });
+}
+async function preencherAmigosPerfil(){
+  const el=$("#amigos-perfil");if(!el)return;
+  if(S.demo){
+    el.innerHTML='<h2 class="sec-label">Amigos</h2>'+
+      '<p class="small muted">Na sua conta de verdade, seus amigos aparecem aqui.</p>';
+    return;
+  }
+  await carregarAmizades();
+  if(!document.body.contains(el))return;
+  const amigos=S.amizades.filter(a=>a.status==="accepted");
+  const recebidas=S.amizades.filter(a=>a.status==="pending"&&a.direcao==="recebida");
+  el.innerHTML='<div style="display:flex;align-items:center;gap:10px">'+
+    '<h2 class="sec-label" style="flex:1">Amigos'+(amigos.length?" · "+amigos.length:"")+"</h2>"+
+    '<a class="btn-editar-fav" href="#/amigos">'+(recebidas.length?recebidas.length+" solicitação"+(recebidas.length===1?"":"ões")+" · ":"")+
+    "Adicionar amigo</a></div>"+
+    (amigos.length
+      ?'<div class="amigos-perfil-lista">'+amigos.map(a=>
+          '<a class="amigo-chip" href="'+rotaAmigo(a)+'">'+avatarPessoaHTML(a)+
+          "<span>"+esc(String(a.display_name||"").trim().split(/\s+/)[0])+"</span></a>").join("")+"</div>"
+      :'<p class="small muted">Nenhum amigo ainda. Busque pelo @usuário e mande a primeira solicitação.</p>');
+}
+async function telaAmigos(){
+  casca("perfil",'<main class="wrap"><div class="stack pagina-estreita" data-amizade style="gap:22px">'+
+    '<div class="topbar-perfil"><a class="btn-voltar" href="#/perfil" aria-label="Voltar ao perfil">←</a><h1>Amigos</h1></div>'+
+    (S.demo
+      ?'<p class="small muted">Na sua conta de verdade você busca pessoas pelo @usuário, manda solicitação e vê o diário de quem aceitar.</p>'
+      :'<section class="sec"><h2 class="sec-label">Adicionar amigo</h2>'+
+       '<input class="input" id="amigos-busca" type="search" placeholder="@usuário ou nome…" '+
+       'aria-label="Buscar pessoa pelo usuário ou nome" autocomplete="off">'+
+       '<div id="amigos-resultados"><p class="small muted">Digite o @usuário da pessoa pra encontrar o perfil dela.</p></div></section>'+
+       '<div id="amigos-listas"><p class="small muted">Carregando…</p></div>')+
+    "</div></main>");
+  if(S.demo)return;
+  const desenharListas=()=>{
+    const el=$("#amigos-listas");if(!el)return;
+    const recebidas=S.amizades.filter(a=>a.status==="pending"&&a.direcao==="recebida");
+    const enviadas=S.amizades.filter(a=>a.status==="pending"&&a.direcao==="enviada");
+    const amigos=S.amizades.filter(a=>a.status==="accepted");
+    el.innerHTML=
+      (recebidas.length?'<section class="sec"><h2 class="sec-label">Solicitações recebidas</h2><div>'+
+        recebidas.map(linhaPessoaHTML).join("")+"</div></section>":"")+
+      (enviadas.length?'<section class="sec" style="margin-top:22px"><h2 class="sec-label">Solicitações enviadas</h2><div>'+
+        enviadas.map(linhaPessoaHTML).join("")+"</div></section>":"")+
+      '<section class="sec" style="margin-top:22px"><h2 class="sec-label">Seus amigos'+
+        (amigos.length?" · "+amigos.length:"")+"</h2>"+
+        (amigos.length?"<div>"+amigos.map(linhaPessoaHTML).join("")+"</div>"
+          :'<p class="small muted">Nenhum amigo ainda. Quando alguém aceitar sua solicitação, aparece aqui.</p>')+
+      "</section>";
+    ligarBotoesAmizade(async()=>{desenharListas();await buscar()});
+  };
+  let timer=null,ultimoTermo="";
+  const buscar=async()=>{
+    const termo=($("#amigos-busca")?.value||"").trim();
+    ultimoTermo=termo;
+    const el=$("#amigos-resultados");if(!el)return;
+    if(termo.replace(/^@/,"").length<2){
+      el.innerHTML='<p class="small muted">Digite o @usuário da pessoa pra encontrar o perfil dela.</p>';
+      return;
+    }
+    const {data,error}=await sb.rpc("cena_buscar_pessoas",{p_termo:termo});
+    if(ultimoTermo!==termo||!document.body.contains(el))return;
+    if(error){el.innerHTML='<p class="small muted">Não deu pra buscar agora. Tenta de novo.</p>';return}
+    el.innerHTML=(data&&data.length)
+      ?"<div>"+data.map(linhaPessoaHTML).join("")+"</div>"
+      :'<p class="small muted">Ninguém encontrado com “'+esc(termo)+'”. Confere o @usuário — a pessoa precisa ter conta no CENA.</p>';
+    ligarBotoesAmizade(async()=>{desenharListas();await buscar()});
+  };
+  $("#amigos-busca").addEventListener("input",()=>{
+    clearTimeout(timer);timer=setTimeout(()=>buscar().catch(()=>{}),350);
+  });
+  await carregarAmizades().catch(()=>{});
+  desenharListas();
+}
+async function telaAmigo(chave){
+  casca("perfil",'<main class="wrap"><div class="stack perfil-stack" data-amizade>'+
+    '<p class="small muted">Carregando perfil…</p></div></main>');
+  if(S.demo||!chave){
+    casca("perfil",'<main class="wrap"><div class="stack pagina-estreita" data-amizade>'+
+      '<p class="small muted">Perfil não encontrado.</p>'+
+      '<p><a class="btn btn-ghost" href="#/amigos">Voltar pra Amigos</a></p></div></main>');
+    return;
+  }
+  const {data,error}=await sb.rpc("cena_perfil_amigo",{p_chave:chave});
+  if(error||!data){
+    casca("perfil",'<main class="wrap"><div class="stack pagina-estreita" data-amizade>'+
+      '<div class="topbar-perfil"><a class="btn-voltar" href="#/amigos" aria-label="Voltar pra Amigos">←</a><h1>Amigos</h1></div>'+
+      '<p class="small muted">Ninguém com esse @usuário por aqui. Confere a escrita ou busca na página de amigos.</p>'+
+      '<p><a class="btn btn-ghost" href="#/amigos">Buscar pessoa</a></p></div></main>');
+    return;
+  }
+  const p=data.perfil,rel=data.relacao;
+  if(rel==="eu"){location.hash="#/perfil";return}
+  const cabecalho='<div class="topbar-perfil"><a class="btn-voltar" href="#/amigos" aria-label="Voltar pra Amigos">←</a>'+
+    "<h1>"+esc(p.display_name||"Perfil")+"</h1></div>";
+  if(rel!=="amigos"){
+    casca("perfil",'<main class="wrap"><div class="stack pagina-estreita" data-amizade style="gap:18px">'+cabecalho+
+      '<div class="amigo-row">'+avatarPessoaHTML(p,true)+
+      '<span class="amigo-id"><span class="amigo-nome">'+esc(p.display_name||"Sem nome")+"</span>"+
+      (p.username?'<span class="amigo-user">@'+esc(p.username)+"</span>":"")+"</span>"+
+      '<span class="amigo-acoes">'+botoesAmizadeHTML({...p,relacao:rel})+"</span></div>"+
+      '<p class="small muted">'+(rel==="enviada"
+        ?"Solicitação enviada. Quando "+esc(String(p.display_name||"a pessoa").trim().split(/\s+/)[0])+" aceitar, o diário dela aparece aqui."
+        :rel==="recebida"
+          ?esc(String(p.display_name||"A pessoa").trim().split(/\s+/)[0])+" quer ser seu amigo. Aceita pra ver o diário dela."
+          :"Vocês ainda não são amigos. Manda uma solicitação pra ver favoritos e registros.")+"</p>"+
+      "</div></main>");
+    ligarBotoesAmizade(()=>telaAmigo(chave));
+    return;
+  }
+  const favs=data.favoritos||[],regs=data.registros||[],resumo=data.resumo||{};
+  const gradeFav=(tipo,titulo,cor)=>{
+    const itens=favs.filter(f=>tipoDe(f)===tipo).sort((a,b)=>a.position-b.position);
+    if(!itens.length)return "";
+    return '<section class="sec"><h2 class="sec-label"><span class="dot dot-'+cor+'"></span>'+titulo+"</h2>"+
+      '<div class="amigo-fav-grid">'+itens.map(f=>{
+        const filme={...f.film,tmdb_id:f.tmdb_id,media_type:f.media_type};
+        return '<div class="fav-slot"><a href="'+rotaObra(filme)+'" aria-label="'+esc(filme.title||"Obra")+'">'+
+          posterHTML(filme)+"</a></div>";
+      }).join("")+"</div></section>";
+  };
+  const dist=resumo.distribuicao||[];
+  const maxDist=Math.max(1,...dist);
+  const primeiro=esc(String(p.display_name||"").trim().split(/\s+/)[0]);
+  casca("perfil",'<main class="wrap"><div class="stack perfil-stack" data-amizade>'+cabecalho+
+    "<header>"+
+      '<div class="perfil-banner'+(p.capa_url&&!/image\.tmdb\.org/.test(p.capa_url)?" perfil-banner-upload":"")+'">'+
+        imgNitidaHTML(p.capa_url,"")+"</div>"+
+      '<div class="perfil-topo">'+avatarPessoaHTML(p,true)+
+      '<span class="selo-privacidade">Amigos</span></div>'+
+      '<div class="perfil-id" style="margin-top:10px">'+
+      '<div class="perfil-nome-linha"><h1 class="profile-name">'+esc(p.display_name||"Sem nome")+"</h1></div>"+
+      '<p class="profile-meta">'+(p.username?"@"+esc(p.username)+" · ":"")+
+        (p.created_at?"desde "+new Date(p.created_at).getFullYear():"")+"</p>"+
+      (p.bio?'<p class="perfil-bio">'+esc(p.bio)+"</p>":"")+
+      (p.frase_cinema?'<p class="perfil-frase">“'+esc(p.frase_cinema)+'”</p>':"")+
+      ((p.cidade||p.link)
+        ?'<p class="perfil-meta-linha">'+(p.cidade?"<span>"+esc(p.cidade)+"</span>":"")+
+          (p.cidade&&p.link?"<span>·</span>":"")+
+          (p.link?'<a href="'+esc(p.link)+'" target="_blank" rel="noopener noreferrer">'+
+            esc(String(p.link).replace(/^https?:\/\//,""))+"</a>":"")+"</p>"
+        :"")+
+      "</div></header>"+
+    '<div class="perfil-stats">'+
+      '<div class="ano-item"><b>'+(resumo.registros||0)+'</b><span>registros</span></div>'+
+      '<div class="ano-item"><b>'+(resumo.filmes||0)+'</b><span>filmes</span></div>'+
+      '<div class="ano-item"><b>'+(resumo.series||0)+'</b><span>séries</span></div>'+
+      '<div class="ano-item"><b>'+(resumo.nota_media!=null?fmtNota(resumo.nota_media):"—")+'</b><span>nota média</span></div>'+
+    "</div>"+
+    gradeFav("movie","Filmes favoritos","filme")+
+    gradeFav("tv","Séries favoritas","serie")+
+    (p.mostrar_atividade!==false
+      ?'<section class="sec"><h2 class="sec-label">Últimos registros</h2>'+
+        (regs.length?regs.map(e=>{
+          const filme={...e.film,tmdb_id:e.tmdb_id,media_type:e.media_type};
+          return '<div class="activity-row">'+posterHTML(filme)+
+            '<span style="flex:1;min-width:0" class="small">'+
+            '<a href="'+rotaObra(filme)+'" style="font-weight:600">'+esc(filme.title||"Obra")+"</a>"+
+            '<span class="tiny muted" style="display:block">'+esc(fmtDataRegistro(e))+
+            (e.status?" · "+esc(e.status):"")+"</span></span>"+
+            (e.rating!=null?'<span class="nota-selo"><b>'+fmtNota(e.rating)+"</b>"+starsHTML(e.rating,13)+"</span>":"")+
+            "</div>";
+        }).join("")
+        :'<p class="small muted">'+primeiro+" ainda não registrou nada.</p>")+"</section>"
+      :"")+
+    (p.mostrar_notas!==false&&dist.some(n=>n>0)
+      ?'<section class="sec"><h2 class="sec-label">Distribuição de notas</h2><div class="bars">'+
+        dist.map((n,i)=>'<div class="bar-row"><span>'+(i+1)+'</span><span class="bar-track">'+
+          (n?'<span class="bar-seg filme" style="width:'+Math.round(n/maxDist*100)+'%"></span>':"")+
+          "</span><span>"+n+"</span></div>").join("")+"</div></section>"
+      :"")+
+    '<p><button type="button" class="btn-quiet" id="amigo-desfazer">Desfazer amizade</button></p>'+
+    "</div></main>");
+  $("#amigo-desfazer").onclick=async()=>{
+    if(!confirm("Desfazer amizade com "+(p.display_name||"essa pessoa")+"? Vocês deixam de ver o diário um do outro."))return;
+    try{
+      await acaoAmizade("remover",p.id);
+      toast("Amizade desfeita");
+      location.hash="#/amigos";
+    }catch(e){toast("Não deu: "+(e.message||e))}
+  };
+}
+
 /* ===== editar perfil (protótipo aprovado, prévia ao vivo) ===== */
 function telaEditarPerfil(){
   const p=S.profile||{};
@@ -7395,9 +7708,9 @@ function telaConfiguracoes(){
       (S.demo?botaoLinha("config-sair-demo","Sair do exemplo","")
              :botaoLinha("config-sair","Sair","Encerra a sessão neste aparelho")))+
     grupo("Privacidade",
-      interruptor("diario_publico","Diário público","Hoje muda o selo do perfil; seu diário continua só seu")+
-      interruptor("mostrar_notas","Mostrar notas","Nota média e distribuição no perfil")+
-      interruptor("mostrar_atividade","Mostrar atividade","Atividade recente no perfil"))+
+      interruptor("diario_publico","Diário público","Selo no perfil; amigos aceitos veem conforme as opções abaixo")+
+      interruptor("mostrar_notas","Mostrar notas","Amigos veem suas notas, média e distribuição")+
+      interruptor("mostrar_atividade","Mostrar atividade","Amigos veem seus últimos registros"))+
     grupo("Aparência",
       '<div class="config-row"><span class="rotulo"><b>Cor de destaque</b><span>Botões e selos do CENA</span></span>'+
       '<span class="swatches" id="config-swatches">'+
