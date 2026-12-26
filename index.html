@@ -386,6 +386,14 @@ footer.site a{color:var(--soft);font-weight:600}
 .nota-ext-rt .nota-ext-nome{color:var(--muted);font-weight:600;font-size:12px}
 .nota-ext-tmdb{display:none}
 .nota-ext-tmdb .nota-ext-tag{background:#0D253F;color:#90CEA1}
+.nota-ext-rt{cursor:pointer;color:inherit;font:inherit}
+.nota-ext-rt:active{transform:scale(.97)}
+.rt-consenso-cab{display:flex;align-items:center;gap:14px;margin-top:6px}
+.rt-consenso-nota{display:flex;align-items:center;gap:8px;font:800 30px Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.rt-consenso-rotulo{font:700 13px Inter,system-ui,sans-serif;color:var(--muted)}
+.rt-consenso-txt{font-size:16px;line-height:1.55;color:var(--text);margin-top:16px}
+.rt-consenso-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.rt-consenso-acoes .btn{flex:1;min-width:140px}
 .rec-motivos{display:flex;flex-direction:column;gap:6px}
 .rec-motivos li{font-size:14px;color:var(--soft)}
 .rec-acoes{display:flex;flex-direction:column;gap:10px}
@@ -1312,7 +1320,7 @@ body.no-anim .sheet{opacity:1}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -2384,7 +2392,7 @@ function normalizarObra(m,tipo){
     vote_average:m.vote_average??null,vote_count:m.vote_count||0,popularity:m.popularity||0,directors,
     director_people:directorPeople.length?directorPeople:(m.director_people||[]),
     director:directors[0]||m.director||"",
-    imdb_id:m.imdb_id||m.external_ids?.imdb_id||null,
+    imdb_id:m.imdb_id||m.external_ids?.imdb_id||null,wikidata_id:m.external_ids?.wikidata_id||null,
     cast:(m.credits?.cast||[]).slice(0,14).map(c=>({id:c.id||null,name:c.name,character:c.character||"",profile_path:c.profile_path||null}))
   };
 }
@@ -2483,9 +2491,9 @@ function notasHTML(notas){
     html+='<span class="nota-ext nota-ext-imdb" title="Nota no IMDb">'+
       '<span class="nota-ext-tag">IMDb</span>'+fmtNota(Math.round(notas.imdb*10)/10)+'</span>';
   if(notas.rt!=null)
-    html+='<span class="nota-ext nota-ext-rt" title="Rotten Tomatoes: '+notas.rt+'% de críticas positivas">'+
+    html+='<button type="button" class="nota-ext nota-ext-rt" data-tomate-consenso title="Ver o que a crítica diz no Rotten Tomatoes" aria-label="Rotten Tomatoes: '+notas.rt+'% de críticas positivas. Ver o consenso da crítica">'+
       tomateSVG(notas.rt>=60)+notas.rt+'%'+
-      '<span class="nota-ext-nome">Rotten Tomatoes</span></span>';
+      '<span class="nota-ext-nome">Rotten Tomatoes</span></button>';
   return html+"</div>";
 }
 async function preencherNotas(el,filme){
@@ -2493,6 +2501,87 @@ async function preencherNotas(el,filme){
   const notas=await buscarNotas(filme);
   if(!notas||!el.isConnected)return;
   el.innerHTML=notasHTML(notas);
+  const tomate=el.querySelector("[data-tomate-consenso]");
+  if(tomate&&notas.rt!=null)
+    tomate.addEventListener("click",e=>{e.stopPropagation();abrirConsensoRT(filme,notas.rt)});
+}
+
+/* ================= consenso da crítica (Rotten Tomatoes) =================
+   Tocar no tomate abre o Critics Consensus oficial: os maiores
+   motivos da crítica, elogios ou críticas, o que predominar.
+   A leitura da página do RT é feita pelo servidor do CENA
+   (/api/rt-consenso), que valida título/ano antes de devolver —
+   consenso de outra obra nunca aparece. Sem servidor (site
+   estático antigo), o estado é honesto e oferece a busca no RT. */
+const RT_CONSENSO_CACHE="cena-rt-consenso-v1";
+const rotuloPredominante=rt=>rt>=60?"Elogios predominam":rt>=45?"Crítica dividida":"Críticas predominam";
+function lerCacheConsenso(){try{return JSON.parse(localStorage.getItem(RT_CONSENSO_CACHE)||"{}")}catch(e){return{}}}
+function gravarCacheConsenso(chave,dados){
+  try{
+    const c=lerCacheConsenso();c[chave]={quando:Date.now(),dados};
+    const ks=Object.keys(c);
+    if(ks.length>300)ks.sort((a,b)=>c[a].quando-c[b].quando).slice(0,ks.length-300).forEach(k=>delete c[k]);
+    localStorage.setItem(RT_CONSENSO_CACHE,JSON.stringify(c));
+  }catch(e){}
+}
+async function buscarConsensoRT(filme){
+  const chave=chaveDe(filme);
+  const emCache=lerCacheConsenso()[chave];
+  if(emCache&&Date.now()-emCache.quando<(emCache.dados?.encontrado?30*864e5:864e5))
+    return emCache.dados;
+  let wikidata=filme.wikidata_id||"";
+  if(!wikidata){
+    try{
+      const ext=await tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/external_ids");
+      wikidata=ext?.wikidata_id||"";
+      if(wikidata)filme.wikidata_id=wikidata;
+    }catch(e){}
+  }
+  const q=new URLSearchParams({tipo:tipoDe(filme),
+    titulo:filme.original_title||filme.title||"",ano:filme.year||"",wikidata});
+  const r=await fetch("/api/rt-consenso?"+q);
+  if(!r.ok)throw new Error("consenso "+r.status);
+  const dados=await r.json();
+  gravarCacheConsenso(chave,dados);
+  return dados;
+}
+async function abrirConsensoRT(filme,rt){
+  const titulo=filme.title||filme.original_title||"";
+  const buscaRT="https://www.rottentomatoes.com/search?search="+
+    encodeURIComponent(filme.original_title||titulo);
+  const cab='<div class="rt-consenso-cab"><span class="rt-consenso-nota">'+
+    tomateSVG(rt>=60).replace('width="17" height="17"','width="34" height="34"')+rt+'%</span>'+
+    '<span class="rt-consenso-rotulo">'+rotuloPredominante(rt)+'<br>Rotten Tomatoes</span></div>';
+  abrirFolha('<h2 style="margin-top:2px">'+esc(titulo)+'</h2>'+cab+
+    '<p class="small muted" id="rt-consenso-corpo" style="margin-top:16px">Buscando o consenso da crítica…</p>');
+  let dados=null;
+  try{dados=await buscarConsensoRT(filme)}catch(e){}
+  const corpo=$("#rt-consenso-corpo");
+  if(!corpo)return;
+  if(!dados?.encontrado||!dados.consenso){
+    corpo.outerHTML='<p class="rt-consenso-txt">O Rotten Tomatoes ainda não tem um consenso da crítica para esta obra'+
+      (dados?.url?', ou ele não pôde ser confirmado com segurança':'')+'.</p>'+
+      '<div class="rt-consenso-acoes"><a class="btn" href="'+esc(dados?.url||buscaRT)+
+      '" target="_blank" rel="noopener">Ver no Rotten Tomatoes</a></div>';
+    return;
+  }
+  const original=dados.consenso;
+  let traduzido=null;
+  try{traduzido=await traduzirTexto(original,{nomesExtras:[titulo,filme.original_title]})}catch(e){}
+  if(!corpo.isConnected)return;
+  const mostrarTraduzido=Boolean(traduzido&&traduzido!==original);
+  corpo.outerHTML='<p class="rt-consenso-txt" id="rt-consenso-txt">'+esc(mostrarTraduzido?traduzido:original)+'</p>'+
+    (dados.temporada?'<p class="small muted" style="margin-top:8px">Consenso da 1ª temporada, como o Rotten Tomatoes publica para séries.</p>':'')+
+    '<div class="rt-consenso-acoes">'+
+    (mostrarTraduzido?'<button type="button" class="btn btn-ghost" id="rt-consenso-original">Ver original</button>':'')+
+    '<a class="btn" href="'+esc(dados.url)+'" target="_blank" rel="noopener">Ver no Rotten Tomatoes</a></div>';
+  const btn=$("#rt-consenso-original");
+  if(btn)btn.addEventListener("click",()=>{
+    const p=$("#rt-consenso-txt");if(!p)return;
+    const vendoOriginal=btn.textContent.trim()==="Ver tradução";
+    p.textContent=vendoOriginal?traduzido:original;
+    btn.textContent=vendoOriginal?"Ver original":"Ver tradução";
+  });
 }
 function snapshot(f){
   return {tmdb_id:f.tmdb_id,media_type:tipoDe(f),title:f.title,original_title:f.original_title||"",year:f.year||null,

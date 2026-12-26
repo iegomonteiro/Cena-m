@@ -1,8 +1,10 @@
 # ⌜CENA⌟
 
-Seu diário de filmes, sessão por sessão. Site estático sem build:
-`index.html` na raiz, Supabase para conta e dados, TMDB para o
-catálogo de filmes (capas, sinopse, elenco e onde assistir no Brasil).
+Seu diário de filmes, sessão por sessão. `index.html` na raiz,
+Supabase para conta e dados, TMDB para o catálogo de filmes (capas,
+sinopse, elenco e onde assistir no Brasil) e um servidor mínimo sem
+dependências (`server.js`) que serve o site e lê o consenso da
+crítica do Rotten Tomatoes ao tocar no tomate.
 
 ## O que tem
 
@@ -63,18 +65,16 @@ salva nada.
 ### 4. Publicar no Render
 
 1. Suba esta pasta para o repositório no GitHub.
-2. No [Render](https://render.com): **New → Static Site**,
-   conecte o repositório, deixe *Build Command* vazio e
-   *Publish Directory* como `.` (a raiz).
+2. No [Render](https://render.com): **New → Web Service** (Node),
+   conecte o repositório, *Build Command* vazio,
+   *Start Command* `npm start`, health check `/healthz`.
 3. Depois do deploy, volte ao Supabase (passo 1.3) e confirme a
    URL final do Render nas configurações de autenticação.
 
 ## Rodar local
 
-Qualquer servidor estático serve, por exemplo:
-
 ```sh
-python3 -m http.server 8000
+npm start
 ```
 
 e abra `http://localhost:8000`. Sem o `CONFIG` preenchido, você
