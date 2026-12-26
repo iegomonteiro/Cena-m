@@ -321,6 +321,60 @@ footer.site a{color:var(--soft);font-weight:600}
 .hoje-acoes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:18px}
 .hoje-acoes .btn{padding:0 10px;min-height:48px}
 @media(max-width:420px){.hoje-acoes{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hoje-acoes .btn:first-child{grid-column:1/-1}}
+/* Pra hoje com mais perguntas e duas opções (filme + série) */
+.hoje-passo-anim{animation:hoje-sobe .38s cubic-bezier(.2,.8,.3,1) both}
+.hoje-opcao{transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.hoje-opcao:hover{border-color:rgba(245,181,68,.55)}
+.hoje-opcao.selecionada{border-color:var(--amber);background:rgba(245,181,68,.13);box-shadow:inset 0 0 0 1px rgba(245,181,68,.45)}
+.hoje-opcao.selecionada strong{color:var(--amber)}
+.hoje-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.hoje-nav .btn-quiet{padding-left:0;padding-right:0}
+.hoje-subtitulo{font-size:13px;font-weight:700;color:var(--soft);margin-top:16px}
+.hoje-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.hoje-chip{min-height:42px;padding:8px 13px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:14px;font-weight:650;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.hoje-chip:active{transform:scale(.97)}
+.hoje-chip.selecionada{border-color:var(--amber);background:rgba(245,181,68,.16);color:var(--amber)}
+.hoje-continuar{width:100%;min-height:50px;margin-top:18px}
+.hoje-carregando{display:flex;align-items:center;gap:12px;padding:22px 2px 8px;color:var(--muted);font-size:14px}
+.hoje-spinner{width:22px;height:22px;flex:none;border-radius:50%;border:3px solid rgba(245,181,68,.22);border-top-color:var(--amber);animation:hoje-gira .75s linear infinite}
+@keyframes hoje-gira{to{transform:rotate(360deg)}}
+.hoje-resultado-head{margin-top:4px}
+.hoje-resumo{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hoje-resumo span{padding:4px 9px;border-radius:999px;background:rgba(245,181,68,.1);border:1px solid rgba(245,181,68,.22);color:var(--soft);font-size:11.5px;font-weight:650}
+.hoje-duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px;align-items:stretch}
+.hoje-coluna{min-width:0;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:rgba(23,29,39,.62);border:1px solid var(--line);animation:hoje-sobe .45s cubic-bezier(.2,.8,.3,1) both}
+.hoje-coluna:nth-child(2){animation-delay:.08s}
+.hoje-coluna-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hoje-coluna-rotulo{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.hoje-coluna-match{font:800 18px Inter,system-ui,sans-serif;color:var(--amber);letter-spacing:-.02em;white-space:nowrap}
+.hoje-coluna .poster{width:min(190px,100%);margin-inline:auto}
+.hoje-coluna-titulo{font-size:17px;line-height:1.25;font-weight:750;letter-spacing:-.015em}
+.hoje-coluna-meta{font-size:11.5px;line-height:1.45;color:var(--muted)}
+.hoje-coluna-motivo{font-size:12.5px;line-height:1.5;color:var(--soft)}
+.hoje-coluna-onde{min-height:34px}
+.hoje-coluna-onde .prov-selos{grid-template-columns:minmax(0,1fr)}
+.hoje-coluna-onde .prov-grupo-rotulo{margin-bottom:6px}
+.hoje-coluna-notas .notas-ext.duas{grid-template-columns:minmax(0,1fr)}
+.hoje-coluna-notas .nota-ext{width:100%}
+.hoje-coluna-acoes{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.hoje-coluna-acoes .btn{width:100%;min-height:46px;padding:0 10px;font-size:14px}
+.hoje-coluna-acoes-duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.hoje-coluna-acoes-duas .btn{min-height:44px;font-size:13px}
+.hoje-vazia{justify-content:center;text-align:center;color:var(--muted)}
+@media(max-width:560px){
+  .hoje-duas{gap:8px}
+  .hoje-coluna{padding:9px;gap:8px;border-radius:14px}
+  .hoje-coluna-titulo{font-size:15px}
+  .hoje-coluna-match{font-size:16px}
+  .hoje-coluna-motivo{font-size:11.5px}
+  .hoje-coluna-acoes-duas{grid-template-columns:minmax(0,1fr)}
+  .hoje-grade{gap:8px}
+  .hoje-opcao{min-height:60px;padding:10px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hoje-passo-anim,.hoje-coluna{animation:none}
+  .hoje-spinner{animation-duration:1.6s}
+}
 .fileira-row{display:grid;grid-auto-flow:column;grid-auto-columns:31%;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .fileira-row::-webkit-scrollbar{display:none}
 @media(min-width:700px){.fileira-row{grid-auto-columns:18%}}
@@ -3062,24 +3116,157 @@ function generosComBruna(){
   });
   return {ids,registros};
 }
+const GENEROS_HOJE=[
+  [28,"Ação"],[35,"Comédia"],[18,"Drama"],[878,"Ficção"],
+  [27,"Terror"],[10749,"Romance"],[80,"Crime"],[16,"Animação"]
+];
+const hojeOndeCache=new Map();
+const idsGeneroHoje=id=>{
+  const equivalentes={28:[28,10759],878:[878,10765],10749:[10749,10766]};
+  return equivalentes[Number(id)]||[Number(id)];
+};
+const temGeneroHoje=(ids,id)=>idsGeneroHoje(id).some(g=>ids.includes(g));
+function normalizarPrefsHoje(clima,tempo,companhia){
+  if(clima&&typeof clima==="object")return {...clima};
+  return {clima,tempo,companhia};
+}
 function pontuarHoje(item,clima,tempo,companhia){
-  const f=item.filme,ids=generosDe(f);
+  const prefs=normalizarPrefsHoje(clima,tempo,companhia);
+  const f=item.filme,ids=generosDe(f),tipo=tipoDe(f);
   let p=item.pontos||item.match/10;
-  const def=CLIMAS[clima];
+  const def=CLIMAS[prefs.clima];
   if(def)p+=ids.filter(id=>def.generos.includes(id)).length*1.6;
-  if(clima==="rir"&&!ids.includes(35))p-=2;
-  if(clima==="tensao"&&!ids.some(id=>[53,27,9648].includes(id)))p-=1.2;
+  if(prefs.clima==="rir"&&!ids.includes(35))p-=2;
+  if(prefs.clima==="tensao"&&!ids.some(id=>[53,27,9648].includes(id)))p-=1.2;
   const dur=f.runtime||null;
-  if(tempo==="curto"){if(dur&&dur<=105)p+=1.2;else if(dur&&dur>130)p-=2}
-  if(tempo==="normal"){if(dur&&dur>=85&&dur<=150)p+=0.7;else if(dur&&dur>175)p-=1.4}
-  if(tempo==="longo"&&dur&&dur>=140)p+=0.8;
-  if(companhia==="bruna"){
+  if(tipo==="movie"){
+    if(prefs.tempo==="curto"){if(dur&&dur<=105)p+=1.3;else if(dur&&dur>130)p-=2.2}
+    if(prefs.tempo==="normal"){if(dur&&dur>=85&&dur<=150)p+=0.7;else if(dur&&dur>175)p-=1.4}
+    if(prefs.tempo==="longo"&&dur&&dur>=140)p+=0.9;
+    if(prefs.tempo==="maratona"&&dur&&dur>=150)p+=1;
+  }else{
+    const temporadas=f.seasons||null,episodios=f.episodes||null;
+    if(prefs.tempo==="curto"){
+      if(dur&&dur<=35)p+=1;else if(dur&&dur>55)p-=1.2;
+      if(temporadas&&temporadas<=2)p+=.7;
+    }
+    if(prefs.tempo==="normal"&&temporadas&&temporadas<=4)p+=.5;
+    if(prefs.tempo==="longo"&&temporadas&&temporadas>=3)p+=.8;
+    if(prefs.tempo==="maratona"){
+      if(temporadas&&temporadas>=3)p+=1.3;
+      if(episodios&&episodios>=24)p+=.8;
+    }
+    if(prefs.serieModo==="curta"){
+      if(temporadas&&temporadas<=2)p+=1.8;else if(temporadas&&temporadas>=5)p-=1.6;
+      if(episodios&&episodios<=24)p+=.8;
+    }
+    if(prefs.serieModo==="longa"){
+      if(temporadas&&temporadas>=3)p+=1.8;else if(temporadas===1)p-=1;
+      if(episodios&&episodios>=30)p+=.8;
+    }
+    if(prefs.serieModo==="continuar")p+=item.origemHoje==="continuar"?5:-3;
+    if(prefs.serieModo==="nova"&&item.origemHoje==="continuar")p-=5;
+  }
+  if(prefs.companhia==="bruna"){
     const b=generosComBruna();
     if(b.registros)ids.forEach(id=>{if(b.ids.has(id))p+=0.9});
     else if(ids.some(id=>[35,10749,18,16,10751].includes(id)))p+=1.1;
     if(ids.includes(27))p-=1.5;
   }
+  if(prefs.companhia==="familia"){
+    if(ids.some(id=>[10751,16,35,12].includes(id)))p+=1.5;
+    if(ids.some(id=>[27,53,80].includes(id)))p-=2;
+  }
+  if(prefs.companhia==="amigos"){
+    if(ids.some(id=>[35,28,27,53].includes(id)))p+=1.1;
+    if(ids.includes(10749))p-=0.7;
+  }
+  if(prefs.energia==="desligar"){
+    if(ids.some(id=>[35,10751,16,10749,12].includes(id)))p+=1.3;
+    if(ids.some(id=>[27,53,80,10752].includes(id)))p-=1.5;
+    if(tipo==="movie"&&dur&&dur>150)p-=1;
+  }
+  if(prefs.energia==="acompanhar")p+=0.25;
+  if(prefs.energia==="mergulhar"){
+    if(ids.some(id=>[18,9648,878,80,36].includes(id)))p+=1.3;
+    if((f.vote_average||0)>=7.8)p+=0.7;
+  }
+  if(prefs.energia==="pilhado"){
+    if(ids.some(id=>[28,53,27,12].includes(id)))p+=1.4;
+    if(ids.includes(18)&&!ids.some(id=>[28,53,27].includes(id)))p-=0.8;
+  }
+  const ano=f.year||null,anoAtual=new Date().getFullYear();
+  if(prefs.novidade==="descoberta"){
+    if(["rec","fileira","topico","alta"].includes(item.origemHoje))p+=1;
+    if(item.origemHoje==="quero"||item.origemHoje==="desejo")p-=1.2;
+    if((f.vote_count||0)>=300&&(f.vote_count||0)<=8000)p+=0.5;
+  }
+  if(prefs.novidade==="fila"){
+    if(item.origemHoje==="quero")p+=2.6;
+    else if(item.origemHoje==="desejo")p+=1.6;
+    else p-=0.8;
+  }
+  if(prefs.novidade==="recente"){
+    if(ano&&ano>=anoAtual-1)p+=1.8;else if(ano&&ano<anoAtual-5)p-=1.2;
+    if(item.origemHoje==="alta"||item.origemHoje==="cinema")p+=0.8;
+  }
+  if(prefs.novidade==="classico"){
+    if(ano&&ano<=2005)p+=1.8;else if(ano&&ano>=anoAtual-2)p-=1.2;
+    if((f.vote_average||0)>=8)p+=0.8;
+  }
+  if(prefs.novidade==="conforto"){
+    if((f.vote_average||0)>=7.6)p+=1;
+    if(item.origemHoje==="quero")p+=0.8;
+    const dominantes=new Set(perfilGosto().generos.slice(0,4).map(([nome])=>nome));
+    if((f.genres||[]).some(g=>dominantes.has(g.name)))p+=1;
+    if(ids.includes(27))p-=1;
+  }
+  if(prefs.generoQuer&&temGeneroHoje(ids,prefs.generoQuer))p+=2.4;
+  if(prefs.generoEvitar&&temGeneroHoje(ids,prefs.generoEvitar))p-=5;
+  if(prefs.onde&&prefs.onde!=="qualquer"){
+    const onde=hojeOndeCache.get(chaveDe(f));
+    if(onde&&onde.has(prefs.onde))p+=3.2;
+    else if(onde)p-=2.4;
+    else if(prefs.onde==="cinema"&&item.origemHoje==="cinema")p+=3.2;
+  }
+  if((f.vote_average||0)>=8.2)p+=0.45;
   return p;
+}
+function motivoHoje(item,prefs){
+  if(!item?.filme)return "";
+  prefs=normalizarPrefsHoje(prefs);
+  const f=item.filme,ids=generosDe(f),partes=[];
+  const base=motivoCurto(item)||item.motivoTexto||"";
+  if(base)partes.push(base);
+  const generoQuerMotivo=GENEROS_HOJE.find(([id])=>id===Number(prefs.generoQuer));
+  if(generoQuerMotivo&&temGeneroHoje(ids,generoQuerMotivo[0]))partes.push("tem "+generoQuerMotivo[1].toLowerCase());
+  const ondeMotivo=hojeOndeCache.get(chaveDe(f));
+  if(prefs.onde==="streaming"&&ondeMotivo?.has("streaming"))partes.push("está no streaming");
+  if(prefs.onde==="gratis"&&ondeMotivo?.has("gratis"))partes.push("dá pra ver grátis");
+  if(prefs.onde==="cinema"&&(ondeMotivo?.has("cinema")||item.origemHoje==="cinema"))partes.push("está no cinema");
+  if(prefs.clima&&CLIMAS[prefs.clima]&&ids.some(id=>CLIMAS[prefs.clima].generos.includes(id)))
+    partes.push("combina com o clima "+CLIMAS[prefs.clima].rotulo.toLowerCase());
+  if(prefs.companhia==="bruna")partes.push("pensado pra noite a dois");
+  if(prefs.companhia==="familia")partes.push("leve pra ver em família");
+  if(prefs.companhia==="amigos")partes.push("bom pra ver com amigos");
+  if(prefs.energia==="desligar")partes.push("pra desligar sem esforço");
+  if(prefs.energia==="mergulhar")partes.push("pra mergulhar de verdade");
+  if(prefs.energia==="pilhado")partes.push("energia lá em cima");
+  if(tipoDe(f)==="movie"&&f.runtime){
+    if(prefs.tempo==="curto"&&f.runtime<=115)partes.push("cabe no seu tempo");
+    if(prefs.tempo==="longo"&&f.runtime>=140)partes.push("sem pressa, do jeito que pediu");
+  }
+  if(tipoDe(f)==="tv"){
+    if(prefs.serieModo==="continuar"&&item.origemHoje==="continuar")partes.push("você já está assistindo");
+    else if(prefs.serieModo==="curta"&&f.seasons&&f.seasons<=2)partes.push("série curta pra começar hoje");
+    else if(prefs.serieModo==="longa"&&f.seasons&&f.seasons>=3)partes.push("tem temporadas pra maratonar");
+  }
+  if(prefs.novidade==="fila"&&item.origemHoje==="quero")partes.push("saiu da sua fila");
+  if(prefs.novidade==="recente"&&f.year&&f.year>=new Date().getFullYear()-1)partes.push("lançamento recente");
+  if(prefs.novidade==="classico"&&f.year&&f.year<=2005)partes.push("clássico que faltava");
+  if(prefs.novidade==="descoberta")partes.push("descoberta fora do óbvio");
+  if(prefs.novidade==="conforto")partes.push("conforto com nota alta");
+  return [...new Set(partes)].slice(0,3).join(" · ");
 }
 /* Pra hoje à noite variado: antes era sempre o topo determinístico
    das recomendações (as mesmas duas sugestões). Agora o pool mistura
@@ -3138,7 +3325,7 @@ async function garantirPoolHoje(){
   })();
   return hojePoolExtra.promessa;
 }
-function poolHoje(){
+function poolHoje(incluirContinuar){
   const mapa=new Map();
   const somar=(item,origem)=>{
     if(!item?.filme||item.filme.tmdb_id==null)return;
@@ -3152,48 +3339,96 @@ function poolHoje(){
   S.wishlist.forEach(w=>somar(itemHojeDeFilme(filmeDe(w),"desejo","Da sua lista de desejos"),"desejo"));
   try{(fileirasCache.lista||[]).forEach(fl=>(fl.itens||[]).forEach(i=>somar(i,"fileira")))}catch(e){}
   hojePoolExtra.itens.forEach(i=>somar(i,i.origemHoje));
+  if(incluirContinuar)
+    S.diary.filter(e=>tipoDe(e)==="tv"&&e.status==="assistindo")
+      .forEach(e=>somar(itemHojeDeFilme(filmeDe(e),"continuar","Você já está assistindo"),"continuar"));
   const vistos=new Set(),descartados=lerDescartados();
   S.diary.forEach(e=>vistos.add(chaveObra(e.tmdb_id,tipoDe(e))));
   S.favorites.forEach(f=>vistos.add(chaveObra(f.tmdb_id,tipoDe(f))));
   const hoje=hojeISO();
   return [...mapa.values()].filter(i=>{
     const k=chaveDe(i.filme);
-    if(vistos.has(k)||descartados.has(k))return false;
+    if(descartados.has(k))return false;
+    if(vistos.has(k)&&i.origemHoje!=="continuar")return false;
     const estreia=i.filme.release_date||i.filme.first_air_date;
     if(estreia&&estreia>hoje)return false; /* ainda não lançou não é pra hoje */
     return true;
   });
 }
-function escolherHoje(clima,tempo,companhia,excluidos,sorteio){
+function escolherHoje(clima,tempo,companhia,excluidos,sorteio,tipoDesejado){
+  const prefs=normalizarPrefsHoje(clima,tempo,companhia);
   const ex=excluidos||new Set();
   const hist=lerHojeHistorico();
   const agora=Date.now();
   const recusados=new Set(hist.filter(h=>h.acao==="recusada"&&agora-h.quando<30*864e5).map(h=>h.k));
   const escolhidos=new Set(hist.filter(h=>h.acao==="escolhida").map(h=>h.k));
   const mostrados=hist.filter(h=>h.acao==="mostrada").slice(-14).map(h=>h.k);
-  let candidatos=poolHoje().filter(i=>{
+  let candidatos=poolHoje(prefs.serieModo==="continuar").filter(i=>{
     const k=chaveDe(i.filme);
-    return !ex.has(k)&&!recusados.has(k)&&!escolhidos.has(k);
+    return !ex.has(k)&&!recusados.has(k)&&!escolhidos.has(k)&&
+      (!tipoDesejado||tipoDe(i.filme)===tipoDesejado);
   });
+  /* gênero evitado e série pra continuar são filtros de verdade
+     quando há alternativa; sem alternativa, a pontuação ainda afasta. */
+  if(prefs.generoEvitar){
+    const semEvitar=candidatos.filter(i=>!temGeneroHoje(generosDe(i.filme),prefs.generoEvitar));
+    if(semEvitar.length)candidatos=semEvitar;
+  }
+  if(tipoDesejado==="tv"&&prefs.serieModo==="continuar"){
+    const continuando=candidatos.filter(i=>i.origemHoje==="continuar");
+    if(continuando.length)candidatos=continuando;
+  }
+  if(prefs.onde&&prefs.onde!=="qualquer"){
+    const noLugar=candidatos.filter(i=>
+      hojeOndeCache.get(chaveDe(i.filme))?.has(prefs.onde)||
+      (prefs.onde==="cinema"&&i.origemHoje==="cinema"));
+    if(noLugar.length>=3)candidatos=noLugar;
+  }
   if(candidatos.length>18)
     candidatos=candidatos.filter(i=>!mostrados.includes(chaveDe(i.filme)));
   if(!candidatos.length)return null;
-  const bonusOrigem={quero:2.2,desejo:1,topico:1.2,cinema:.8,alta:.5,fileira:.4,rec:0};
+  const bonusOrigem={quero:2.2,desejo:1,topico:1.2,cinema:.8,alta:.5,fileira:.4,rec:0,continuar:2.4};
   const pontuados=candidatos
-    .map(i=>({item:i,score:pontuarHoje(i,clima,tempo,companhia)+(bonusOrigem[i.origemHoje]||0)}))
+    .map(i=>({item:i,score:pontuarHoje(i,prefs)+(bonusOrigem[i.origemHoje]||0)}))
     .sort((a,b)=>b.score-a.score)
     .slice(0,42);
   /* sorteio ponderado: o topo pesa mais, mas não ganha sempre */
   const max=pontuados[0].score;
   const pesos=pontuados.map(p=>Math.exp((p.score-max)*.5));
   const total=pesos.reduce((a,b)=>a+b,0);
-  let alvo=(sorteio!=null?sorteio:Math.random())*total,escolhido=pontuados[pontuados.length-1].item;
+  let alvo=(sorteio!=null?sorteio:Math.random())*total,escolhido=pontuados[pontuados.length-1];
   for(let idx=0;idx<pontuados.length;idx++){
     alvo-=pesos[idx];
-    if(alvo<=0){escolhido=pontuados[idx].item;break}
+    if(alvo<=0){escolhido=pontuados[idx];break}
   }
-  registrarHoje(escolhido,"mostrada");
-  return escolhido;
+  const item={...escolhido.item,
+    matchHoje:Math.max(68,Math.min(98,Math.round((escolhido.item.match||80)+
+      (escolhido.score-(escolhido.item.pontos||escolhido.item.match/10))*1.4)))};
+  registrarHoje(item,"mostrada");
+  return item;
+}
+async function prepararOndeHoje(prefs){
+  if(!prefs?.onde||prefs.onde==="qualquer")return;
+  const candidatos=poolHoje(prefs.serieModo==="continuar")
+    .map(i=>({item:i,score:pontuarHoje(i,prefs)}))
+    .sort((a,b)=>b.score-a.score);
+  const selecionados=[];
+  ["movie","tv"].forEach(tipo=>{
+    candidatos.filter(c=>tipoDe(c.item.filme)===tipo).slice(0,16)
+      .forEach(c=>selecionados.push(c.item));
+  });
+  const idsCinema=prefs.onde==="cinema"?await idsNoCinema().catch(()=>new Set()):new Set();
+  await Promise.all(selecionados.map(async item=>{
+    const f=item.filme,k=chaveDe(f);
+    if(hojeOndeCache.has(k))return;
+    const onde=new Set();
+    if(item.origemHoje==="cinema"||idsCinema.has(f.tmdb_id))onde.add("cinema");
+    try{
+      const grupos=agruparProvedores(await buscarProvedores(f))||[];
+      grupos.forEach(g=>onde.add(g.chave));
+    }catch(e){}
+    hojeOndeCache.set(k,onde);
+  }));
 }
 /* ===== onde assistir: logos, grupos e cinema (TMDB/JustWatch, BR) ===== */
 const PROV_TTL=30*60000;
@@ -3326,21 +3561,109 @@ async function preencherOnde(el,filme){
   if(!el.isConnected)return;
   el.innerHTML=provedoresHTML(prov,ids.has(filme.tmdb_id));
 }
-const hojeEstado={aberto:false,passo:0,clima:null,tempo:null,companhia:null,excluidos:new Set(),escolha:null};
+const hojeEstado={aberto:false,passo:0,prefs:{onde:"qualquer",serieModo:"tanto-faz"},excluidos:new Set(),
+  excluidosPorTipo:{movie:new Set(),tv:new Set()},escolhas:{movie:null,tv:null},carregando:false};
+function passosHoje(){
+  const companhia=nomeCompanhia();
+  return [
+    {chave:"companhia",titulo:"1 · Com quem vai ser?",opcoes:[
+      ["sozinho","Sozinho","só eu e a tela"],
+      ["bruna",companhia?"Com "+companhia:"Acompanhado","noite a dois"],
+      ["familia","Família","pra todo mundo"],
+      ["amigos","Amigos","sessão em grupo"]]},
+    {chave:"clima",titulo:"2 · Qual o clima de hoje?",opcoes:[
+      ...Object.entries(CLIMAS).map(([v,d])=>[v,d.rotulo,d.sub]),
+      ["tanto-faz","Tanto faz","surpreende"]]},
+    {chave:"energia",titulo:"3 · Como tá sua energia?",opcoes:[
+      ["desligar","Cansado","quero desligar"],
+      ["acompanhar","Normal","acompanhar de boa"],
+      ["mergulhar","Focado","quero mergulhar"],
+      ["pilhado","Pilhado","energia lá em cima"]]},
+    {chave:"tempo",titulo:"4 · Quanto tempo você tem?",opcoes:[
+      ["curto","Pouco","curto e direto"],
+      ["normal","Normal","uma sessão tranquila"],
+      ["longo","Sem pressa","pode ser longo"],
+      ["maratona","Maratona","quero ficar nisso"]]},
+    {chave:"novidade",titulo:"5 · Descoberta ou conforto?",opcoes:[
+      ["descoberta","Descobrir","algo novo pra mim"],
+      ["fila","Minha fila","sair do Quero ver"],
+      ["recente","Recente","lançamento fresquinho"],
+      ["classico","Clássico","um que faltava"],
+      ["conforto","Conforto","certeza de gostar"],
+      ["tanto-faz","Tanto faz","você escolhe"]]},
+    {chave:"generos",titulo:"6 · Algum gênero no radar?",multi:[
+      {chave:"generoQuer",rotulo:"Quero",opcoes:[["","Qualquer"],...GENEROS_HOJE.map(([id,nome])=>[String(id),nome])]},
+      {chave:"generoEvitar",rotulo:"Hoje não",opcoes:[["","Nada"],...GENEROS_HOJE.map(([id,nome])=>[String(id),nome])]}
+    ]},
+    {chave:"final",titulo:"7 · Onde e como série?",multi:[
+      {chave:"onde",rotulo:"Onde assistir",opcoes:[
+        ["qualquer","Qualquer lugar"],["streaming","Streaming"],["gratis","Grátis"],["cinema","Cinema"]]},
+      {chave:"serieModo",rotulo:"Se for série",opcoes:[
+        ["tanto-faz","Tanto faz"],["nova","Começar nova"],["curta","Curta e fechada"],
+        ["longa","Longa pra maratonar"],["continuar","Continuar uma"]]}
+    ]}
+  ];
+}
+function resumoPrefsHoje(prefs){
+  const rotulos=[];
+  const companhia=nomeCompanhia();
+  const mapa={
+    companhia:{sozinho:"Sozinho",bruna:companhia?"Com "+companhia:"Acompanhado",familia:"Família",amigos:"Amigos"},
+    energia:{desligar:"Desligar",acompanhar:"Energia normal",mergulhar:"Mergulhar",pilhado:"Pilhado"},
+    tempo:{curto:"Pouco tempo",normal:"Tempo normal",longo:"Sem pressa",maratona:"Maratona"},
+    novidade:{descoberta:"Descoberta",fila:"Minha fila",recente:"Recente",classico:"Clássico",conforto:"Conforto"},
+    onde:{streaming:"Streaming",gratis:"Grátis",cinema:"Cinema"},
+    serieModo:{nova:"Série nova",curta:"Série curta",longa:"Série longa",continuar:"Continuar série"}
+  };
+  if(prefs.clima&&CLIMAS[prefs.clima])rotulos.push(CLIMAS[prefs.clima].rotulo);
+  Object.entries(mapa).forEach(([chave,valores])=>{
+    if(prefs[chave]&&valores[prefs[chave]])rotulos.push(valores[prefs[chave]]);
+  });
+  const quer=GENEROS_HOJE.find(([id])=>id===Number(prefs.generoQuer));
+  const evitar=GENEROS_HOJE.find(([id])=>id===Number(prefs.generoEvitar));
+  if(quer)rotulos.push("Quero "+quer[1].toLowerCase());
+  if(evitar)rotulos.push("Sem "+evitar[1].toLowerCase());
+  return rotulos;
+}
+async function finalizarHoje(){
+  hojeEstado.carregando=true;desenharHoje();
+  try{
+    await garantirPoolHoje().catch(()=>[]);
+    await prepararOndeHoje(hojeEstado.prefs).catch(()=>{});
+  }finally{
+    hojeEstado.carregando=false;
+    hojeEstado.escolhas={
+      movie:escolherHoje(hojeEstado.prefs,null,null,hojeEstado.excluidos,null,"movie"),
+      tv:escolherHoje(hojeEstado.prefs,null,null,hojeEstado.excluidos,null,"tv")
+    };
+    desenharHoje();
+  }
+}
+function apararOndeHoje(el){
+  if(!el)return;
+  const grupos=[...el.querySelectorAll(".prov-grupos > div")];
+  grupos.slice(2).forEach(g=>g.remove());
+  grupos.slice(0,2).forEach(g=>{
+    const selos=[...g.querySelectorAll(".prov-selo")];
+    if(selos.length>3){
+      selos.slice(3).forEach(x=>x.remove());
+      const nota=document.createElement("p");
+      nota.className="tiny muted";nota.style.marginTop="6px";
+      nota.textContent="+"+(selos.length-3)+" opções na página da obra";
+      g.appendChild(nota);
+    }
+  });
+}
 function desenharHoje(){
   const box=$("#hoje-box");if(!box)return;
+  box.setAttribute("data-hoje-duas-opcoes","");
   garantirPoolHoje().catch(()=>{});
-  const passos=[
-    {titulo:"1 · Qual o clima de hoje?",opcoes:Object.entries(CLIMAS).map(([v,d])=>[v,d.rotulo,d.sub])},
-    {titulo:"2 · Quanto tempo você tem?",opcoes:[["curto","Pouco","até ~1h45"],["normal","Normal","um filme tranquilo"],["longo","Sem pressa","pode ser longo"]]},
-    {titulo:"3 · Sozinho ou acompanhado?",opcoes:[["sozinho","Sozinho","só eu e a tela"],
-      ["bruna",nomeCompanhia()?"Com "+nomeCompanhia():"Acompanhado","noite a dois"]]}
-  ];
+  const passos=passosHoje();
   if(!$("#hoje-cab",box)){
     box.innerHTML='<span class="hoje-claquete" aria-hidden="true"></span>'+
       '<button class="hoje-cab" id="hoje-cab" type="button" aria-expanded="false" aria-controls="hoje-corpo">'+
       '<span class="hoje-cab-main"><span class="small" style="font-weight:600;color:var(--amber)">Pra hoje à noite</span>'+
-      '<span class="hoje-cab-frase">Uma escolha nova, sem rolar 30 capas.</span></span>'+
+      '<span class="hoje-cab-frase">Um filme e uma série, do seu jeito.</span></span>'+
       '<span class="hoje-canhoto" id="hoje-dica">toque pra escolher</span></button>'+
       '<span class="hoje-carimbo" aria-hidden="true">Ação!</span>'+
       '<div class="hoje-corpo-wrap"><div class="hoje-corpo" id="hoje-corpo"><div class="hoje-corpo-in" id="hoje-corpo-in"></div></div></div>';
@@ -3352,72 +3675,144 @@ function desenharHoje(){
     $("#hoje-dica",box).textContent=hojeEstado.aberto?"toque pra fechar":"toque pra escolher";
   };
   const corpo=$("#hoje-corpo-in",box);
-  if(hojeEstado.passo<3){
-    const p=passos[hojeEstado.passo];
-    corpo.innerHTML=
-      '<div class="hoje-progresso" style="margin-top:2px">'+[0,1,2].map(i=>'<span class="'+(i<=hojeEstado.passo?"on":"")+'"></span>').join("")+"</div>"+
-      '<p class="hoje-titulo-passo" style="font-weight:700;margin-top:12px">'+p.titulo+"</p>"+
-      '<div class="hoje-grade">'+p.opcoes.map(([v,l,sub])=>
-        '<button class="hoje-opcao" data-hoje="'+v+'"><strong>'+l+'</strong><span>'+sub+"</span></button>").join("")+"</div>"+
-      (hojeEstado.passo>0?'<button class="btn-quiet" id="hoje-voltar" style="padding-left:0">← Voltar</button>':"");
-    $$("[data-hoje]",box).forEach(b=>b.onclick=()=>{
-      const v=b.dataset.hoje;
-      if(hojeEstado.passo===0)hojeEstado.clima=v;
-      if(hojeEstado.passo===1)hojeEstado.tempo=v;
-      if(hojeEstado.passo===2)hojeEstado.companhia=v;
-      hojeEstado.passo++;
-      if(hojeEstado.passo===3)
-        hojeEstado.escolha=escolherHoje(hojeEstado.clima,hojeEstado.tempo,hojeEstado.companhia,hojeEstado.excluidos);
-      desenharHoje();
-    });
-    const voltar=$("#hoje-voltar",box);
-    if(voltar)voltar.onclick=()=>{hojeEstado.passo--;desenharHoje()};
+  if(hojeEstado.carregando){
+    corpo.innerHTML='<div class="hoje-carregando"><span class="hoje-spinner" aria-hidden="true"></span>'+
+      '<span>Separando um filme e uma série pelas suas respostas…</span></div>';
     aplicarHoje();return;
   }
-  const item=hojeEstado.escolha;
-  if(!item){
+  if(hojeEstado.passo<passos.length){
+    const p=passos[hojeEstado.passo];
+    let html='<div class="hoje-passo-anim">'+
+      '<div class="hoje-progresso" style="margin-top:2px">'+
+      passos.map((_,i)=>'<span class="'+(i<=hojeEstado.passo?"on":"")+'"></span>').join("")+"</div>"+
+      '<p class="hoje-titulo-passo" style="font-weight:700;margin-top:12px">'+p.titulo+"</p>";
+    if(p.multi){
+      html+=p.multi.map(grupo=>
+        '<p class="hoje-subtitulo">'+grupo.rotulo+"</p>"+
+        '<div class="hoje-chips">'+grupo.opcoes.map(([v,l])=>
+          '<button type="button" class="hoje-chip'+
+          (String(hojeEstado.prefs[grupo.chave]||"")===String(v)?" selecionada":"")+
+          '" data-hoje-grupo="'+grupo.chave+'" data-hoje-valor="'+esc(v)+'">'+esc(l)+"</button>").join("")+"</div>"
+      ).join("")+
+      '<button type="button" class="btn btn-amber hoje-continuar" id="hoje-continuar">'+
+      (hojeEstado.passo===passos.length-1?"Ver filme e série":"Continuar")+"</button>";
+    }else{
+      html+='<div class="hoje-grade">'+p.opcoes.map(([v,l,sub])=>
+        '<button type="button" class="hoje-opcao'+(hojeEstado.prefs[p.chave]===v?" selecionada":"")+
+        '" data-hoje="'+esc(v)+'"><strong>'+esc(l)+"</strong><span>"+esc(sub)+"</span></button>").join("")+"</div>";
+    }
+    html+='<div class="hoje-nav">'+
+      (hojeEstado.passo>0?'<button type="button" class="btn-quiet" id="hoje-voltar">← Voltar</button>':"<span></span>")+
+      '<button type="button" class="btn-quiet" id="hoje-pular">Pular</button></div></div>';
+    corpo.innerHTML=html;
+    const avancar=()=>{
+      hojeEstado.passo++;
+      if(hojeEstado.passo>=passos.length)finalizarHoje();
+      else desenharHoje();
+    };
+    $$("[data-hoje]",box).forEach(b=>b.onclick=()=>{
+      hojeEstado.prefs[p.chave]=b.dataset.hoje;
+      avancar();
+    });
+    $$("[data-hoje-grupo]",box).forEach(b=>b.onclick=()=>{
+      hojeEstado.prefs[b.dataset.hojeGrupo]=b.dataset.hojeValor||null;
+      desenharHoje();
+    });
+    const continuar=$("#hoje-continuar",box);
+    if(continuar)continuar.onclick=avancar;
+    const voltar=$("#hoje-voltar",box);
+    if(voltar)voltar.onclick=()=>{hojeEstado.passo--;desenharHoje()};
+    $("#hoje-pular",box).onclick=()=>{
+      if(p.multi)p.multi.forEach(g=>{if(hojeEstado.prefs[g.chave]===undefined)hojeEstado.prefs[g.chave]=null});
+      else if(hojeEstado.prefs[p.chave]===undefined)hojeEstado.prefs[p.chave]=null;
+      avancar();
+    };
+    aplicarHoje();return;
+  }
+  const escolhas=hojeEstado.escolhas||{movie:null,tv:null};
+  if(!escolhas.movie&&!escolhas.tv){
     corpo.innerHTML='<h2 style="font-size:20px;margin-top:4px">Ainda não conheço seu gosto</h2>'+
       '<p class="small muted" style="margin-top:6px">Favorite títulos, avalie com 8 ou mais ou encha seu Quero ver — com pouco material eu prefiro não fingir uma escolha certeira repetida.</p>'+
-      '<p style="margin-top:14px"><button class="btn btn-amber" data-acao="registrar">Registrar um título</button></p>';
-    ligarAcoesGlobais();aplicarHoje();return;
+      '<p style="margin-top:14px"><button class="btn btn-amber" data-acao="registrar">Registrar um título</button></p>'+
+      '<button class="btn-quiet" id="hoje-refazer" style="padding-left:0">Refazer as perguntas</button>';
+    ligarAcoesGlobais();
+    $("#hoje-refazer",box).onclick=()=>{hojeEstado.passo=0;desenharHoje()};
+    aplicarHoje();return;
   }
-  const f=item.filme;
+  const colunaHTML=(tipo,item)=>{
+    const rotulo=tipo==="tv"?"Série":"Filme";
+    if(!item)return '<article class="hoje-coluna hoje-vazia"><span class="hoje-coluna-rotulo">'+rotulo+"</span>"+
+      '<p class="small">Sem opção nova de '+rotulo.toLowerCase()+' com essas respostas.</p>'+
+      '<button type="button" class="btn btn-ghost" data-hoje-refazer-coluna="'+tipo+'">Mudar respostas</button></article>';
+    const f=item.filme;
+    const meta=[f.year,(f.genres||[]).slice(0,2).map(g=>g.name).join(", "),
+      tipo==="tv"?(f.seasons?f.seasons+" temporada"+(f.seasons===1?"":"s"):null):(f.runtime?fmtDur(f.runtime):null),
+      tipo==="tv"&&f.episodes?f.episodes+" episódios":null,
+      f.vote_average?"TMDB "+fmtNota(Math.round(f.vote_average*10)/10):null].filter(Boolean).join(" · ");
+    const jaQuero=noQueroVer(f.tmdb_id,tipo);
+    return '<article class="hoje-coluna" data-hoje-coluna="'+tipo+'">'+
+      '<div class="hoje-coluna-topo"><span class="hoje-coluna-rotulo">'+rotulo+'</span>'+
+      '<span class="hoje-coluna-match">'+(item.matchHoje||item.match)+'%</span></div>'+
+      '<a href="'+rotaObra(f)+'" aria-label="Abrir '+esc(f.title)+'">'+
+      posterHTML(f,"",{sizes:"(min-width:900px) 190px, 42vw",prioridade:true})+"</a>"+
+      '<div><h3 class="hoje-coluna-titulo">'+esc(f.title)+"</h3>"+
+      '<p class="hoje-coluna-meta" style="margin-top:4px">'+esc(meta)+"</p></div>"+
+      '<p class="hoje-coluna-motivo">'+esc(motivoHoje(item,hojeEstado.prefs)||"Escolhido pelo seu gosto")+"</p>"+
+      '<div class="hoje-coluna-onde" id="hoje-onde-'+tipo+'"><p class="small muted">Onde assistir…</p></div>'+
+      '<div class="hoje-coluna-notas" id="hoje-notas-'+tipo+'"></div>'+
+      '<div class="hoje-coluna-acoes">'+
+        '<button type="button" class="btn btn-amber" data-hoje-quero="'+tipo+'"'+(jaQuero?" disabled":"")+">"+
+        (jaQuero?"No Quero ver ✓":"+ Quero ver")+"</button>"+
+        '<div class="hoje-coluna-acoes-duas">'+
+          '<button type="button" class="btn btn-ghost" data-hoje-javi="'+tipo+'">Já vi</button>'+
+          '<button type="button" class="btn btn-ghost" data-hoje-outra="'+tipo+'">Outra opção</button>'+
+        "</div></div></article>";
+  };
+  const resumo=resumoPrefsHoje(hojeEstado.prefs);
   corpo.innerHTML=
-    '<div style="display:flex;gap:16px;margin-top:8px;align-items:flex-start">'+
-      '<span style="width:92px;flex:none">'+posterHTML(f)+"</span>"+
-      '<div style="min-width:0;flex:1"><h2 class="titulo-obra" style="font-weight:700;font-size:22px">'+esc(f.title)+"</h2>"+
-      '<p class="tiny muted" style="margin-top:4px">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,
-        (f.genres||[]).slice(0,2).map(g=>g.name).join(", "),f.runtime?fmtDur(f.runtime):null,
-        f.vote_average?"TMDB "+fmtNota(Math.round(f.vote_average*10)/10):null].filter(Boolean).join(" · "))+"</p>"+
-      '<p style="margin-top:8px"><span class="rec-match" style="font-size:24px">'+item.match+'%</span> <span class="small muted">de match · '+esc(motivoCurto(item)||item.motivoTexto||"")+"</span></p>"+
-      '<div id="hoje-onde" style="margin-top:10px"><p class="small muted">Procurando onde assistir…</p></div>'+
-      "</div></div>"+
-    '<div id="hoje-notas" style="margin-top:12px"></div>'+
-    '<div class="hoje-acoes">'+
-      '<button class="btn btn-amber" id="hoje-quero">+ Quero ver</button>'+
-      '<button class="btn btn-ghost" id="hoje-javi">Já vi</button>'+
-      '<button class="btn btn-ghost" id="hoje-outra">Outra opção</button>'+
+    '<div class="hoje-resultado-head"><h2 style="font-size:20px">Pra hoje: filme ou série?</h2>'+
+    (resumo.length?'<div class="hoje-resumo">'+resumo.map(r=>"<span>"+esc(r)+"</span>").join("")+"</div>":"")+
     "</div>"+
-    '<button class="btn-quiet" id="hoje-refazer" style="padding-left:0">Refazer as perguntas</button>';
+    '<div class="hoje-duas">'+colunaHTML("movie",escolhas.movie)+colunaHTML("tv",escolhas.tv)+"</div>"+
+    '<button type="button" class="btn-quiet" id="hoje-refazer" style="padding-left:0">Refazer as perguntas</button>';
   aplicarHoje();
-  preencherOnde($("#hoje-onde",box),f);
-  preencherNotas($("#hoje-notas",box),f);
-  $("#hoje-quero",box).onclick=async e=>{
-    e.currentTarget.disabled=true;registrarHoje(item,"escolhida");
-    try{await alternarQueroVer(f);toast("Adicionado ao Quero ver");render()}
-    catch(err){toast("Não deu: "+err.message);e.currentTarget.disabled=false}
-  };
-  $("#hoje-javi",box).onclick=()=>{registrarHoje(item,"escolhida");abrirRegistrar(f)};
-  $("#hoje-outra",box).onclick=()=>{
+  ["movie","tv"].forEach(tipo=>{
+    const item=escolhas[tipo];if(!item)return;
+    preencherOnde($("#hoje-onde-"+tipo,box),item.filme).then(()=>apararOndeHoje($("#hoje-onde-"+tipo,box)));
+    preencherNotas($("#hoje-notas-"+tipo,box),item.filme);
+  });
+  $$("[data-hoje-quero]",box).forEach(b=>b.onclick=async()=>{
+    const tipo=b.dataset.hojeQuero,item=hojeEstado.escolhas[tipo];if(!item)return;
+    b.disabled=true;registrarHoje(item,"escolhida");
+    try{
+      if(!noQueroVer(item.filme.tmdb_id,tipo))await alternarQueroVer(item.filme);
+      toast("Adicionado ao Quero ver");render();
+    }catch(err){toast("Não deu: "+err.message);b.disabled=false}
+  });
+  $$("[data-hoje-javi]",box).forEach(b=>b.onclick=()=>{
+    const item=hojeEstado.escolhas[b.dataset.hojeJavi];if(!item)return;
+    registrarHoje(item,"escolhida");abrirRegistrar(item.filme);
+  });
+  $$("[data-hoje-outra]",box).forEach(b=>b.onclick=()=>{
+    const tipo=b.dataset.hojeOutra,item=hojeEstado.escolhas[tipo];if(!item)return;
     registrarHoje(item,"recusada");
-    hojeEstado.excluidos.add(chaveDe(f));
-    hojeEstado.escolha=escolherHoje(hojeEstado.clima,hojeEstado.tempo,hojeEstado.companhia,hojeEstado.excluidos);
+    hojeEstado.excluidos.add(chaveDe(item.filme));
+    hojeEstado.excluidosPorTipo[tipo].add(chaveDe(item.filme));
+    const excluidos=new Set([...hojeEstado.excluidos,...hojeEstado.excluidosPorTipo[tipo]]);
+    const outra=hojeEstado.escolhas[tipo==="movie"?"tv":"movie"];
+    if(outra)excluidos.add(chaveDe(outra.filme));
+    hojeEstado.escolhas[tipo]=escolherHoje(hojeEstado.prefs,null,null,excluidos,null,tipo);
     desenharHoje();
-  };
+  });
+  $$("[data-hoje-refazer-coluna]",box).forEach(b=>b.onclick=()=>{
+    hojeEstado.passo=0;desenharHoje();
+  });
   $("#hoje-refazer",box).onclick=()=>{
-    hojeEstado.passo=0;
-    if(hojeEstado.escolha)hojeEstado.excluidos.add(chaveDe(hojeEstado.escolha.filme));
-    hojeEstado.escolha=null;desenharHoje();
+    ["movie","tv"].forEach(tipo=>{
+      const item=hojeEstado.escolhas[tipo];
+      if(item){hojeEstado.excluidos.add(chaveDe(item.filme));hojeEstado.excluidosPorTipo[tipo].add(chaveDe(item.filme))}
+    });
+    hojeEstado.passo=0;hojeEstado.escolhas={movie:null,tv:null};desenharHoje();
   };
 }
 /* fileiras temáticas */
@@ -7277,7 +7672,7 @@ async function telaInicio(){
   html+=fraseFilmeHTML();
   html+=chamadoLeituraHTML();
   if(vazio)html+=secaoVaziaInicio();
-  else html+='<section class="sec hoje-card" data-ambicioso data-hoje-fechado data-hoje-animacao data-hoje-variado id="hoje-box"></section>';
+  else html+='<section class="sec hoje-card" data-ambicioso data-hoje-fechado data-hoje-animacao data-hoje-variado data-hoje-duas-opcoes id="hoje-box"></section>';
   if(seriesAssistindo.length||cont){
     html+='<section class="sec"><h2>Continuar vendo</h2><div style="display:flex;flex-direction:column;gap:10px">'+
       seriesAssistindo.map(e=>{const f=filmeDe(e);return '<a class="continue-card" href="'+rotaObra(f)+'">'+
