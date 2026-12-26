@@ -293,6 +293,74 @@ footer.site a{color:var(--soft);font-weight:600}
 .dica-acoes .btn{flex:1;min-width:0;min-height:44px;height:44px;padding:0 12px;font-size:14px;white-space:nowrap}
 .dica-fechar{top:6px;right:6px;width:32px;height:32px}
 }
+/* cards uniformes: mesmo tamanho entre vizinhos, sem pulo ao trocar de dica.
+   Cartão de abertura (dica/frase) com altura fixa idêntica em todo estado;
+   título e frase reservam 2 linhas, streaming mora em grade de largura
+   igual e os botões ficam sempre na mesma base. */
+:root{--h-abertura:284px;--h-ingresso:116px}
+@media(min-width:900px){:root{--h-abertura:324px}}
+.dica-home{height:var(--h-abertura);align-content:start;overflow:hidden}
+.dica-corpo{min-height:0}
+.dica-rotulo{display:block;height:15px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dica-titulo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.44em}
+.dica-meta{display:block;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dica-frase{min-height:2.8em}
+.dica-baixo{margin-top:10px;gap:10px;align-self:end}
+.dica-onde{display:block}
+.dica-onde-rotulo{display:block;height:18px;line-height:18px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dica-selos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dica-selos .prov-selo{width:100%;height:44px;padding:5px 10px 5px 6px;gap:8px;border-radius:12px;background:var(--surface2)}
+.dica-selos .prov-selo:only-child{grid-column:1/-1}
+.dica-selos .prov-logo-wrap,.dica-selos .prov-logo-wrap img,.dica-selos .prov-ini{width:28px;height:28px;border-radius:50%}
+.dica-selos .prov-txt{flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:0}
+.dica-selos .prov-nome{font-size:13px;line-height:1.2;white-space:nowrap}
+.dica-selos .prov-nota{font-size:11px;line-height:1.2;white-space:nowrap}
+.dica-selo-vazio{display:flex;align-items:center;height:44px;padding:0 14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:12.5px;font-weight:600;grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dica-acoes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:0}
+.dica-acoes .btn{width:100%;height:44px;min-height:44px;padding:0 12px;font-size:14px;white-space:nowrap}
+.dica-acoes .btn:only-child{grid-column:1/-1}
+.frase-filme{height:var(--h-abertura);min-height:0}
+.frase-filme-in{height:100%;min-height:0;justify-content:center}
+.frase-filme-texto{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+@media(min-width:900px){
+  .dica-home{grid-template-columns:104px minmax(0,1fr);column-gap:18px;padding:18px}
+  .dica-home .poster{width:104px}
+  .dica-corpo{gap:6px}
+  .dica-titulo{font-size:20px;min-height:2.5em}
+  .dica-frase{-webkit-line-clamp:2;min-height:2.9em}
+  .dica-baixo{margin-top:8px}
+  .dica-selos{max-width:560px}
+  .dica-selos .prov-selo{height:44px}
+  .dica-acoes{max-width:560px}
+}
+/* ingressos fechados da home: mesma altura entre si */
+.hoje-cab{height:calc(var(--h-ingresso) - 14px)}
+.hoje-cab-main{justify-content:center;padding:10px 16px}
+.hoje-cab-frase{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ingresso{height:var(--h-ingresso)}
+.ingresso>span:first-child{display:flex;flex-direction:column;min-height:0}
+.ingresso-main{flex:1;justify-content:center;padding:10px 16px}
+.ingresso-gancho{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ingresso-top{height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* varredura: cartões irmãos na mesma fileira/grade, mesma altura */
+.grid-posters,.fileira-row,.topicos-grid,.cover-grid,.fav-grid,.amigo-fav-grid{grid-auto-rows:1fr}
+.poster-cell{height:100%}
+.poster-cell .cap{height:20px;line-height:20px;overflow:hidden}
+.rec-titulo{height:18px;line-height:18px}
+.topico-card{height:100%}
+.topico-titulo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.topico-motivo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.8em}
+.topico-colagem-vazia{aspect-ratio:8/3;min-height:0}
+.noticia-card{height:96px}
+.noticia-titulo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.continue-card{min-height:104px}
+.feature{min-height:132px}
+.list-card{min-height:92px;height:100%}
+.listas-grade{grid-auto-rows:1fr}
+.hoje-coluna-titulo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.hoje-coluna-motivo{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:4.5em}
+.hoje-coluna-onde{min-height:76px}
+.prov-selo .prov-nome{font-size:12.5px}
 .continue-card{display:flex;gap:16px;padding:14px;background:var(--surface);border-radius:16px;align-items:center}
 .continue-card .poster{width:68px;flex:none}
 .progress{height:4px;border-radius:4px;background:var(--line);display:block;overflow:hidden}
@@ -1265,7 +1333,7 @@ body.no-anim .sheet{opacity:1}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -7962,17 +8030,19 @@ async function escolherDica(){
 }
 function dicaOndeHTML(prov){
   const grupos=agruparProvedores(prov);
+  const grade=(rotulo,inner)=>'<div class="dica-onde"><span class="dica-onde-rotulo">'+rotulo+'</span>'+
+    '<div class="dica-selos">'+inner+"</div></div>";
   if(grupos===null)
-    return '<p class="dica-meta">Onde assistir no Brasil: ainda sem informação no TMDB.</p>';
+    return grade("Onde assistir no Brasil",'<span class="dica-selo-vazio">Ainda sem informação no TMDB</span>');
   const streaming=grupos.find(g=>g.chave==="streaming")||grupos.find(g=>g.chave==="gratis");
   if(streaming)
-    return '<div class="dica-onde dica-onde-streaming"><span class="dica-onde-rotulo">Disponível em</span>'+
-      streaming.itens.slice(0,2).map(seloProvedorHTML).join("")+"</div>";
+    return grade("Disponível em",streaming.itens.slice(0,2).map(seloProvedorHTML).join(""));
   const vod=grupos.find(g=>g.chave==="vod");
   if(vod)
-    return '<div class="dica-onde dica-onde-vod"><span class="dica-onde-rotulo">Sem streaming por enquanto · alugar ou comprar</span>'+
-      vod.itens.slice(0,2).map(seloProvedorHTML).join("")+"</div>";
-  return '<p class="dica-meta">Sem streaming no Brasil por enquanto.</p>';
+    return grade("Sem streaming por enquanto · alugar ou comprar",
+      vod.itens.slice(0,2).map(seloProvedorHTML).join(""));
+  return grade("Onde assistir no Brasil",
+    '<span class="dica-selo-vazio">Sem streaming no Brasil por enquanto</span>');
 }
 function dicaHomeHTML(){
   if(dicaEstado.dispensada)return "";
@@ -7980,8 +8050,11 @@ function dicaHomeHTML(){
     return '<section class="dica-home dica-simples" data-dica-home data-dica-mobile data-streaming-legal id="dica-home-box">'+
       '<div class="dica-corpo"><span class="dica-rotulo">Da sua lista</span>'+
       '<span class="dica-titulo">Sua Quero ver está vazia</span>'+
+      '<span class="dica-meta"></span>'+
       '<p class="dica-frase">Quando você guardar um filme ou uma série lá, eu trago uma dica aqui de vez em quando.</p></div>'+
-      '<div class="dica-baixo"><div class="dica-acoes"><a class="btn btn-amber" href="#/buscar">Buscar algo</a></div></div>'+
+      '<div class="dica-baixo"><div class="dica-onde"><span class="dica-onde-rotulo">Da sua lista · Quero ver</span>'+
+      '<div class="dica-selos"><span class="dica-selo-vazio">Nada guardado ainda</span></div></div>'+
+      '<div class="dica-acoes"><a class="btn btn-amber" href="#/buscar">Buscar algo</a></div></div>'+
       '<button class="dica-fechar" id="dica-fechar" aria-label="Dispensar dica">×</button></section>';
   const lancadas=S.watchlist.filter(w=>obraJaLancou(filmeDe(w)));
   if(!lancadas.length){
@@ -7990,14 +8063,22 @@ function dicaHomeHTML(){
     const prox=futuras[0],dataProx=prox?dataLancamentoObra(prox):null;
     return '<section class="dica-home dica-simples" data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal id="dica-home-box">'+
       '<div class="dica-corpo"><span class="dica-rotulo">Da sua lista</span>'+
-      '<span class="dica-titulo">Só estreia futura por aqui</span>'+
+      '<span class="dica-titulo">Só estreia futura por aqui</span><span class="dica-meta"></span>'+
       '<p class="dica-frase">'+(prox?esc(prox.title)+(dataProx?" estreia em "+fmtDataCurta(dataProx)+". ":" ainda não estreou. "):"")+
       'Quando sair no cinema ou no streaming, eu te aviso no sino.</p></div>'+
+      '<div class="dica-baixo"><div class="dica-onde"><span class="dica-onde-rotulo">Da sua lista · Quero ver</span>'+
+      '<div class="dica-selos"><span class="dica-selo-vazio">Estreia futura · aviso no sino</span></div></div>'+
+      '<div class="dica-acoes"><a class="btn btn-ghost" href="#/biblioteca">Ver minha lista</a></div></div>'+
       '<button class="dica-fechar" id="dica-fechar" aria-label="Dispensar dica">×</button></section>';
   }
   return '<section class="dica-home dica-simples" data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal id="dica-home-box" aria-live="polite">'+
-    '<div class="dica-corpo"><span class="dica-rotulo">Da sua lista</span>'+
-    '<p class="dica-frase">Escolhendo uma dica da sua Quero ver…</p></div></section>';
+    '<div class="dica-corpo"><span class="dica-rotulo">Da sua lista · Quero ver</span>'+
+    '<span class="dica-titulo">Escolhendo uma dica…</span><span class="dica-meta"></span>'+
+    '<p class="dica-frase">Separando algo da sua Quero ver pra hoje.</p></div>'+
+    '<div class="dica-baixo"><div class="dica-onde"><span class="dica-onde-rotulo">Disponível em</span>'+
+    '<div class="dica-selos"><span class="dica-selo-vazio">Procurando onde assistir…</span></div></div>'+
+    '<div class="dica-acoes"><span class="btn btn-amber" aria-hidden="true">Abrir a obra</span>'+
+    '<span class="btn btn-ghost" aria-hidden="true">Outra dica</span></div></div></section>';
 }
 function desenharDica(box){
   const filme=dicaEstado.filme;
@@ -8009,11 +8090,12 @@ function desenharDica(box){
   box.innerHTML=posterHTML(filme,"",{prioridade:true,sizes:"(min-width:900px) 118px, 80px"})+
     '<div class="dica-corpo"><span class="dica-rotulo">Da sua lista · Quero ver</span>'+
     '<span class="dica-titulo">Que tal assistir '+esc(filme.title)+'?</span>'+
-    (meta?'<span class="dica-meta">'+esc(meta)+"</span>":"")+
-    (frase?'<p class="dica-frase">'+esc(frase.texto)+"</p>":"")+"</div>"+
+    '<span class="dica-meta">'+esc(meta)+"</span>"+
+    '<p class="dica-frase">'+esc(frase?frase.texto:"")+"</p></div>"+
     '<div class="dica-baixo">'+dicaOndeHTML(dicaEstado.prov)+
     '<div class="dica-acoes"><a class="btn btn-amber" href="'+rotaObra(filme)+'">Abrir a obra</a>'+
-    (S.watchlist.filter(w=>obraJaLancou(filmeDe(w))).length>1?'<button class="btn btn-ghost" id="dica-outra">Outra dica</button>':"")+
+    '<button class="btn btn-ghost" id="dica-outra"'+
+    (S.watchlist.filter(w=>obraJaLancou(filmeDe(w))).length>1?"":" disabled")+'>Outra dica</button>'+
     "</div></div>"+
     '<button class="dica-fechar" id="dica-fechar" aria-label="Dispensar dica">×</button>';
   ligarBotoesDica(box);
@@ -8041,8 +8123,12 @@ async function preencherDica(box){
     guardarUltimaDica(escolha.filme);
     desenharDica(box);
   }catch(e){
-    if(box.isConnected){box.classList.add("dica-simples");box.innerHTML='<div class="dica-corpo"><span class="dica-rotulo">Da sua lista</span>'+
+    if(box.isConnected){box.classList.add("dica-simples");      box.innerHTML='<div class="dica-corpo"><span class="dica-rotulo">Da sua lista</span>'+
+      '<span class="dica-titulo">Dica indisponível agora</span><span class="dica-meta"></span>'+
       '<p class="dica-frase">Não consegui escolher a dica agora. Tenta de novo na próxima abertura.</p></div>'+
+      '<div class="dica-baixo"><div class="dica-onde"><span class="dica-onde-rotulo">Da sua lista · Quero ver</span>'+
+      '<div class="dica-selos"><span class="dica-selo-vazio">Sem dica desta vez</span></div></div>'+
+      '<div class="dica-acoes"><a class="btn btn-ghost" href="#/biblioteca">Ver minha lista</a></div></div>'+
       '<button class="dica-fechar" id="dica-fechar" aria-label="Dispensar dica">×</button>';}
     ligarBotoesDica(box);
   }finally{dicaEstado.carregando=false}
