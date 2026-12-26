@@ -832,7 +832,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova></div>
+<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -846,6 +846,29 @@ const MESES_CURTOS=["jan","fev","mar","abr","mai","jun","jul","ago","set","out",
 const DIAS=["dom","seg","ter","qua","qui","sex","sáb"];
 const hojeISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const parseData=iso=>{const[a,m,d]=String(iso).slice(0,10).split("-").map(Number);return new Date(a,(m||1)-1,d||1)};
+/* Precisão da data do registro: "dia" exato, "mes" mês e ano, "ano" só o ano.
+   watched_on guarda a data-base (1º do mês/ano); exibição e agrupamento
+   respeitam a precisão, sem inventar dia nem mês. */
+const PRECISOES_DATA=["dia","mes","ano"];
+const precisaoDe=e=>PRECISOES_DATA.includes(e?.date_precision)?e.date_precision:"dia";
+function fmtDataRegistro(e){
+  const d=parseData(e?.watched_on);if(isNaN(d))return "";
+  const p=precisaoDe(e);
+  if(p==="ano")return String(d.getFullYear());
+  if(p==="mes")return MESES[d.getMonth()]+" de "+d.getFullYear();
+  return d.getDate()+" de "+MESES[d.getMonth()]+" de "+d.getFullYear();
+}
+/* Chave de ordenação (desc): só-ano fica abaixo de janeiro do mesmo ano e
+   mês-e-ano abaixo dos dias exatos daquele mês — nada de fingir um dia. */
+function chaveOrdemRegistro(e){
+  const iso=String(e?.watched_on||"").slice(0,10),p=precisaoDe(e);
+  if(p==="ano")return iso.slice(0,4)+"-00-00";
+  if(p==="mes")return iso.slice(0,7)+"-00";
+  return iso;
+}
+const ordenarDiario=lista=>lista.sort((a,b)=>
+  chaveOrdemRegistro(b).localeCompare(chaveOrdemRegistro(a))||
+  String(b.created_at||"").localeCompare(String(a.created_at||"")));
 const fmtDur=min=>{if(!min)return"";const h=Math.floor(min/60),m=min%60;return h?(h+"h"+(m?" "+String(m).padStart(2,"0"):"")):(m+" min")};
 const fmtNota=n=>n==null?"":String(n).replace(".",",");
 let toastTimer=null;
@@ -1847,7 +1870,7 @@ async function carregarTudo(){
     S.profile=data||novo;
   }
   const normRow=r=>({...r,media_type:tipoDe(r),film:{...(r.film||{}),tmdb_id:r.tmdb_id,media_type:tipoDe(r)}});
-  S.diary=(diario.data||[]).map(normRow);S.watchlist=(quero.data||[]).map(normRow);
+  S.diary=ordenarDiario((diario.data||[]).map(normRow));S.watchlist=(quero.data||[]).map(normRow);
   S.wishlist=(desejos.data||[]).map(normRow);S.lists=listas.data||[];
   S.listItems=(itens.data||[]).map(normRow);S.favorites=(favs.data||[]).map(normRow);
   S.continuar=(cont.data||[]).map(normRow);
@@ -3498,7 +3521,7 @@ function retroPeriodos(){
   const addAno=a=>anos.set(a,{tipo:"ano",ano:a,mes:null,rotulo:""+a,curto:""+a});
   addMes(agora.getFullYear(),agora.getMonth());addAno(agora.getFullYear());
   S.diary.forEach(e=>{const d=parseData(e.watched_on);
-    if(!isNaN(d)){addMes(d.getFullYear(),d.getMonth());addAno(d.getFullYear())}});
+    if(!isNaN(d)){if(precisaoDe(e)!=="ano")addMes(d.getFullYear(),d.getMonth());addAno(d.getFullYear())}});
   const ordMes=[...meses.values()].sort((a,b)=>b.ano-a.ano||b.mes-a.mes);
   const ordAno=[...anos.values()].sort((a,b)=>b.ano-a.ano);
   return {meses:ordMes,anos:ordAno};
@@ -3506,7 +3529,8 @@ function retroPeriodos(){
 function retroEntradas(periodo){
   return S.diary.filter(e=>{
     const d=parseData(e.watched_on);if(isNaN(d))return false;
-    return d.getFullYear()===periodo.ano&&(periodo.tipo==="ano"||d.getMonth()===periodo.mes);
+    return d.getFullYear()===periodo.ano&&(periodo.tipo==="ano"||
+      (precisaoDe(e)!=="ano"&&d.getMonth()===periodo.mes));
   }).slice().sort((a,b)=>String(a.watched_on).localeCompare(String(b.watched_on)));
 }
 function retroContar(itens){
@@ -3561,7 +3585,8 @@ function retroDados(periodo){
   const onde=RETRO_ONDE.map(nome=>[nome,entradas.filter(e=>e.where_watched===nome).length])
     .filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
   const companhias=retroContar(entradas.map(e=>(e.with_whom||"").trim()).filter(Boolean));
-  const dias=[...new Set(entradas.map(e=>String(e.watched_on).slice(0,10)))].sort();
+  const dias=[...new Set(entradas.filter(e=>precisaoDe(e)==="dia")
+    .map(e=>String(e.watched_on).slice(0,10)))].sort();
   let sequencia=dias.length?1:0,atual=dias.length?1:0;
   for(let i=1;i<dias.length;i++){
     const diff=Math.round((parseData(dias[i])-parseData(dias[i-1]))/864e5);
@@ -5097,7 +5122,7 @@ async function salvarRegistro(dados,existenteId){
   if(S.demo){
     if(existenteId){Object.assign(S.diary.find(e=>e.id===existenteId),dados)}
     else S.diary.unshift({id:"demo-"+Date.now(),created_at:new Date().toISOString(),...dados});
-    S.diary.sort((a,b)=>String(b.watched_on).localeCompare(String(a.watched_on)));
+    ordenarDiario(S.diary);
     return;
   }
   const payload={user_id:uid(),...dados};
@@ -6143,10 +6168,10 @@ function telaBiblioteca(){
   const assistidosMap=new Map();
   S.diary.forEach(e=>{
     const chave=chaveDe(e),atual=assistidosMap.get(chave);
-    if(!atual||String(e.watched_on)>String(atual.watched_on))assistidosMap.set(chave,e);
+    if(!atual||chaveOrdemRegistro(e)>chaveOrdemRegistro(atual))assistidosMap.set(chave,e);
   });
   let itens=bibEstado.aba==="assistidos"
-    ?[...assistidosMap.values()].map(e=>({filme:filmeDe(e),data:e.watched_on,rating:e.rating,liked:e.liked,status:e.status}))
+    ?[...assistidosMap.values()].map(e=>({filme:filmeDe(e),data:chaveOrdemRegistro(e),rating:e.rating,liked:e.liked,status:e.status}))
     :bibEstado.aba==="desejos"
       ?S.wishlist.map(w=>({filme:filmeDe(w),data:w.created_at}))
       :S.watchlist.map(w=>({filme:filmeDe(w),data:w.created_at}));
@@ -6283,9 +6308,8 @@ async function telaFilme(id,tipo){
   const sessoes=entradas.length
     ?'<section class="sec"><h2>'+(ehSerie?"Seu registro":"Suas sessões")+'</h2><div class="sessoes-lista">'+
       entradas.map(e=>{
-        const d=parseData(e.watched_on);
         return '<div class="session"><div class="grow">'+
-          '<span class="small" style="font-weight:600">'+d.getDate()+" de "+MESES[d.getMonth()]+" de "+d.getFullYear()+
+          '<span class="small" style="font-weight:600">'+fmtDataRegistro(e)+
             (ehSerie&&e.status?' · <span class="status-badge">'+esc(STATUS_SERIE[e.status]||e.status)+"</span>":"")+
             (e.rewatch?' · <span class="muted">assisti de novo</span>':"")+"</span>"+
           (e.rating!=null||e.liked?'<span>'+(e.rating!=null?notaSelo(e.rating):"")+(e.liked?' <span class="heart-on">'+heartSVG(true,14)+"</span>":"")+"</span>":"")+
@@ -6364,7 +6388,7 @@ async function telaFilme(id,tipo){
       if(!ultima){abrirRegistrar(filme,{status});return}
       b.disabled=true;
       try{
-        await salvarRegistro({tmdb_id:id,media_type:"tv",status,film:snapshot(filme),watched_on:ultima.watched_on,
+        await salvarRegistro({tmdb_id:id,media_type:"tv",status,film:snapshot(filme),watched_on:ultima.watched_on,date_precision:precisaoDe(ultima),
           rating:ultima.rating,liked:ultima.liked,review:ultima.review,tags:ultima.tags||[],rewatch:false,
           with_whom:ultima.with_whom,where_watched:ultima.where_watched},ultima.id);
         fecharFolha();toast("Status: "+STATUS_SERIE[status]);telaFilme(id,tipo);
@@ -6380,7 +6404,7 @@ async function telaFilme(id,tipo){
   $("#f-coracao").onclick=async()=>{
     if(!ultima){abrirRegistrar(filme,{liked:true});return}
     try{
-      await salvarRegistro({tmdb_id:id,media_type:tipo,status:ultima.status||null,film:snapshot(filme),watched_on:ultima.watched_on,rating:ultima.rating,
+      await salvarRegistro({tmdb_id:id,media_type:tipo,status:ultima.status||null,film:snapshot(filme),watched_on:ultima.watched_on,date_precision:precisaoDe(ultima),rating:ultima.rating,
         liked:!ultima.liked,review:ultima.review,tags:ultima.tags||[],rewatch:ultima.rewatch,
         with_whom:ultima.with_whom,where_watched:ultima.where_watched},ultima.id);
       telaFilme(id,tipo);
@@ -6631,7 +6655,9 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
     liked:existente?.liked??preset.liked??false,
     rewatch:ehSerie?false:(existente?.rewatch??(entradasDaObra(filmePreset.tmdb_id,"movie").length>0)),
     onde:existente?.where_watched??preset.onde??"",
-    status:existente?.status??preset.status??"assistindo"
+    status:existente?.status??preset.status??"assistindo",
+    precisao:precisaoDe(existente),
+    dataISO:String(existente?.watched_on||hojeISO()).slice(0,10)
   };
   abrirFolha(
     '<div style="display:flex;gap:16px;align-items:center">'+
@@ -6644,7 +6670,11 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
       (ehSerie?'<div class="field">Status<div class="toggle-row" id="reg-status">'+
         Object.entries(STATUS_SERIE).map(([v,l])=>'<button class="chip" type="button" data-status="'+v+'">'+l+"</button>").join("")+
         "</div></div>":"")+
-      '<label class="field">Data<input class="input" type="date" id="reg-data" value="'+esc(existente?.watched_on||hojeISO())+'"></label>'+
+      '<div class="field" data-data-precisao>Data'+
+        '<div class="toggle-row" id="reg-precisao" role="group" aria-label="Precisão da data">'+
+        [["dia","Data exata"],["mes","Mês e ano"],["ano","Só o ano"]].map(([v,l])=>
+          '<button class="chip" type="button" data-precisao="'+v+'" aria-pressed="false">'+l+"</button>").join("")+
+        '</div><div id="reg-data-campos" style="margin-top:8px"></div></div>'+
       '<div class="field">Sua nota<div class="rate-box">'+
         '<div class="rate-top"><span class="rate-num" id="reg-nota-num"></span><span id="reg-estrelas"></span></div>'+
         '<div class="rate-word" id="reg-nota-palavra"></div>'+
@@ -6698,14 +6728,49 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
   const btnRw=$("#reg-rewatch");if(btnRw)btnRw.onclick=()=>{estado.rewatch=!estado.rewatch;pintarToggles()};
   $$("#reg-status [data-status]").forEach(b=>b.onclick=()=>{estado.status=b.dataset.status;pintarToggles()});
   $$("#reg-onde [data-onde]").forEach(b=>b.onclick=()=>{estado.onde=estado.onde===b.dataset.onde?"":b.dataset.onde;pintarToggles()});
+  const pintarData=()=>{
+    $$("#reg-precisao [data-precisao]").forEach(b=>{
+      const on=estado.precisao===b.dataset.precisao;
+      b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
+    });
+    const iso=estado.dataISO;
+    $("#reg-data-campos").innerHTML=estado.precisao==="ano"
+      ?'<input class="input" type="number" id="reg-data" inputmode="numeric" min="1888" max="2100" '+
+       'placeholder="Ano, ex.: 2024" aria-label="Ano em que assistiu" value="'+esc(iso.slice(0,4))+'">'
+      :estado.precisao==="mes"
+      ?'<input class="input" type="month" id="reg-data" aria-label="Mês e ano em que assistiu" value="'+esc(iso.slice(0,7))+'">'
+      :'<input class="input" type="date" id="reg-data" aria-label="Data em que assistiu" value="'+esc(iso)+'">';
+  };
+  const lerData=()=>{
+    const v=String($("#reg-data")?.value||"").trim();
+    if(estado.precisao==="ano"){
+      const ano=Number(v);
+      if(!/^\d{4}$/.test(v)||ano<1888||ano>2100)return null;
+      return v+"-01-01";
+    }
+    if(estado.precisao==="mes")return /^\d{4}-\d{2}$/.test(v)?v+"-01":null;
+    return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
+  };
+  $$("#reg-precisao [data-precisao]").forEach(b=>b.onclick=()=>{
+    const atual=lerData();if(atual)estado.dataISO=atual;
+    estado.precisao=b.dataset.precisao;pintarData();
+  });
+  pintarData();
   pintarNota();pintarToggles();
   $("#reg-salvar").onclick=async()=>{
+    const dataISO=lerData();
+    if(!dataISO){
+      $("#reg-erro").innerHTML='<div class="error">'+
+        (estado.precisao==="ano"?"Escreve o ano com 4 números, ex.: 2024.":
+         estado.precisao==="mes"?"Escolhe o mês e o ano.":"Escolhe a data.")+"</div>";
+      return;
+    }
     const btn=$("#reg-salvar");btn.disabled=true;btn.textContent="Salvando…";
     try{
       const filme=await garantirDetalhes(filmePreset);
       await salvarRegistro({
         tmdb_id:filme.tmdb_id,media_type:tipoDe(filme),status:ehSerie?estado.status:null,film:snapshot(filme),
-        watched_on:$("#reg-data").value||hojeISO(),
+        watched_on:dataISO,date_precision:estado.precisao,
         rating:estado.rating,liked:estado.liked,
         review:$("#reg-review").value.trim(),
         tags:$("#reg-tags").value.split(",").map(t=>t.trim().replace(/^#/,"")).filter(Boolean),
@@ -6813,21 +6878,31 @@ function telaDiario(){
   }
   const grupos=new Map();
   S.diary.forEach(e=>{
-    const d=parseData(e.watched_on);
-    const chave=d.getFullYear()+"-"+d.getMonth();
-    if(!grupos.has(chave))grupos.set(chave,{ano:d.getFullYear(),mes:d.getMonth(),itens:[]});
+    const d=parseData(e.watched_on),soAno=precisaoDe(e)==="ano";
+    const chave=soAno?d.getFullYear()+"-ano":d.getFullYear()+"-"+d.getMonth();
+    if(!grupos.has(chave))grupos.set(chave,
+      {ano:d.getFullYear(),mes:soAno?null:d.getMonth(),itens:[]});
     grupos.get(chave).itens.push(e);
   });
-  const lista=[...grupos.values()];
+  const lista=[...grupos.values()].sort((a,b)=>b.ano-a.ano||
+    (b.mes??-1)-(a.mes??-1));
+  lista.forEach(g=>ordenarDiario(g.itens));
+  const rotuloGrupo=g=>g.mes==null?String(g.ano)
+    :MESES[g.mes][0].toUpperCase()+MESES[g.mes].slice(1)+" "+g.ano;
+  const idGrupo=g=>"mes-"+g.ano+"-"+(g.mes==null?"ano":g.mes);
   const navMeses='<aside class="diary-months-nav" data-home-sem-duplicar>'+
-    lista.map(g=>'<a href="#mes-'+g.ano+"-"+g.mes+'" data-mes-link>'+MESES[g.mes][0].toUpperCase()+MESES[g.mes].slice(1)+" "+g.ano+"</a>").join("")+"</aside>";
+    lista.map(g=>'<a href="#'+idGrupo(g)+'" data-mes-link>'+rotuloGrupo(g)+"</a>").join("")+"</aside>";
   const corpo=lista.map(g=>
-    '<section id="mes-'+g.ano+"-"+g.mes+'" style="scroll-margin-top:24px"><h2 class="diary-month">'+
-      MESES[g.mes][0].toUpperCase()+MESES[g.mes].slice(1)+
-      ' <span class="muted" style="font-size:14px">'+g.ano+"</span></h2>"+
+    '<section id="'+idGrupo(g)+'" style="scroll-margin-top:24px"><h2 class="diary-month">'+
+      (g.mes==null?g.ano+' <span class="muted" style="font-size:14px">mês não informado</span>'
+        :MESES[g.mes][0].toUpperCase()+MESES[g.mes].slice(1)+
+         ' <span class="muted" style="font-size:14px">'+g.ano+"</span>")+"</h2>"+
     g.itens.map(e=>{
-      const d=parseData(e.watched_on),f=filmeDe(e);
-      return '<div class="diary-row"><div class="day"><b>'+d.getDate()+"</b><span>"+DIAS[d.getDay()]+"</span></div>"+
+      const d=parseData(e.watched_on),f=filmeDe(e),p=precisaoDe(e);
+      const celulaDia=p==="ano"?'<b style="font-size:15px;line-height:1.5">'+d.getFullYear()+'</b><span>só o ano</span>'
+        :p==="mes"?'<b>—</b><span>sem dia</span>'
+        :"<b>"+d.getDate()+"</b><span>"+DIAS[d.getDay()]+"</span>";
+      return '<div class="diary-row"><div class="day">'+celulaDia+"</div>"+
         '<a href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f)+"</a>"+
         '<div class="grow"><a class="t" href="'+rotaObra(f)+'">'+esc(f.title)+"</a>"+
         (e.rating!=null||e.liked||e.rewatch||(tipoDe(e)==="tv"&&e.status)?'<span>'+
@@ -7460,10 +7535,10 @@ async function removerFotoPerfil(){
 /* ================= CSV ================= */
 const csvCelula=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
 function exportarCSV(){
-  const cab=["tmdb_id","media_type","status","title","year","watched_on","rating","liked","review","tags","rewatch","with_whom","where_watched","runtime","director","genres"];
+  const cab=["tmdb_id","media_type","status","title","year","watched_on","date_precision","rating","liked","review","tags","rewatch","with_whom","where_watched","runtime","director","genres"];
   const linhas=S.diary.map(e=>{
     const f=filmeDe(e);
-    return [e.tmdb_id,tipoDe(e),e.status||"",f.title,f.year||"",e.watched_on,e.rating??"",e.liked?"sim":"não",e.review||"",
+    return [e.tmdb_id,tipoDe(e),e.status||"",f.title,f.year||"",e.watched_on,precisaoDe(e),e.rating??"",e.liked?"sim":"não",e.review||"",
       (e.tags||[]).join("; "),e.rewatch?"sim":"não",e.with_whom||"",e.where_watched||"",
       f.runtime||"",f.director||"",(f.genres||[]).map(g=>g.name).join("; ")].map(csvCelula).join(",");
   });
@@ -7550,6 +7625,8 @@ function normalizarLinhasImportacao(linhas,formato){
       ano:Number(l.year||l.ano)||null,
       nota:notaImportacao(l.rating??l.nota??l["your rating"],formato,escalaGenerica),
       data:dataImportacao(l.watched_on||l["watched date"]||l["date rated"]||l.date||l.data)||hojeISO(),
+      precisao:PRECISOES_DATA.includes(String(l.date_precision||"").trim().toLowerCase())
+        ?String(l.date_precision).trim().toLowerCase():"dia",
       tipo,destino,
       tmdbId:Number(l.tmdb_id)||null,
       imdbId:/^tt\d+$/.test(String(l.const||l.imdb_id||"").trim())
@@ -7625,7 +7702,7 @@ async function gravarImportacao(entradas){
     diario.forEach(e=>S.diary.unshift({id:"demo-import-"+Date.now()+"-"+e.indice,
       tmdb_id:e.filme.tmdb_id,media_type:tipoDe(e.filme),
       status:tipoDe(e.filme)==="tv"?(e.statusSerie||"concluida"):null,
-      film:snapshot(e.filme),watched_on:e.data,rating:e.nota,liked:e.liked,
+      film:snapshot(e.filme),watched_on:e.data,date_precision:e.precisao||"dia",rating:e.nota,liked:e.liked,
       review:e.review,tags:e.tags,rewatch:e.rewatch,with_whom:e.comQuem,
       where_watched:e.onde,created_at:new Date().toISOString()}));
     quero.forEach(e=>S.watchlist.unshift({tmdb_id:e.filme.tmdb_id,
@@ -7635,7 +7712,7 @@ async function gravarImportacao(entradas){
   const payloadDiario=diario.map(e=>({user_id:uid(),tmdb_id:e.filme.tmdb_id,
     media_type:tipoDe(e.filme),
     status:tipoDe(e.filme)==="tv"?(e.statusSerie||"concluida"):null,
-    film:snapshot(e.filme),watched_on:e.data,rating:e.nota,liked:e.liked,
+    film:snapshot(e.filme),watched_on:e.data,date_precision:e.precisao||"dia",rating:e.nota,liked:e.liked,
     review:e.review,tags:e.tags,rewatch:e.rewatch,with_whom:e.comQuem,
     where_watched:e.onde}));
   for(let i=0;i<payloadDiario.length;i+=100){

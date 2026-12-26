@@ -28,6 +28,7 @@ create table if not exists public.cena_diary_entries (
   status text check (status is null or status in ('assistindo', 'concluida', 'abandonada')),
   film jsonb not null,
   watched_on date not null default current_date,
+  date_precision text not null default 'dia' check (date_precision in ('dia', 'mes', 'ano')),
   rating numeric(3,1) check (rating is null or (rating >= 0.5 and rating <= 10)),
   liked boolean not null default false,
   review text not null default '',
@@ -130,6 +131,7 @@ alter table public.cena_profiles
 alter table public.cena_diary_entries
   add column if not exists film jsonb,
   add column if not exists watched_on date,
+  add column if not exists date_precision text not null default 'dia' check (date_precision in ('dia', 'mes', 'ano')),
   add column if not exists tags text[] not null default '{}',
   add column if not exists rewatch boolean not null default false,
   add column if not exists with_whom text not null default '',
