@@ -861,10 +861,17 @@ body.no-anim .pessoa-esqueleto{animation:none}
 .dispensavel.voltando{transition:transform .32s cubic-bezier(.2,.8,.3,1),opacity .32s ease}
 .dispensavel.saindo{transition:transform .3s cubic-bezier(.3,.7,.3,1),opacity .3s ease,height .38s cubic-bezier(.2,.8,.3,1),margin-bottom .38s cubic-bezier(.2,.8,.3,1)}
 .dispensavel.escondido-hoje{display:none!important}
-.toast.toast-acao{display:flex;align-items:center;gap:14px;text-align:left}
-.toast-acao button{font-weight:800;text-decoration:underline;color:inherit;min-height:36px;padding:0 2px;flex:none}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);font-weight:600;font-size:14px;padding:12px 20px;border-radius:99px;z-index:90;box-shadow:0 14px 34px rgba(0,0,0,.45);max-width:calc(100% - 40px);text-align:center}
-@media(min-width:900px){.toast{bottom:28px}}
+/* toast: pílula escura discreta acima da navegação, texto em até
+   2 linhas — nunca o oval branco gigante de texto longo */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom));z-index:95;width:min(520px,calc(100vw - 32px));display:flex;justify-content:center;pointer-events:none}
+@media(min-width:900px){#toast{bottom:28px}}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:100%;box-sizing:border-box;background:rgba(23,29,39,.97);color:var(--text);border:1px solid var(--line);font:600 13.5px/1.35 Inter,system-ui,sans-serif;padding:10px 16px;border-radius:20px;box-shadow:0 16px 38px rgba(0,0,0,.5);text-align:left;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.toast.toast-acao{padding:8px 8px 8px 16px}
+.toast-texto{flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
+.toast-acao button{flex:none;min-height:36px;padding:0 14px;border:0;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font:800 13.5px Inter,system-ui,sans-serif;cursor:pointer;transition:transform .16s var(--ease-fluido)}
+.toast-acao button:active{transform:scale(.96)}
+.toast.arrastando{transition:none;cursor:grabbing}
+.toast.saindo{opacity:0;transform:translateY(10px) scale(.98);transition:transform .26s var(--ease-fluido),opacity .26s ease;pointer-events:none}
 .skel{border-radius:var(--r-poster);aspect-ratio:2/3;background:linear-gradient(120deg,var(--surface) 30%,#1F2735 50%,var(--surface) 70%);background-size:200% 100%;animation:shimmer 1.3s infinite}
 @keyframes shimmer{from{background-position:180% 0}to{background-position:-20% 0}}
 @media(min-width:900px) and (max-width:1120px){.topnav{gap:18px;padding:0 32px}.topnav .brand{margin-right:0}}
@@ -1168,7 +1175,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 @keyframes cena-tela{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes cena-sobe{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes cena-fundo-entra{from{opacity:.25;transform:scale(1.07)}to{opacity:1;transform:scale(1.02)}}
-@keyframes cena-toast-entra{from{opacity:0;transform:translate(-50%,14px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes cena-toast-entra{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 /* troca de tela: só quando a rota muda (classe posta na casca) */
 main.tela-entra{animation:cena-tela .38s var(--ease-fluido) backwards}
 main.tela-entra .stack>*{animation:cena-sobe .5s var(--ease-fluido) backwards}
@@ -1258,7 +1265,7 @@ body.no-anim .sheet{opacity:1}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -1299,8 +1306,68 @@ const ordenarDiario=lista=>lista.sort((a,b)=>
   String(b.created_at||"").localeCompare(String(a.created_at||"")));
 const fmtDur=min=>{if(!min)return"";const h=Math.floor(min/60),m=min%60;return h?(h+"h"+(m?" "+String(m).padStart(2,"0"):"")):(m+" min")};
 const fmtNota=n=>n==null?"":String(n).replace(".",",");
-let toastTimer=null;
-function toast(msg){const t=$("#toast");t.innerHTML='<div class="toast">'+esc(msg)+"</div>";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.innerHTML="",3400)}
+let toastTimer=null,toastSaidaTimer=null;
+function fecharToast(imediato){
+  const t=$("#toast"),el=t.firstElementChild;
+  clearTimeout(toastTimer);
+  if(!el){t.innerHTML="";return}
+  if(imediato){clearTimeout(toastSaidaTimer);t.innerHTML="";return}
+  if(el.classList.contains("saindo"))return;
+  el.classList.add("saindo");
+  clearTimeout(toastSaidaTimer);
+  toastSaidaTimer=setTimeout(()=>{if(t.firstElementChild===el)t.innerHTML=""},280);
+}
+function ligarArrastarToast(el){
+  let inicio=null;
+  el.addEventListener("pointerdown",ev=>{
+    if(ev.button>0||ev.target.closest("button"))return;
+    inicio={x:ev.clientX,y:ev.clientY,id:ev.pointerId};
+    try{el.setPointerCapture(ev.pointerId)}catch(e){}
+  });
+  el.addEventListener("pointermove",ev=>{
+    if(!inicio||ev.pointerId!==inicio.id)return;
+    const dx=ev.clientX-inicio.x,dy=Math.max(0,ev.clientY-inicio.y);
+    if(Math.abs(dx)<4&&dy<4)return;
+    el.style.animation="none";
+    el.classList.add("arrastando");
+    el.style.transform="translate("+dx+"px,"+dy+"px)";
+    el.style.opacity=String(Math.max(.25,1-Math.max(Math.abs(dx),dy)/180));
+  });
+  const soltar=ev=>{
+    if(!inicio||ev.pointerId!==inicio.id)return;
+    const dx=ev.clientX-inicio.x,dy=ev.clientY-inicio.y;
+    inicio=null;
+    el.classList.remove("arrastando");
+    if(Math.abs(dx)>72||dy>56){
+      el.style.transform="translate("+(dx*1.6)+"px,"+(Math.max(dy,0)+24)+"px)";
+      el.style.opacity="0";
+      fecharToast();
+    }else{
+      el.style.transition="transform .3s var(--ease-mola),opacity .3s ease";
+      el.style.transform="";el.style.opacity="";
+      setTimeout(()=>{el.style.transition=""},320);
+    }
+  };
+  el.addEventListener("pointerup",soltar);
+  el.addEventListener("pointercancel",soltar);
+}
+function montarToast(msg,opcoes){
+  opcoes=opcoes||{};
+  const t=$("#toast"),texto=String(msg??"");
+  clearTimeout(toastTimer);clearTimeout(toastSaidaTimer);
+  t.innerHTML='<div class="toast'+(opcoes.acao?" toast-acao":"")+'" role="status">'+
+    '<span class="toast-texto" title="'+esc(texto)+'">'+esc(texto)+"</span>"+
+    (opcoes.acao?'<button type="button" id="toast-acao">'+esc(opcoes.acao)+"</button>":"")+
+    "</div>";
+  const el=t.firstElementChild;
+  if(opcoes.aoAgir){
+    const b=$("#toast-acao");
+    if(b)b.onclick=()=>{fecharToast(true);opcoes.aoAgir()};
+  }
+  ligarArrastarToast(el);
+  toastTimer=setTimeout(()=>fecharToast(),opcoes.duracao||3400);
+}
+function toast(msg){montarToast(msg)}
 const ICON={
   home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',
   search:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
@@ -2675,13 +2742,7 @@ function definirCartaoEscondidoHoje(id,escondido){
   salvarCartoesEscondidos(m);
 }
 function toastDesfazer(msg,desfazer){
-  const t=$("#toast");
-  t.innerHTML='<div class="toast toast-acao"><span>'+esc(msg)+
-    '</span><button type="button" id="toast-desfazer">Desfazer</button></div>';
-  clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>t.innerHTML="",6000);
-  const b=$("#toast-desfazer");
-  if(b)b.onclick=()=>{clearTimeout(toastTimer);t.innerHTML="";desfazer()};
+  montarToast(msg,{acao:"Desfazer",duracao:6000,aoAgir:desfazer});
 }
 function dispensarCartao(el,id,sinal){
   definirCartaoEscondidoHoje(id,true);
