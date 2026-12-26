@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
+<html lang="pt-BR" data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -33,8 +33,8 @@ const CONFIG = {
 <link rel="dns-prefetch" href="https://image.tmdb.org">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
   --bg:#0B0E13; --surface:#171D27; --surface2:#10141C; --line:#2B3342;
@@ -554,7 +554,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .film-hero.com-faixa{padding-top:118px}
 @media(min-width:900px){.film-hero.com-faixa{padding-top:132px}}
 .film-backdrop{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.film-backdrop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
+.film-backdrop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;animation:fundo-entra .45s ease both}@keyframes fundo-entra{from{opacity:0}to{opacity:1}}
 .film-backdrop.faixa{bottom:auto;height:308px}
 .film-backdrop.faixa img{filter:blur(2.5px) saturate(1) brightness(.97);transform:scale(1.02);transform-origin:center 18%;will-change:transform}
 @media(min-width:900px){.film-backdrop.faixa{height:438px}.film-backdrop.faixa img{filter:blur(3px) saturate(1) brightness(.97);transform:scale(1.02)}}
@@ -1313,6 +1313,14 @@ main.tela-entra .stack>*:nth-child(n+6){animation-delay:220ms}
 body.no-anim .poster img,body.no-anim .topico-colagem img,body.no-anim .noticia-foto img,body.no-anim .noticia-folha-foto img,body.no-anim .perfil-banner img,body.no-anim .ator-foto,body.no-anim .avatar-pessoa img,body.no-anim .amigo-chip img,body.no-anim .avatar img,body.no-anim .preset-avatar img{opacity:1}
 body.no-anim .scrim{backdrop-filter:none;-webkit-backdrop-filter:none}
 body.no-anim .sheet{opacity:1}
+
+/* otimização: toque responde no mesmo quadro, sem espera de gesto */
+html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,a,.chip,.act,.act-tile{touch-action:manipulation}
+button:active,a:active{transition:none}
+.btn:active,.chip:active,.act:active,.act-tile:active,.poster-cell a:active{transform:scale(.98)}
+.sec,.noticia-card,.topico-card{content-visibility:auto;contain-intrinsic-size:auto 220px}
+@media(prefers-reduced-motion:reduce){.btn:active,.chip:active,.act:active,.act-tile:active,.poster-cell a:active{transform:none}}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1460,9 +1468,12 @@ const heartSVG=(on,size)=>'<svg width="'+(size||18)+'" height="'+(size||18)+'" v
 /* ================= estado ================= */
 const configurado=()=>Boolean(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_ANON_KEY&&CONFIG.TMDB_API_KEY);
 let sb=null;
-if(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_ANON_KEY&&window.supabase){
-  sb=window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY);
+function criarClienteSupabase(){
+  if(!sb&&CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_ANON_KEY&&window.supabase)
+    sb=window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY);
+  return sb;
 }
+criarClienteSupabase();
 const S={
   demo:false,user:null,profile:null,carregando:true,
   diary:[],watchlist:[],wishlist:[],lists:[],listItems:[],favorites:[],posters:{},continuar:[],descartados:[],
@@ -2869,7 +2880,7 @@ async function carregarTudo(){
   S.posters={};(capas.data||[]).forEach(c=>S.posters[chaveObra(c.tmdb_id,tipoDe(c))]=c);
   /* "Não tenho interesse" mora na conta (cena_dismissed); se a tabela
      ainda não existir neste banco, cai para o aparelho sem quebrar */
-  S.descartados=desc.error?[]:(desc.data||[]).map(normRow);
+  S.descartados=desc.error?[]:(desc.data||[]).map(normRow);invalidarDescartados();
   migrarDescartadosLocais().catch(()=>{});
   aplicarAparencia();
 }
@@ -2891,14 +2902,18 @@ function lerDescartadosLocais(){
   try{const lidos=JSON.parse(localStorage.getItem(chaveDescartados())||"[]");return new Set(Array.isArray(lidos)?lidos.filter(k=>typeof k==="string"):[])}
   catch(e){return new Set()}
 }
-function gravarDescartadosLocais(d){
+function gravarDescartadosLocais(d){invalidarDescartados();
   try{localStorage.setItem(chaveDescartados(),JSON.stringify([...d]))}catch(e){}
 }
+let descartadosCache=null;
 function lerDescartados(){
+  if(descartadosCache)return descartadosCache;
   const d=lerDescartadosLocais();
   (S.descartados||[]).forEach(r=>d.add(chaveObra(r.tmdb_id,tipoDe(r))));
+  descartadosCache=d;
   return d;
 }
+function invalidarDescartados(){descartadosCache=null}
 const semInteresse=filme=>lerDescartados().has(chaveDe(filme));
 function invalidarCachesDescartados(){
   /* fileiras, tópicos e pool do Pra hoje guardam itens da sessão:
@@ -2931,7 +2946,7 @@ async function descartarRecomendado(filme){
   const k=chaveDe(filme);
   const locais=lerDescartadosLocais();locais.add(k);gravarDescartadosLocais(locais);
   if(!S.descartados.some(r=>chaveObra(r.tmdb_id,tipoDe(r))===k))
-    S.descartados.unshift({tmdb_id:filme.tmdb_id,media_type:tipoDe(filme),film:snapshot(filme)});
+    S.descartados.unshift({tmdb_id:filme.tmdb_id,media_type:tipoDe(filme),film:snapshot(filme)});invalidarDescartados();
   invalidarCachesDescartados();
   if(!S.demo&&uid()){
     const {error}=await sb.from("cena_dismissed").upsert(
@@ -2943,7 +2958,7 @@ async function descartarRecomendado(filme){
 async function desfazerDescarte(filme){
   const k=chaveDe(filme);
   const locais=lerDescartadosLocais();locais.delete(k);gravarDescartadosLocais(locais);
-  S.descartados=(S.descartados||[]).filter(r=>chaveObra(r.tmdb_id,tipoDe(r))!==k);
+  S.descartados=(S.descartados||[]).filter(r=>chaveObra(r.tmdb_id,tipoDe(r))!==k);invalidarDescartados();
   invalidarCachesDescartados();
   if(!S.demo&&uid()){
     const {error}=await sb.from("cena_dismissed").delete()
@@ -7332,7 +7347,16 @@ function parseRota(){
   const [nome,param]=h.split("/");
   return {nome:nome||"inicio",param:param?decodeURIComponent(param):null};
 }
+let renderEmVoo=false,renderPendente=false;
 async function render(){
+  if(renderEmVoo){renderPendente=true;return}
+  renderEmVoo=true;
+  try{await renderInterno()}finally{
+    renderEmVoo=false;
+    if(renderPendente){renderPendente=false;render()}
+  }
+}
+async function renderInterno(){
   fecharFolha();
   if(!S.demo&&!S.user){telaEntrada();return}
   const r=parseRota();S.rota=r;
@@ -7361,6 +7385,16 @@ async function render(){
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",()=>{if(S.user||S.demo)render()});
+/* toque responde já: aba acende no pointerdown e a obra tocada
+   começa a carregar antes do clique completar */
+document.addEventListener("pointerdown",e=>{
+  const a=e.target.closest?.("a[href^='#/']");
+  if(!a)return;
+  const nav=a.closest(".tabbar,.topnav");
+  if(nav){nav.querySelectorAll("a.on").forEach(x=>x.classList.remove("on"));a.classList.add("on")}
+  const m=a.getAttribute("href").match(/^#\/(filme|serie)\/(\d+)$/);
+  if(m&&!S.demo)detalhesObra(Number(m[2]),m[1]==="serie"?"tv":"movie").catch(()=>{});
+},{passive:true});
 
 /* ================= entrada / configuração ================= */
 const INTRO_FILMES={
@@ -8128,13 +8162,13 @@ async function telaInicio(){
   const ultimos=S.diary.slice(0,6);
   const quero=S.watchlist.slice(0,6);
   const recPromise=carregarRecomendacoes().catch(()=>[]);
-  let destaque=null;
-  try{
-    const d=await tmdb("/discover/movie",{sort_by:"popularity.desc",region:"BR"});
-    const lista=(d.results||[]).map(m=>normalizarObra(m,"movie"));
-    destaque=lista.find(f=>obraJaLancou(f)&&!entradasDaObra(f.tmdb_id,"movie").length&&!semInteresse(f))||lista.find(f=>obraJaLancou(f)&&!semInteresse(f))||null;
-    lista.forEach(f=>S.filmeCache[chaveDe(f)]=S.filmeCache[chaveDe(f)]||f);
-  }catch(e){/* destaque é opcional */}
+  /* destaque não segura a pintura da home: entra quando chegar */
+  const destaquePromise=tmdb("/discover/movie",{sort_by:"popularity.desc",region:"BR"})
+    .then(d=>{
+      const lista=(d.results||[]).map(m=>normalizarObra(m,"movie"));
+      lista.forEach(f=>S.filmeCache[chaveDe(f)]=S.filmeCache[chaveDe(f)]||f);
+      return lista.find(f=>obraJaLancou(f)&&!entradasDaObra(f.tmdb_id,"movie").length&&!semInteresse(f))||lista.find(f=>obraJaLancou(f)&&!semInteresse(f))||null;
+    }).catch(()=>null);
   const seriesAssistindo=S.diary.filter(e=>tipoDe(e)==="tv"&&e.status==="assistindo");
   const cont=S.continuar[0];
   const vazio=!S.diary.length&&!S.watchlist.length&&!S.wishlist.length&&!cont;
@@ -8178,18 +8212,21 @@ async function telaInicio(){
     html+='<section class="sec"><div class="sec-head"><h2>Lista de desejos</h2><a href="#/biblioteca">Estante →</a></div>'+
       '<div class="grid-posters">'+desejos.map(w=>posterLink(filmeDe(w),esc(filmeDe(w).title))).join("")+"</div></section>";
   }
-  if(destaque){
-    html+='<section class="sec"><h2>Em destaque</h2><a class="feature" href="'+rotaObra(destaque)+'">'+
-      posterHTML(destaque,"",{prioridade:true,sizes:"(min-width:900px) 118px, 92px"})+'<span style="display:flex;flex-direction:column;gap:6px;min-width:0">'+
-      '<span class="t">'+esc(destaque.title)+"</span>"+
-      '<span class="small muted">'+esc([destaque.genres[0]?.name,destaque.year,destaque.runtime?fmtDur(destaque.runtime):null].filter(Boolean).join(" · "))+"</span></span></a></section>";
-  }
+  html+='<div id="home-destaque-box"></div>';
   html+="</div></main>";
   casca("inicio",html);
   ligarFraseFilme();
   ligarDicaHome();
   ligarRetrospectiva();
   desenharHoje();
+  destaquePromise.then(destaque=>{
+    const box=$("#home-destaque-box");
+    if(!box||!box.isConnected||!destaque)return;
+    box.innerHTML='<section class="sec"><h2>Em destaque</h2><a class="feature" href="'+rotaObra(destaque)+'">'+
+      posterHTML(destaque,"",{prioridade:true,sizes:"(min-width:900px) 118px, 92px"})+'<span style="display:flex;flex-direction:column;gap:6px;min-width:0">'+
+      '<span class="t">'+esc(destaque.title)+"</span>"+
+      '<span class="small muted">'+esc([destaque.genres[0]?.name,destaque.year,destaque.runtime?fmtDur(destaque.runtime):null].filter(Boolean).join(" · "))+"</span></span></a></section>";
+  });
   recPromise.then(()=>{
     const box=$("#home-rec-box");
     if(!box||!box.isConnected)return;
@@ -8402,11 +8439,13 @@ function abrirFiltrosBib(generos){
 
 /* ================= página do filme ================= */
 let filmeAba="sinopse";
+const fundoCache={chave:null,path:null};
 async function telaFilme(id,tipo){
   tipo=tipo||"movie";
   const ehSerie=tipo==="tv";
   if(!id){ir("buscar");return}
-  casca("buscar",'<main class="wrap"><div class="grid-posters">'+'<div class="skel"></div>'.repeat(3)+"</div></main>");
+  if(!S.filmeCache[chaveObra(id,tipo)]?.completo)
+    casca("buscar",'<main class="wrap"><div class="grid-posters">'+'<div class="skel"></div>'.repeat(3)+"</div></main>");
   let filme;
   try{filme=await detalhesObra(id,tipo)}
   catch(e){
@@ -8421,7 +8460,12 @@ async function telaFilme(id,tipo){
   const fav=favoritoPos(id,tipo);
   const emLista=S.listItems.some(i=>i.tmdb_id===id&&tipoDe(i)===tipo);
   const cont=S.continuar.find(c=>c.tmdb_id===id&&tipoDe(c)===tipo);
-  const fundoPath=await escolherFundoVisual(filme,S.posters[chaveDe(filme)]);
+  /* fundo não segura a pintura: usa o guardado ou entra depois;
+     comparar imagens é trabalho de fundo, não do toque */
+  const chaveFundo=chaveDe(filme)+"|"+(S.posters[chaveDe(filme)]?.poster_path||S.posters[chaveDe(filme)]?.custom_url||"");
+  let fundoPath=(fundoCache.chave===chaveFundo)?fundoCache.path:null;
+  const fundoPromise=fundoPath!==null?null:escolherFundoVisual(filme,S.posters[chaveDe(filme)])
+    .then(p=>{fundoCache.chave=chaveFundo;fundoCache.path=p;return p}).catch(()=>null);
   const backdrop=fundoPath?IMG+"w780"+fundoPath:null;
   const backdropSrcset=fundoPath
     ?IMG+"w500"+fundoPath+" 500w, "+IMG+"w780"+fundoPath+" 780w, "+IMG+"w1280"+fundoPath+" 1280w"
@@ -8545,6 +8589,17 @@ async function telaFilme(id,tipo){
     };
   });
   ligarTrailer();
+  if(fundoPromise)fundoPromise.then(p=>{
+    if(!p)return;
+    const hero=$(".film-hero");
+    if(!hero||!hero.isConnected||hero.querySelector(".film-backdrop"))return;
+    hero.classList.add("com-faixa");
+    hero.setAttribute("data-fundo-faixa","");hero.removeAttribute("data-fundo-reserva");
+    const div=document.createElement("div");
+    div.className="film-backdrop faixa";div.setAttribute("aria-hidden","true");
+    div.innerHTML='<img src="'+esc(IMG+"w780"+p)+'" srcset="'+esc(IMG+"w500"+p+" 500w, "+IMG+"w780"+p+" 780w, "+IMG+"w1280"+p+" 1280w")+'" sizes="(min-width:900px) 900px, 390px" alt="" loading="eager" decoding="async" onerror="this.closest(\'.film-hero\').classList.remove(\'com-faixa\');this.parentElement.remove()">';
+    hero.prepend(div);
+  });
   if(filmeAba==="onde"&&!S.demo)preencherOnde($("#filme-onde"),filme);
   preencherNotas($("#filme-notas"),filme);
   $("#f-registrar").onclick=()=>{
@@ -10324,6 +10379,9 @@ async function importarCSV(arquivo){
 
 /* ================= início do app ================= */
 async function boot(){
+  if(!criarClienteSupabase()&&document.readyState==="loading")
+    await new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true}));
+  criarClienteSupabase();
   // Acorda o serviço do consenso (plano gratuito dorme) já na
   // abertura, para o toque no tomate não pagar o despertar.
   fetch("https://cena-consenso.onrender.com/healthz").catch(()=>{});
