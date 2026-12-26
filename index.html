@@ -431,6 +431,53 @@ footer.site a{color:var(--soft);font-weight:600}
 .act-rare button+button{border-left:1px solid rgba(242,239,233,.08)}
 .act-rare svg{width:17px;height:17px;flex:none}
 @media(min-width:900px){.film-actions{max-width:560px}}
+/* obra no celular — mesmo espírito do Palco, em escala compacta:
+   selo, gêneros e notas numa linha; ações sem cartão enorme */
+@media(max-width:899px){
+  .film-hero.com-faixa{padding-top:104px}
+  .film-backdrop.faixa{height:332px}
+  .film-head{gap:14px;align-items:flex-end}
+  .film-capa-col{width:104px}
+  .film-head .poster{width:104px}
+  .film-trocar-capa{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-height:30px;margin-top:6px;color:var(--muted);font-size:11.5px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  .film-trocar-capa svg{width:14px;height:14px;flex:none}
+  .film-head-txt{padding-bottom:1px}
+  .film-selo{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  .film-selo i{width:6px;height:6px;border-radius:50%;background:var(--teal);flex:none}
+  .film-selo.filme i{background:var(--amber)}
+  .film-head h1{font-size:27px;line-height:1.1;margin-top:6px}
+  .film-head h1.titulo-medio{font-size:24px}
+  .film-head h1.titulo-longo{font-size:21px;line-height:1.16}
+  .film-meta{font-size:12.5px;margin-top:7px;gap:3px 7px}
+  .film-meta span:first-child{font-weight:700;color:var(--text)}
+  .film-meta .meta-tmdb,.film-meta .sep:has(+.meta-tmdb){display:none}
+  .film-generos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .film-generos .chip{min-height:26px;padding:0 10px;font-size:11.5px;background:rgba(11,14,19,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .generos-sinopse{display:none}
+  .film-hero .film-notas-faixa,.film-hero .film-notas-faixa:not(:has(.notas-ext,.film-sua-nota:not(.sem-nota))){display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:18px;padding-top:14px;border-top:1px solid rgba(242,239,233,.14);max-width:none}
+  .film-notas-faixa #filme-notas{display:contents}
+  .film-notas-faixa .notas-ext,.film-notas-faixa .notas-ext.duas{display:contents}
+  .film-notas-faixa .nota-ext{background:none;border:0;padding:0;min-height:0;font-size:15px;font-weight:800;gap:6px;white-space:nowrap}
+  .film-notas-faixa .nota-ext-rt .nota-ext-nome{display:none}
+  .film-notas-faixa .nota-ext-tmdb{display:inline-flex;flex-direction:row-reverse}
+  .film-notas-faixa .nota-ext-tmdb .nota-ext-tag{background:none;color:var(--muted);font-weight:600;font-size:11px;padding:0}
+  .film-sua-nota,.film-sua-nota.sem-nota{display:inline-flex;align-items:center;background:none;border:0;padding:0;min-height:0;gap:7px;flex-wrap:nowrap}
+  .film-sua-nota b{font-size:15px}
+  .film-sua-nota.sem-nota b{color:var(--muted)}
+  .film-sua-nota .rotulo{order:-1;max-width:32px;line-height:1.15;font-size:10.5px;margin:0;text-align:left}
+  .film-sua-nota .stars svg{width:13px;height:13px}
+  .film-sua-nota.sem-nota .stars{opacity:.45}
+  .film-actions{margin-top:18px;padding:0;background:none;border:0;max-width:none;gap:8px}
+  .act-main{gap:8px}
+  .film-actions .act{min-height:46px;padding:0 10px;border-radius:12px;font-size:14px}
+  .film-actions #f-quero{background:rgba(23,29,39,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .act-grid{gap:8px}
+  .act-tile{min-height:54px;padding:7px 3px 6px;border-radius:12px;font-size:11.5px;gap:4px;background:rgba(23,29,39,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .act-rare{border-top:0;padding-top:0}
+  .film-actions #f-capa{display:none}
+  .film-actions #f-continuar{flex:1;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:rgba(23,29,39,.62);color:var(--soft);font-size:13px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .tabs{margin-top:24px}
+}
 .sinopse-txt{max-width:680px;line-height:1.7}
 .sessoes-lista{display:flex;flex-direction:column;gap:10px}
 .tabs{display:flex;gap:8px;margin-top:28px;border-bottom:1px solid rgba(242,239,233,.08)}
@@ -7454,7 +7501,7 @@ async function telaFilme(id,tipo){
           '<button class="icon-btn" data-excluir="'+e.id+'" aria-label="Excluir registro">×</button></div>';
       }).join("")+"</div></section>"
     :"";
-  casca("buscar",'<main class="wrap"><div class="film-hero'+(backdrop?" com-faixa":"")+'" data-obra-desktop data-obra-palco data-obra-palco-fiel '+(backdrop?"data-fundo-faixa data-fundo-opaco data-fundo-blur data-fundo-alternativo data-fundo-blur-leve":"data-fundo-reserva")+'>'+
+  casca("buscar",'<main class="wrap"><div class="film-hero'+(backdrop?" com-faixa":"")+'" data-obra-desktop data-obra-palco data-obra-palco-fiel data-obra-palco-mobile '+(backdrop?"data-fundo-faixa data-fundo-opaco data-fundo-blur data-fundo-alternativo data-fundo-blur-leve":"data-fundo-reserva")+'>'+
     (backdrop?'<div class="film-backdrop faixa" aria-hidden="true"><img src="'+esc(backdrop)+'" srcset="'+esc(backdropSrcset)+'" sizes="(min-width:900px) 900px, 390px" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest(\'.film-hero\').classList.remove(\'com-faixa\');this.parentElement.remove()"></div>'
       :"")+
     '<div class="film-head" data-cabecalho-uniforme>'+
