@@ -356,6 +356,8 @@ footer.site a{color:var(--soft);font-weight:600}
 .continue-card{min-height:104px}
 .feature{min-height:132px}
 .list-card{min-height:92px;height:100%}
+.list-card-titulo{font-size:17px;font-weight:700;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
+.list-card-desc{font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
 .listas-grade{grid-auto-rows:1fr}
 .hoje-coluna-titulo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
 .hoje-coluna-motivo{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:4.5em}
@@ -697,10 +699,37 @@ footer.site a{color:var(--soft);font-weight:600}
 .collage .poster{position:absolute;width:52px;top:0}
 .collage .poster:nth-child(1){left:0;z-index:4}.collage .poster:nth-child(2){left:26px;z-index:3}
 .collage .poster:nth-child(3){left:52px;z-index:2}.collage .poster:nth-child(4){left:78px;z-index:1}
-.list-row{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(242,239,233,.06)}
-.list-row .n{font:600 18px Inter,system-ui,sans-serif;color:var(--muted);width:30px;text-align:center;flex:none}
-.list-row .poster{width:46px;flex:none}
-.icon-btn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;color:var(--muted);border:1px solid var(--line);background:var(--surface)}
+/* página da lista: capa de verdade, título legível, controles sem
+   roubar a largura do texto (print do Iego, 26/12/2026) */
+.lista-pagina{max-width:880px;margin-inline:auto;width:100%}
+.lista-acoes{display:flex;gap:10px;flex-wrap:wrap}
+.lista-acoes .btn{min-height:48px}
+@media(max-width:560px){.lista-acoes .btn{flex:1 1 0;padding:0 12px;white-space:nowrap}}
+.lista-itens{border-top:1px solid rgba(242,239,233,.06)}
+.list-row{display:grid;grid-template-columns:24px 68px minmax(0,1fr);gap:12px;align-items:start;padding:14px 0;border-bottom:1px solid rgba(242,239,233,.06);min-height:130px}
+.list-row .n{font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--muted);text-align:center;padding-top:4px;font-variant-numeric:tabular-nums}
+.list-row .poster{width:68px;flex:none;border-radius:9px}
+.list-row-texto{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding-top:2px}
+.list-row-titulo{font:700 16px/1.3 Inter,system-ui,sans-serif;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;max-width:100%}
+.list-row-meta{font-size:12.5px;line-height:1.4;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.list-row-controles{display:flex;gap:6px;margin-top:auto;padding-top:6px}
+.icon-btn{width:38px;height:38px;min-width:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:11px;font-size:16px;line-height:1;color:var(--muted);border:1px solid var(--line);background:var(--surface);transition:transform .14s ease,color .14s ease,border-color .14s ease}
+.icon-btn:active{transform:scale(.94)}
+@media(hover:hover){.icon-btn:hover{color:var(--text);border-color:#3A4354}.icon-btn[data-remover]:hover{color:var(--coral);border-color:rgba(255,111,97,.45)}}
+.icon-btn[disabled]{opacity:.32;cursor:default}
+@media(min-width:900px){
+  .list-row{grid-template-columns:32px 76px minmax(0,1fr);gap:16px;padding:16px 0;min-height:146px}
+  .list-row .n{font-size:15px;padding-top:5px}
+  .list-row .poster{width:76px}
+  .list-row-titulo{font-size:17px}
+  .list-row-meta{font-size:13px}
+  .list-row-controles{margin-top:0;padding-top:2px}
+}
+@media(max-width:360px){
+  .list-row{grid-template-columns:20px 62px minmax(0,1fr);gap:10px;min-height:121px}
+  .list-row .poster{width:62px}
+  .list-row-titulo{font-size:15.5px}
+}
 /* perfil */
 .profile-head{display:flex;gap:14px;align-items:center}
 .avatar-edit{position:relative;padding:0;border-radius:50%;flex:none;cursor:pointer}
@@ -929,8 +958,11 @@ body.no-anim .pessoa-esqueleto{animation:none}
 .cover-preview{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
 .cover-preview .poster{width:120px;flex:none}
 .search-results{display:flex;flex-direction:column}
-.pick-row{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(242,239,233,.06);width:100%;text-align:left}
-.pick-row .poster{width:44px;flex:none}
+.pick-row{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(242,239,233,.06);width:100%;text-align:left;min-width:0}
+.pick-row .poster{width:52px;flex:none;border-radius:8px}
+.pick-row-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pick-row-titulo{font:700 15px/1.3 Inter,system-ui,sans-serif;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
+.pick-row-meta{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* cartões fechados do Perfil: arrastar pro lado dispensa até amanhã */
 .dispensavel{touch-action:pan-y}
@@ -1364,7 +1396,7 @@ body.no-anim .cel-carimbo{opacity:1;transform:rotate(-11deg)}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido data-tomate-cobertura data-tomate-instantaneo data-celebracao-ingresso></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido data-tomate-cobertura data-tomate-instantaneo data-celebracao-ingresso data-lista-bonita></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -9069,8 +9101,8 @@ function ligarBuscaEscolha(inputId,listaId,aoEscolher,tipo){
   const desenhar=obras=>{
     lista.innerHTML=obras.length
       ?obras.map(f=>'<button class="pick-row" data-pick="'+chaveDe(f)+'">'+posterHTML(f)+
-          '<span style="flex:1;min-width:0"><span style="font-weight:600;display:block">'+esc(f.title)+"</span>"+
-          '<span class="tiny muted">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,(f.genres||[]).map(g=>g.name).join(", ")].filter(Boolean).join(" · "))+"</span></span></button>").join("")
+          '<span class="pick-row-texto"><span class="pick-row-titulo">'+esc(f.title)+"</span>"+
+          '<span class="pick-row-meta">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,(f.genres||[]).map(g=>g.name).join(", ")].filter(Boolean).join(" · "))+"</span></span></button>").join("")
       :'<p class="small muted" style="padding:14px 0">Nada encontrado.</p>';
     lista.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{
       const f=obras.find(x=>chaveDe(x)===b.dataset.pick);
@@ -9303,8 +9335,8 @@ function abrirAdicionarLista(filme){
     (S.lists.length?S.lists.map(l=>{
       const dentro=S.listItems.some(i=>i.list_id===l.id&&i.tmdb_id===filme.tmdb_id&&tipoDe(i)===tipoDe(filme));
       return '<button class="pick-row" data-lista="'+l.id+'" '+(dentro?"disabled":"")+'>'+
-        '<span style="flex:1;min-width:0"><span style="font-weight:600;display:block">'+esc(l.title)+"</span>"+
-        '<span class="tiny muted">'+S.listItems.filter(i=>i.list_id===l.id).length+" itens"+(dentro?" · já está aqui":"")+"</span></span></button>";
+        '<span class="pick-row-texto"><span class="pick-row-titulo">'+esc(l.title)+"</span>"+
+        '<span class="pick-row-meta">'+S.listItems.filter(i=>i.list_id===l.id).length+" itens"+(dentro?" · já está aqui":"")+"</span></span></button>";
     }).join(""):'<p class="small muted">Você ainda não tem listas.</p>')+
     '<button class="btn btn-ghost" id="lista-nova">+ Nova lista com este título</button></div>');
   $$("[data-lista]").forEach(b=>b.onclick=async()=>{
@@ -9410,39 +9442,75 @@ function telaListas(){
       ?'<div class="listas-grade" style="display:flex;flex-direction:column;gap:12px">'+S.lists.map(l=>{
           const itens=S.listItems.filter(i=>i.list_id===l.id).sort((a,b)=>a.position-b.position);
           return '<a class="list-card" href="#/lista/'+l.id+'">'+collageHTML(itens)+
-            '<span style="flex:1;min-width:0"><span style="font-size:19px;font-weight:700;letter-spacing:-.01em;display:block">'+esc(l.title)+"</span>"+
-            (l.description?'<span class="small muted" style="display:block;margin-top:4px">'+esc(l.description)+"</span>":"")+
+            '<span style="flex:1;min-width:0"><span class="list-card-titulo">'+esc(l.title)+"</span>"+
+            (l.description?'<span class="list-card-desc">'+esc(l.description)+"</span>":"")+
             '<span class="tiny muted" style="display:block;margin-top:6px">'+itens.length+" ite"+(itens.length===1?"m":"ns")+" · privada</span></span></a>";
         }).join("")+"</div>"
       :'<div class="notice"><strong>Nenhuma lista ainda</strong><p class="small muted">Cria a primeira: vale tema, maratona, “pra ver a dois”…</p></div>')+
     "</div></main>");
   $("#nova-lista").onclick=()=>abrirEditarLista(null);
 }
+/* diretor em alfabeto estrangeiro (tailandês, coreano...): prefere o
+   nome romanizado que o TMDB guarda em also_known_as; busca só para
+   esses casos, com cache no aparelho, sem travar a lista */
+const nomeLatino=n=>/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(String(n||""))&&!/[^\sA-Za-zÀ-ÖØ-öø-ÿ'’.-]/.test(String(n||"").replace(/[0-9]/g,""));
+function diretorDaLista(f){
+  const pessoa=(f.director_people||[])[0]||null;
+  const nome=f.director||pessoa?.name||"";
+  if(!nome||nomeLatino(nome))return{nome,id:null};
+  const aka=(pessoa?.also_known_as||[]).find(nomeLatino);
+  if(aka)return{nome:aka,id:null};
+  if(pessoa?.id){
+    try{const cache=localStorage.getItem("cena-diretor-nome-"+pessoa.id);
+      if(cache)return{nome:cache,id:null}}catch(e){}
+    return{nome,id:pessoa.id};
+  }
+  return{nome,id:null};
+}
+async function romanizarDiretores(){
+  const alvos=[...document.querySelectorAll("[data-diretor-id]")];
+  const ids=[...new Set(alvos.map(el=>el.dataset.diretorId))];
+  await Promise.all(ids.map(async id=>{
+    try{
+      const p=await tmdb("/person/"+id);
+      const aka=(p.also_known_as||[]).find(nomeLatino)||(nomeLatino(p.name)?p.name:null);
+      if(!aka)return;
+      try{localStorage.setItem("cena-diretor-nome-"+id,aka)}catch(e){}
+      alvos.filter(el=>el.dataset.diretorId===id).forEach(el=>{
+        el.textContent=[el.dataset.metaBase,aka].filter(Boolean).join(" · ");
+      });
+    }catch(e){}
+  }));
+}
 function telaLista(id){
   const lista=S.lists.find(l=>String(l.id)===String(id));
   if(!lista){ir("listas");return}
   const itens=S.listItems.filter(i=>i.list_id===lista.id).sort((a,b)=>a.position-b.position);
-  casca("listas",'<main class="wrap"><div class="stack" style="gap:24px">'+
+  casca("listas",'<main class="wrap" data-lista-bonita><div class="stack lista-pagina" style="gap:24px">'+
     '<div><p class="small muted"><a href="#/listas">← Listas</a></p>'+
     '<h1 class="page-title" style="margin-top:10px">'+esc(lista.title)+"</h1>"+
     (lista.description?'<p class="muted" style="margin-top:8px;max-width:620px">'+esc(lista.description)+"</p>":"")+
     '<p class="tiny muted" style="margin-top:10px">Privada · pode virar pública no futuro · '+itens.length+" ite"+(itens.length===1?"m":"ns")+"</p></div>"+
-    '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
-      '<button class="btn btn-amber" id="lista-add" style="min-height:48px">+ Adicionar título</button>'+
-      '<button class="btn btn-ghost" id="lista-editar" style="min-height:48px">Editar lista</button></div>'+
+    '<div class="lista-acoes">'+
+      '<button class="btn btn-amber" id="lista-add">+ Adicionar título</button>'+
+      '<button class="btn btn-ghost" id="lista-editar">Editar lista</button></div>'+
     (itens.length
-      ?"<div>"+itens.map((i,n)=>{
-          const f=filmeDe(i);
+      ?'<div class="lista-itens">'+itens.map((i,n)=>{
+          const f=filmeDe(i),dir=diretorDaLista(f);
+          const metaBase=[(tipoDe(f)==="tv"?"Série":"Filme"),f.year].filter(Boolean).join(" · ");
+          const meta=[metaBase,dir.nome].filter(Boolean).join(" · ");
           return '<div class="list-row"><span class="n">'+(n+1)+"</span>"+
             '<a href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f)+"</a>"+
-            '<span style="flex:1;min-width:0"><a class="titulo-obra" style="font-size:17px;font-weight:700" href="'+rotaObra(f)+'">'+esc(f.title)+"</a>"+
-            '<span class="tiny muted" style="display:block">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,f.director].filter(Boolean).join(" · "))+"</span></span>"+
-            '<button class="icon-btn" data-mover="-1" data-item="'+i.id+'" aria-label="Subir" '+(n===0?"disabled style='opacity:.35'":"")+">↑</button>"+
-            '<button class="icon-btn" data-mover="1" data-item="'+i.id+'" aria-label="Descer" '+(n===itens.length-1?"disabled style='opacity:.35'":"")+">↓</button>"+
-            '<button class="icon-btn" data-remover="'+i.id+'" aria-label="Remover da lista">×</button></div>';
+            '<span class="list-row-texto"><a class="list-row-titulo" href="'+rotaObra(f)+'">'+esc(f.title)+"</a>"+
+            '<span class="list-row-meta"'+(dir.id?' data-diretor-id="'+dir.id+'" data-meta-base="'+esc(metaBase)+'"':"")+'>'+esc(meta)+"</span>"+
+            '<span class="list-row-controles">'+
+            '<button class="icon-btn" data-mover="-1" data-item="'+i.id+'" aria-label="Subir '+esc(f.title)+'" '+(n===0?"disabled":"")+">↑</button>"+
+            '<button class="icon-btn" data-mover="1" data-item="'+i.id+'" aria-label="Descer '+esc(f.title)+'" '+(n===itens.length-1?"disabled":"")+">↓</button>"+
+            '<button class="icon-btn" data-remover="'+i.id+'" aria-label="Remover '+esc(f.title)+' da lista">×</button></span></span></div>';
         }).join("")+"</div>"
       :'<div class="notice"><strong>Lista vazia</strong><p class="small muted">Adiciona o primeiro título aqui em cima.</p></div>')+
     "</div></main>");
+  romanizarDiretores();
   $("#lista-editar").onclick=()=>abrirEditarLista(lista);
   $("#lista-add").onclick=()=>{
     abrirFolha('<h2>Adicionar título</h2><p class="small muted" style="margin-top:6px">Para “'+esc(lista.title)+'”.</p>'+
@@ -9464,7 +9532,6 @@ function telaLista(id){
     catch(e){toast("Não deu: "+e.message)}
   });
 }
-
 /* ================= perfil e estatísticas ================= */
 /* Diretores/criadores: a ORDEM vem do perfil de gosto (favoritos pesam
    como avaliação máxima e nota baixa pesa menos, igual ao ingresso);
