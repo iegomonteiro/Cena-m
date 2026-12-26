@@ -10,7 +10,7 @@ catálogo de filmes (capas, sinopse, elenco e onde assistir no Brasil).
 - Busca de filmes reais em pt-BR, com filtros de gênero, ano e nota
 - Página do filme com abas Sinopse, Elenco e Onde ver
 - Registrar sessão: data, meias-estrelas, coração, review, tags,
-  reassistido, com quem e onde (Cinema, Streaming, HAVEN)
+  reassistido, com quem e onde (Cinema, Streaming, TV)
 - **Trocar capa**: outras opções reais de cartaz do filme, prévia
   antes de aplicar, volta à padrão e envio de capa própria; a
   escolhida vale em todas as telas

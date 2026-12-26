@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres>
+<html lang="pt-BR" data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -971,6 +971,8 @@ body.no-anim .pessoa-esqueleto{animation:none}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const tituloClasse=t=>{const n=String(t||"").length;return n>34?" titulo-longo":n>20?" titulo-medio":""};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ONDE_OPCOES=["Cinema","Streaming","TV","DVD","Blu-ray"];
+const ondeCanonico=v=>{const t=String(v??"").trim();return /^haven$/i.test(t)?"TV":t};
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const MESES_CURTOS=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const DIAS=["dom","seg","ter","qua","qui","sex","sáb"];
@@ -2132,7 +2134,7 @@ async function carregarTudo(){
     const {data}=await sb.from("cena_profiles").insert(novo).select().single();
     S.profile=data||novo;
   }
-  const normRow=r=>({...r,media_type:tipoDe(r),film:{...(r.film||{}),tmdb_id:r.tmdb_id,media_type:tipoDe(r)}});
+  const normRow=r=>({...r,where_watched:ondeCanonico(r.where_watched),media_type:tipoDe(r),film:{...(r.film||{}),tmdb_id:r.tmdb_id,media_type:tipoDe(r)}});
   S.diary=ordenarDiario((diario.data||[]).map(normRow));S.watchlist=(quero.data||[]).map(normRow);
   S.wishlist=(desejos.data||[]).map(normRow);S.lists=listas.data||[];
   S.listItems=(itens.data||[]).map(normRow);S.favorites=(favs.data||[]).map(normRow);
@@ -2751,7 +2753,7 @@ async function telaRecomendados(){
   carregarFileiras().then(fileiras=>{
     const box=$("#fileiras-box");if(!box)return;
     box.innerHTML='<div class="stack" style="gap:26px;margin-top:6px">'+
-      fileiraHTML("Noite a dois",noiteADoisItens(12),"Pra sala Filminho do HAVEN, cruzando seu gosto com o que vocês veem juntos.")+
+      fileiraHTML("Noite a dois",noiteADoisItens(12),"Pra ver a dois, cruzando seu gosto com o que vocês veem juntos.")+
       fileiras.map(fl=>fileiraHTML(fl.titulo,fl.itens)).join("")+'</div>';
     ligarRecomendados();
   }).catch(()=>{});
@@ -3880,7 +3882,7 @@ function ligarTrailer(){
    gerada ao vivo com WebAudio, no clima dos gêneros do período.
    Período com pouco dado: cena sem base some ou vira "começo da
    história" com favoritos/gosto — nenhum número inventado. */
-const RETRO_ONDE=["Cinema","Streaming","HAVEN","DVD","Blu-ray"];
+const RETRO_ONDE=ONDE_OPCOES;
 const RETRO_CLIMAS={
   viagem:{faixa:"Sintetizador de viagem no tempo",generos:[878,12,14]},
   heroi:{faixa:"Tema de herói com coração",generos:[28,12,14]},
@@ -4071,7 +4073,7 @@ function retroCenaHTML(cena,d){
   if(cena.id==="onde"){
     const [nome,n]=d.onde[0];
     const frase={Cinema:"A tela grande chamou e você foi.",Streaming:"O sofá venceu — e venceu bem.",
-      HAVEN:"Sessão na sala Filminho, do seu jeito.",DVD:"Mídia física, ritual completo.",
+      TV:"Na TV de casa, sessão confortável.",DVD:"Mídia física, ritual completo.",
       "Blu-ray":"Mídia física em alta definição, como manda o figurino."}[nome]||"";
     return '<p class="retro-kicker">Onde você assistiu</p>'+
       '<h2 class="retro-titulo">'+esc(nome)+"</h2>"+
@@ -5712,7 +5714,7 @@ function carregarDemo(){
     {id:"demo-1",tmdb_id:693134,media_type:"movie",status:null,film:f(693134),watched_on:ano+"-12-22",rating:9,liked:true,review:"Exemplo: a última cena muda tudo.",tags:["cinema"],rewatch:false,with_whom:"Bruna",where_watched:"Cinema",created_at:ano+"-12-22T22:00:00"},
     {id:"demo-4",tmdb_id:83867,media_type:"tv",status:"concluida",film:tv(83867),watched_on:ano+"-12-20",rating:9.5,liked:true,review:"Exemplo: série fechada, sem episódio pra marcar.",tags:[],rewatch:false,with_whom:"",where_watched:"Streaming",created_at:ano+"-12-20T22:00:00"},
     {id:"demo-5",tmdb_id:95396,media_type:"tv",status:"assistindo",film:tv(95396),watched_on:ano+"-12-18",rating:null,liked:false,review:"",tags:[],rewatch:false,with_whom:"",where_watched:"Streaming",created_at:ano+"-12-18T22:00:00"},
-    {id:"demo-2",tmdb_id:496243,media_type:"movie",status:null,film:f(496243),watched_on:ano+"-12-14",rating:10,liked:true,review:"Exemplo de review.",tags:[],rewatch:true,with_whom:"",where_watched:"HAVEN",created_at:ano+"-12-14T22:00:00"},
+    {id:"demo-2",tmdb_id:496243,media_type:"movie",status:null,film:f(496243),watched_on:ano+"-12-14",rating:10,liked:true,review:"Exemplo de review.",tags:[],rewatch:true,with_whom:"",where_watched:"TV",created_at:ano+"-12-14T22:00:00"},
     {id:"demo-3",tmdb_id:598,media_type:"movie",status:null,film:f(598),watched_on:ano+"-11-28",rating:8,liked:false,review:"",tags:[],rewatch:false,with_whom:"",where_watched:"Streaming",created_at:ano+"-11-28T22:00:00"}
   ];
   S.watchlist=[{tmdb_id:129,media_type:"movie",film:f(129),created_at:ano+"-12-19T20:00:00"},{tmdb_id:244786,media_type:"movie",film:f(244786),created_at:ano+"-12-10T20:00:00"}];
@@ -5891,7 +5893,7 @@ function topicosDefs(){
        "first_air_date.lte":isoMaisDias(120),sort_by:"popularity.desc"}}},
     {id:"noite-a-dois",titulo:companhia?"Pra assistir com "+companhia:"Pra assistir a dois",
      categoria:"gosto",
-     motivo:companhia?"Cruzando o que vocês veem juntos":"Pra sala Filminho do HAVEN",
+     motivo:companhia?"Cruzando o que vocês veem juntos":"Pra assistir a dois",
      fonte:{tipo:"noite-dois"}},
     {id:"da-sua-fila",titulo:"Da sua fila pra tela",categoria:"gosto",
      motivo:S.watchlist.length?"Seu Quero ver, ordenado pelo match":"Estreias pra encher sua fila",
@@ -7358,7 +7360,7 @@ async function telaFilme(id,tipo){
             (e.rewatch?' · <span class="muted">assisti de novo</span>':"")+"</span>"+
           (e.rating!=null||e.liked?'<span>'+(e.rating!=null?notaSelo(e.rating):"")+(e.liked?' <span class="heart-on">'+heartSVG(true,14)+"</span>":"")+"</span>":"")+
           (e.review?'<p class="small" style="line-height:1.6">“'+esc(e.review)+'”</p>':"")+
-          '<span class="tiny muted">'+esc([e.where_watched,e.with_whom?"com "+e.with_whom:null,(e.tags||[]).map(t=>"#"+t).join(" ")].filter(Boolean).join(" · "))+"</span></div>"+
+          '<span class="tiny muted">'+esc([ondeCanonico(e.where_watched),e.with_whom?"com "+e.with_whom:null,(e.tags||[]).map(t=>"#"+t).join(" ")].filter(Boolean).join(" · "))+"</span></div>"+
           '<button class="icon-btn" data-editar="'+e.id+'" aria-label="Editar registro">✎</button>'+
           '<button class="icon-btn" data-excluir="'+e.id+'" aria-label="Excluir registro">×</button></div>';
       }).join("")+"</div></section>"
@@ -7698,7 +7700,7 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
     rating:existente?.rating??preset.rating??null,
     liked:existente?.liked??preset.liked??false,
     rewatch:ehSerie?false:(existente?.rewatch??(entradasDaObra(filmePreset.tmdb_id,"movie").length>0)),
-    onde:existente?.where_watched??preset.onde??"",
+    onde:ondeCanonico(existente?.where_watched??preset.onde??""),
     status:existente?.status??preset.status??"assistindo",
     precisao:precisaoDe(existente),
     dataISO:String(existente?.watched_on||hojeISO()).slice(0,10)
@@ -7737,7 +7739,7 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
       '<label class="field">Tags<input class="input" id="reg-tags" type="text" placeholder="ex.: cinema, chorar, rever" value="'+esc((existente?.tags||[]).join(", "))+'"></label>'+
       '<label class="field">Com quem<input class="input" id="reg-comquem" type="text" placeholder="com quem você viu (opcional)" value="'+esc(existente?.with_whom||"")+'"></label>'+
       '<div class="field">Onde<div class="toggle-row" id="reg-onde">'+
-        ["Cinema","Streaming","HAVEN","DVD","Blu-ray"].map(o=>'<button class="chip" type="button" data-onde="'+o+'">'+o+"</button>").join("")+
+        ONDE_OPCOES.map(o=>'<button class="chip" type="button" data-onde="'+o+'">'+o+"</button>").join("")+
         "</div></div>"+
       '<div id="reg-erro"></div>'+
       '<button class="btn btn-amber" id="reg-salvar">'+(existente?"Salvar alterações":"Salvar no diário")+"</button>"+
@@ -7955,7 +7957,7 @@ function telaDiario(){
           (e.liked?' <span class="heart-on">'+heartSVG(true,14)+"</span>":"")+
           (e.rewatch?' <span class="tiny muted">↻ de novo</span>':"")+"</span>":"")+
         (e.review?'<p class="small muted" style="line-height:1.6">“'+esc(e.review)+'”</p>':'<p class="small muted">Sem review</p>')+
-        '<span class="tiny muted">'+esc([e.where_watched,e.with_whom?"com "+e.with_whom:null].filter(Boolean).join(" · "))+"</span>"+
+        '<span class="tiny muted">'+esc([ondeCanonico(e.where_watched),e.with_whom?"com "+e.with_whom:null].filter(Boolean).join(" · "))+"</span>"+
         "</div></div>";
     }).join("")+"</section>").join("");
   casca("diario",'<main class="wrap"><div class="diary-cols">'+navMeses+
@@ -9008,7 +9010,7 @@ function normalizarLinhasImportacao(linhas,formato){
       rewatch:/^(sim|true|1|yes)$/i.test(String(l.rewatch||"").trim()),
       tags:String(l.tags||"").split(/[;,]/).map(t=>t.trim()).filter(Boolean),
       comQuem:String(l.with_whom||l.com_quem||"").trim(),
-      onde:String(l.where_watched||l.onde||"").trim(),
+      onde:ondeCanonico(l.where_watched||l.onde||""),
       statusSerie:STATUS_SERIE[l.status]?l.status:null,
       filme:null,duplicado:false,selecionado:true,erro:""};
   }).filter(e=>e.titulo||e.tmdbId||e.imdbId);

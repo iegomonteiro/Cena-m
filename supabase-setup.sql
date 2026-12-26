@@ -35,7 +35,7 @@ create table if not exists public.cena_diary_entries (
   tags text[] not null default '{}',
   rewatch boolean not null default false,
   with_whom text not null default '',
-  where_watched text not null default '' check (where_watched in ('', 'Cinema', 'Streaming', 'HAVEN', 'DVD', 'Blu-ray')),
+  where_watched text not null default '' check (where_watched in ('', 'Cinema', 'Streaming', 'TV', 'DVD', 'Blu-ray')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -142,7 +142,7 @@ begin
   if exists (select 1 from pg_constraint where conname='cena_diary_entries_where_watched_check') then
     alter table public.cena_diary_entries drop constraint cena_diary_entries_where_watched_check;
     alter table public.cena_diary_entries add constraint cena_diary_entries_where_watched_check
-      check (where_watched in ('', 'Cinema', 'Streaming', 'HAVEN', 'DVD', 'Blu-ray'));
+      check (where_watched in ('', 'Cinema', 'Streaming', 'TV', 'DVD', 'Blu-ray'));
   end if;
 end $$;
 alter table public.cena_watchlist add column if not exists film jsonb;
