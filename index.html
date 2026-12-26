@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-capas-rapidas>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -27,6 +27,9 @@ const CONFIG = {
   TMDB_API_KEY: "b95abc849020d5b397b520523053433b"        // chave de API (v3) do TMDB
 };
 </script>
+<link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+<link rel="preconnect" href="https://api.themoviedb.org">
+<link rel="dns-prefetch" href="https://image.tmdb.org">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -93,7 +96,7 @@ label.field{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(
 .notice{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:20px;display:flex;flex-direction:column;gap:10px}
 .notice code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;color:var(--amber)}
 /* capas */
-.poster{position:relative;display:block;border-radius:var(--r-poster);overflow:hidden;background:var(--surface);border:1px solid rgba(242,239,233,.08);box-shadow:0 10px 24px rgba(0,0,0,.35);aspect-ratio:2/3;transition:transform .15s}
+.poster{position:relative;display:block;border-radius:var(--r-poster);overflow:hidden;background:linear-gradient(160deg,#232C3D,#12161F);border:1px solid rgba(242,239,233,.08);box-shadow:0 10px 24px rgba(0,0,0,.35);aspect-ratio:2/3;transition:transform .15s}
 .poster:active{transform:scale(.95)}
 @media(hover:hover){.poster:hover{transform:translateY(-4px)}}
 .poster img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}
@@ -146,7 +149,7 @@ body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
 .topico-card{background:var(--surface);border:1px solid rgba(242,239,233,.06);border-radius:var(--r-card);padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .topico-link{display:flex;flex-direction:column;gap:8px;min-width:0}
 .topico-colagem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.topico-colagem img,.topico-colagem-fallback{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--surface2)}
+.topico-colagem img,.topico-colagem-fallback{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:linear-gradient(160deg,#232C3D,#12161F)}
 .topico-colagem-fallback{display:flex;align-items:flex-end;padding:6px;font:700 10px/1.2 Inter,system-ui,sans-serif;color:var(--soft);overflow:hidden}
 .topico-colagem-vazia{min-height:96px;border-radius:10px;background:linear-gradient(160deg,#232C3D,#12161F)}
 .topico-titulo{font:700 17px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.01em}
@@ -353,7 +356,7 @@ footer.site a{color:var(--soft);font-weight:600}
 @media(prefers-reduced-motion:reduce){.ptr{transition:none}.ptr.girando .ptr-icone{animation:none}}
 .noticias-lista{display:flex;flex-direction:column;gap:10px}
 .noticia-card{display:flex;gap:14px;align-items:center;padding:12px;background:var(--surface);border:1px solid rgba(242,239,233,.05);border-radius:16px;width:100%;color:var(--text)}
-.noticia-foto{width:96px;height:68px;flex:none;border-radius:10px;overflow:hidden;background:var(--surface2);display:flex}
+.noticia-foto{width:96px;height:68px;flex:none;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#232C3D,#12161F);display:flex}
 .noticia-foto img{width:100%;height:100%;object-fit:cover;display:block}
 .noticia-sem-img{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .noticia-folha-foto{aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--surface2);display:flex}
@@ -1081,16 +1084,17 @@ async function usernameDisponivel(username){
 /* imagem nítida: URL do TMDB ganha srcset (desktop busca w1280/original
    em vez de esticar o w780); upload dele fica como está, sem inventar
    resolução — a altura do banner no desktop é limitada no CSS. */
-function imgNitidaHTML(url,alt,sizes,tamanhos){
+function imgNitidaHTML(url,alt,sizes,tamanhos,prioridade){
   if(!url)return "";
   const m=String(url).match(/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/.+)$/);
-  if(!m)return '<img src="'+esc(url)+'" alt="'+esc(alt||"")+'" onerror="this.remove()">';
+  const prio=prioridade?' loading="eager" fetchpriority="high"':' loading="lazy"';
+  if(!m)return '<img src="'+esc(url)+'" alt="'+esc(alt||"")+'"'+prio+' decoding="async" onerror="this.remove()">';
   const base=m[1],path=m[2];
   const srcset=(tamanhos||[["w780",780],["w1280",1280],["original",1920]])
     .map(([t,w])=>base+t+path+" "+w+"w").join(", ");
   return '<img src="'+esc(base+"w780"+path)+'" srcset="'+esc(srcset)+
     '" sizes="'+esc(sizes||"(min-width:900px) 1180px, 100vw")+
-    '" alt="'+esc(alt||"")+'" onerror="this.remove()">';
+    '" alt="'+esc(alt||"")+'"'+prio+' decoding="async" onerror="this.remove()">';
 }
 function capaPerfilURL(){
   if(S.profile?.capa_url)return S.profile.capa_url;
@@ -1106,7 +1110,7 @@ function capaPerfilURL(){
    nada é inventado. */
 function fotoPessoaHTML(pessoa,classe){
   return pessoa.profile_path
-    ?'<img class="'+(classe||"ator-foto")+'" src="'+IMG+"w185"+esc(pessoa.profile_path)+'" alt="Foto de '+esc(pessoa.name)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;ator-foto-fallback&quot;>'+esc((pessoa.name[0]||"?").toUpperCase())+'</span>\'">'
+    ?'<img class="'+(classe||"ator-foto")+'" src="'+IMG+"w185"+esc(pessoa.profile_path)+'" srcset="'+IMG+"w92"+esc(pessoa.profile_path)+' 92w, '+IMG+"w185"+esc(pessoa.profile_path)+' 185w" sizes="96px" alt="Foto de '+esc(pessoa.name)+'" loading="lazy" decoding="async" onerror="this.outerHTML=\'<span class=&quot;ator-foto-fallback&quot;>'+esc((pessoa.name[0]||"?").toUpperCase())+'</span>\'">'
     :'<span class="ator-foto-fallback" aria-hidden="true">'+esc((pessoa.name[0]||"?").toUpperCase())+"</span>";
 }
 /* Ordem da filmografia por relevância real, não só pela nota: obra
@@ -1585,18 +1589,17 @@ async function abrirPessoa(ator){
   const vivo=()=>seq===pessoaFolhaSeq&&
     !!document.querySelector('[data-pessoa-rapida="'+ator.tmdb_id+'"]');
   const slot=nome=>vivo()?document.querySelector('[data-pessoa-slot="'+nome+'"]'):null;
-  const celula=(f,extra)=>{
-    const url=capaURL(f,"w342");
+  const celula=(f,extra,idx)=>{
     return '<div class="pessoa-item"><a href="'+rotaObra(f)+'" data-pessoa-obra aria-label="'+esc(f.title)+'">'+
       '<span class="poster" data-title="'+esc(f.title)+'">'+
-      (url?'<img src="'+esc(url)+'" alt="Capa de '+esc(f.title)+'" loading="lazy" decoding="async" onerror="this.remove()">'
+      (capaURL(f)?capaImgHTML(f,{sizes:"(min-width:700px) 120px, 22vw",prioridade:idx<8})
           :'<span class="poster-fallback"><span class="t">'+esc(f.title)+'</span><span class="y">'+esc(f.year||"")+"</span></span>")+
       "</span></a>"+
       '<span class="pessoa-titulo" title="'+esc(f.title)+'">'+esc(f.title)+"</span>"+
       '<span class="pessoa-meta">'+esc(extra||f.year||"")+"</span></div>";
   };
   const gradeHTML=(lista,comExtra)=>'<div class="pessoa-filmo" data-filmografia-alinhada data-sem-quero-ver-grade style="margin-top:10px">'+
-    lista.map(x=>comExtra?celula(x.filme,x.rotulo):celula(x)).join("")+"</div>";
+    lista.map((x,i)=>comExtra?celula(x.filme,x.rotulo,i):celula(x,null,i)).join("")+"</div>";
   function renderSuas(){
     const el=slot("suas");if(!el)return;
     el.innerHTML=suas.length
@@ -2017,15 +2020,37 @@ function capaURL(filme,tamanho){
   const path=escolha?.poster_path||filme.poster_path;
   return path?IMG+(tamanho||"w500")+path:null;
 }
-function posterHTML(filme,extra){
-  const url=capaURL(filme);
-  const inner=url
-    ?'<img src="'+esc(url)+'" alt="Capa de '+esc(filme.title)+'" loading="lazy" onerror="this.remove()">'
+/* capas rápidas: cada superfície pede o tamanho do espaço que ocupa
+   (srcset deixa o aparelho escolher pela densidade da tela) em vez de
+   baixar w500 pra miniatura; acima da dobra entra eager/fetchpriority,
+   o resto lazy. URLs estáveis aproveitam o cache longo do CDN. */
+const SIZES_GRADE="(min-width:1050px) 170px, (min-width:700px) 18vw, 31vw";
+function tmdbImgHTML(url,op){
+  op=op||{};
+  if(!url)return "";
+  const prio=op.prioridade?' loading="eager" fetchpriority="high"':' loading="lazy"';
+  const m=String(url).match(/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/.+)$/);
+  const comum=(op.classe?' class="'+esc(op.classe)+'"':"")+' alt="'+esc(op.alt||"")+'"'+prio+' decoding="async"'+
+    (op.attrs?" "+op.attrs:"")+(op.onerror?' onerror="'+op.onerror+'"':' onerror="this.remove()"');
+  if(!m)return '<img src="'+esc(url)+'"'+comum+">";
+  const base=m[1],path=m[2];
+  const tamanhos=op.tamanhos||[["w92",92],["w185",185],["w342",342],["w500",500]];
+  const srcset=tamanhos.map(([t,w])=>base+t+path+" "+w+"w").join(", ");
+  return '<img src="'+esc(base+"w185"+path)+'" srcset="'+esc(srcset)+
+    '" sizes="'+esc(op.sizes||SIZES_GRADE)+'"'+comum+">";
+}
+function capaImgHTML(filme,op){
+  op=op||{};
+  return tmdbImgHTML(capaURL(filme,"w185"),
+    {alt:"Capa de "+filme.title,sizes:op.sizes,prioridade:op.prioridade,tamanhos:op.tamanhos});
+}
+function posterHTML(filme,extra,op){
+  const inner=capaURL(filme)?capaImgHTML(filme,op)
     :'<span class="poster-fallback"><span class="t">'+esc(filme.title)+'</span><span class="y">'+esc(filme.year||"")+"</span></span>";
   return '<span class="poster" data-title="'+esc(filme.title)+'" '+(extra||"")+">"+inner+"</span>";
 }
-function posterLink(filme,legenda){
-  return '<div class="poster-cell"><a href="'+rotaObra(filme)+'" aria-label="'+esc(filme.title)+'">'+posterHTML(filme)+"</a>"+
+function posterLink(filme,legenda,op){
+  return '<div class="poster-cell"><a href="'+rotaObra(filme)+'" aria-label="'+esc(filme.title)+'">'+posterHTML(filme,"",op)+"</a>"+
     (legenda?'<span class="cap">'+legenda+"</span>":"")+"</div>";
 }
 async function carregarGeneros(){
@@ -2568,11 +2593,11 @@ function recomendacoesAtuais(){
   const ex=excluidosRecomendacao();
   return recCache.lista.filter(i=>!ex.has(chaveDe(i.filme)));
 }
-function celulaRecomendado(item){
+function celulaRecomendado(item,idx){
   registrarItens([item]);
   const f=item.filme;
   return '<button class="poster-cell rec-cell" data-rec="'+chaveDe(f)+'" aria-label="'+esc(f.title)+', '+item.match+'% de match">'+
-    '<span class="rec-poster">'+posterHTML(f)+'<span class="match-badge">'+item.match+'%</span></span>'+
+    '<span class="rec-poster">'+posterHTML(f,"",{prioridade:idx<6})+'<span class="match-badge">'+item.match+'%</span></span>'+
     '<span class="rec-titulo">'+esc(f.title)+'</span>'+
     '<span class="rec-motivo">'+esc(item.motivoTexto||motivoCurto(item))+'</span></button>';
 }
@@ -2944,7 +2969,7 @@ function agruparProvedores(prov){
 function seloProvedorHTML(item){
   const ini='<span class="prov-ini">'+esc((item.nome||"?")[0])+"</span>";
   const logo=item.logo
-    ?'<span class="prov-logo-wrap">'+ini+'<img src="'+IMG+"w92"+esc(item.logo)+'" alt="" loading="lazy" onerror="this.remove()"></span>'
+    ?'<span class="prov-logo-wrap">'+ini+'<img src="'+IMG+"w92"+esc(item.logo)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>'
     :ini;
   return '<span class="prov-selo">'+logo+'<span><span class="prov-nome">'+esc(item.nome)+"</span>"+
     (item.nota?'<span class="prov-nota">'+esc(item.nota)+"</span>":"")+"</span></span>";
@@ -4634,7 +4659,7 @@ function poolFotoLocal(){
   }catch(e){}
   [...(S.favorites||[]),...(S.diary||[]),...(S.watchlist||[]),...(S.wishlist||[])].forEach(row=>{
     try{const f=filmeDe(row);
-      if(f.backdrop_path)add(IMG+"w780"+f.backdrop_path);
+      if(f.backdrop_path)add(IMG+"w500"+f.backdrop_path);
       else if(f.poster_path)add(IMG+"w500"+f.poster_path);
     }catch(e){}
   });
@@ -4654,13 +4679,13 @@ async function garantirPoolFoto(){
     try{
       const d=await tmdb("/trending/all/week");
       registrarPoolFoto((d.results||[])
-        .filter(m=>m.backdrop_path).map(m=>IMG+"w780"+m.backdrop_path));
+        .filter(m=>m.backdrop_path).map(m=>IMG+"w500"+m.backdrop_path));
     }catch(e){}
     if(!poolFotoAleatoria||poolFotoAleatoria.length<8){
       try{
         const d=await tmdb("/trending/movie/week");
         registrarPoolFoto((d.results||[])
-          .filter(m=>m.backdrop_path).map(m=>IMG+"w780"+m.backdrop_path));
+          .filter(m=>m.backdrop_path).map(m=>IMG+"w500"+m.backdrop_path));
       }catch(e){}
     }
     if(!poolFotoAleatoria||!poolFotoAleatoria.length)
@@ -4693,8 +4718,15 @@ function aplicarFotoNoticia(idx,url,n){
   if(n&&noticiaAberta===n)
     document.querySelectorAll("[data-foto-folha]").forEach(s=>{if(!slots.includes(s))slots.push(s)});
   slots.forEach(slot=>{
+    const folha=slot.classList.contains("noticia-folha-foto");
     slot.innerHTML=url
-      ?'<img src="'+esc(url)+'" alt="" loading="lazy" data-not-idx="'+idx+'" data-foto-fallback="1" onerror="fotoNoticiaFalhou(this)">'
+      ?tmdbImgHTML(url,folha
+        ?{sizes:"(min-width:700px) 640px, 92vw",prioridade:true,
+          tamanhos:[["w342",342],["w500",500],["w780",780]],
+          attrs:'data-not-idx="'+idx+'" data-foto-fallback="1"',onerror:"fotoNoticiaFalhou(this)"}
+        :{sizes:"(min-width:900px) 120px, 96px",prioridade:idx<4,
+          tamanhos:[["w185",185],["w342",342],["w500",500]],
+          attrs:'data-not-idx="'+idx+'" data-foto-fallback="1"',onerror:"fotoNoticiaFalhou(this)"})
       :'<span class="noticia-sem-img">\u231c\u231f</span>';
   });
 }
@@ -5031,14 +5063,14 @@ async function noticiasTMDB(){
   const tarefas=[
     tmdb("/trending/all/week").then(d=>{
       registrarPoolFoto((d.results||[]).filter(m=>m.backdrop_path)
-        .map(m=>IMG+"w780"+m.backdrop_path));
+        .map(m=>IMG+"w500"+m.backdrop_path));
       (d.results||[]).filter(m=>m.media_type==="movie"||m.media_type==="tv").slice(0,10)
         .forEach(m=>{
           const f=normalizarObra(m,m.media_type);
           itens.push({id:"tmdb:trend:"+chaveDe(f),titulo:f.title,
             resumo:f.overview||"Em alta esta semana no TMDB.",
             fonte:"TMDB · Em alta",data:hoje,
-            imagem:f.backdrop_path?IMG+"w780"+f.backdrop_path:(f.poster_path?IMG+"w500"+f.poster_path:null),
+            imagem:f.backdrop_path?IMG+"w500"+f.backdrop_path:(f.poster_path?IMG+"w500"+f.poster_path:null),
             link:null,categoria:tipoDe(f)==="tv"?"series":"estreias",
             favorito:ehDoGosto(f.title,f.overview||""),filme:f});
         });
@@ -5046,14 +5078,14 @@ async function noticiasTMDB(){
     tmdb("/discover/movie",{sort_by:"popularity.desc",region:"BR",
       "primary_release_date.gte":hoje,"primary_release_date.lte":em60}).then(d=>{
       registrarPoolFoto((d.results||[]).filter(m=>m.backdrop_path)
-        .map(m=>IMG+"w780"+m.backdrop_path));
+        .map(m=>IMG+"w500"+m.backdrop_path));
       (d.results||[]).slice(0,10).forEach(m=>{
         const f=normalizarObra(m,"movie");
         itens.push({id:"tmdb:estreia:"+chaveDe(f),titulo:f.title,
           resumo:(f.release_date?"Estreia em "+new Date(f.release_date+"T12:00:00")
             .toLocaleDateString("pt-BR",{day:"numeric",month:"long"})+". ":"")+(f.overview||""),
           fonte:"TMDB · Estreias no Brasil",data:f.release_date||hoje,
-          imagem:f.backdrop_path?IMG+"w780"+f.backdrop_path:(f.poster_path?IMG+"w500"+f.poster_path:null),
+          imagem:f.backdrop_path?IMG+"w500"+f.backdrop_path:(f.poster_path?IMG+"w500"+f.poster_path:null),
           link:null,categoria:"estreias",favorito:ehDoGosto(f.title,f.overview||""),filme:f});
       });
     }).catch(()=>{})
@@ -5217,7 +5249,7 @@ async function enriquecerStreamingTMDB(itens){
       return {id:"stream:"+chaveDe(filme),titulo:filme.title,
         resumo:frase+(filme.overview||""),
         fonte:"TMDB · "+c.rotulo,data:hojeISO,
-        imagem:filme.backdrop_path?IMG+"w780"+filme.backdrop_path:(filme.poster_path?IMG+"w500"+filme.poster_path:null),
+        imagem:filme.backdrop_path?IMG+"w500"+filme.backdrop_path:(filme.poster_path?IMG+"w500"+filme.poster_path:null),
         link:null,categoria:tipoDe(filme)==="tv"?"series":"estreias",
         favorito:doUsuario||ehDoGosto(filme.title,filme.overview||""),filme,streaming:stream,
         sinteticoStreaming:true};
@@ -5418,7 +5450,9 @@ async function telaNoticias(){
       '<button class="noticia-card" data-noticia="'+i+'">'+
       '<span class="noticia-foto" data-foto-slot="'+i+'" data-noticias-foto>'+
         (imagemNoticia(n)
-          ?'<img src="'+esc(imagemNoticia(n))+'" alt="" loading="lazy" data-not-idx="'+i+'" onerror="fotoNoticiaFalhou(this)">'
+          ?tmdbImgHTML(imagemNoticia(n),{sizes:"(min-width:900px) 120px, 96px",prioridade:i<4,
+            tamanhos:[["w185",185],["w342",342],["w500",500]],
+            attrs:'data-not-idx="'+i+'"',onerror:"fotoNoticiaFalhou(this)"})
           :'<span class="noticia-sem-img">⌜⌟</span>')+"</span>"+
       '<span style="flex:1;min-width:0;text-align:left">'+
       '<span class="tiny muted" style="font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
@@ -5453,7 +5487,9 @@ async function telaNoticias(){
     abrirFolha(
       '<div class="noticia-folha-foto" data-foto-slot="'+idx+'" data-foto-folha data-noticias-foto>'+
         (imagemNoticia(n)
-          ?'<img src="'+esc(imagemNoticia(n))+'" alt="" data-not-idx="'+idx+'" onerror="fotoNoticiaFalhou(this)">'
+          ?tmdbImgHTML(imagemNoticia(n),{sizes:"(min-width:700px) 640px, 92vw",prioridade:true,
+            tamanhos:[["w342",342],["w500",500],["w780",780]],
+            attrs:'data-not-idx="'+idx+'"',onerror:"fotoNoticiaFalhou(this)"})
           :'<span class="noticia-sem-img">⌜⌟</span>')+"</div>"+
       '<p class="tiny muted" style="margin-top:14px;font-weight:700;letter-spacing:.04em">'+esc(n.fonte.toUpperCase())+
       " · "+esc(tempoRelativo(n.data))+"</p>"+
@@ -6129,14 +6165,13 @@ async function garantirNotasTopico(itens){
     }));
 }
 /* ---- telas ---- */
-function colagemTopicoHTML(itens){
+function colagemTopicoHTML(itens,prioridade){
   const capas=(itens||[]).slice(0,4);
   if(!capas.length)return '<span class="topico-colagem topico-colagem-vazia" aria-hidden="true"></span>';
-  return '<span class="topico-colagem" aria-hidden="true">'+capas.map(i=>{
-    const url=capaURL(i.filme,"w342");
-    return url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.remove()">'
-      :'<span class="topico-colagem-fallback">'+esc(i.filme.title)+"</span>";
-  }).join("")+"</span>";
+  return '<span class="topico-colagem" aria-hidden="true">'+capas.map(i=>
+    capaURL(i.filme)?tmdbImgHTML(capaURL(i.filme,"w185"),{sizes:"84px",prioridade:prioridade})
+      :'<span class="topico-colagem-fallback">'+esc(i.filme.title)+"</span>"
+  ).join("")+"</span>";
 }
 function cartaoTopicoHTML(def){
   const seguindo=segueTopico(def.id);
@@ -6185,12 +6220,12 @@ async function telaTopicos(){
   const fila=visiveis.slice();
   await Promise.all(Array.from({length:Math.min(6,fila.length)},async()=>{
     while(proxima<fila.length){
-      const def=fila[proxima++];
+      const ordem=proxima;const def=fila[proxima++];
       const itens=(await carregarTopico(def).catch(()=>[])).filter(i=>!semInteresse(i.filme));
       const card=document.querySelector('[data-topico-card="'+def.id+'"]');
       if(!card)continue;
       const colagem=card.querySelector("[data-topico-colagem]");
-      if(colagem)colagem.innerHTML=colagemTopicoHTML(itens);
+      if(colagem)colagem.innerHTML=colagemTopicoHTML(itens,ordem<3);
       const conta=card.querySelector("[data-topico-conta]");
       if(conta)conta.textContent=itens.length
         ?itens.length+" título"+(itens.length===1?"":"s")
@@ -6297,7 +6332,7 @@ async function telaTopico(id){
     const noQuero=conj.quero.has(k),jaViu=conj.vistos.has(k);
     return '<div class="topico-linha">'+
       '<span class="topico-rank">'+(idx+1)+"</span>"+
-      '<a class="topico-capa" href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f)+"</a>"+
+      '<a class="topico-capa" href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f,"",{sizes:"64px",prioridade:idx<8})+"</a>"+
       '<span class="topico-info"><a class="topico-nome" href="'+rotaObra(f)+'">'+esc(f.title)+"</a>"+
       '<span class="topico-meta">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,
         (f.genres||[]).slice(0,2).map(g=>g.name).join(", ")].filter(Boolean).join(" · "))+"</span>"+
@@ -6445,7 +6480,7 @@ function postersEntrada(){
       const f=INTRO_FILMES[k];
       return '<span class="intro-poster" style="--i:'+((i%keys.length)+r*2)+'">'+
         '<span class="poster-fallback"><span class="t">'+f[0]+"</span></span>"+
-        '<img src="'+IMG+"w342"+f[1]+'" alt="" decoding="async" onerror="this.remove()"></span>';
+        tmdbImgHTML(IMG+"w185"+f[1],{sizes:"(min-width:760px) 150px, 132px",prioridade:r===0})+"</span>";
     }).join("")+"</div></div>").join("")+"</div></div>";
 }
 function marcaIntro(){
@@ -7020,7 +7055,7 @@ async function telaInicio(){
   if(seriesAssistindo.length||cont){
     html+='<section class="sec"><h2>Continuar vendo</h2><div style="display:flex;flex-direction:column;gap:10px">'+
       seriesAssistindo.map(e=>{const f=filmeDe(e);return '<a class="continue-card" href="'+rotaObra(f)+'">'+
-        posterHTML(f)+'<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">'+
+        posterHTML(f,"",{sizes:"68px"})+'<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">'+
         '<span class="titulo-obra" style="font-size:17px;font-weight:700">'+esc(f.title)+"</span>"+
         '<span class="tiny muted">Série · Assistindo'+(f.seasons?" · "+f.seasons+" temporada"+(f.seasons===1?"":"s"):"")+"</span></span></a>"}).join("")+
       (cont?(()=>{const f=filmeDe(cont),total=f.runtime||0,pos=cont.position_minutes||0;
@@ -7034,8 +7069,8 @@ async function telaInicio(){
   }
   if(ultimos.length){
     html+='<section class="sec"><div class="sec-head"><h2>Últimos registros</h2><a href="#/diario">Diário →</a></div>'+
-      '<div class="grid-posters">'+ultimos.map(e=>posterLink(filmeDe(e),
-        (e.rating!=null?notaSelo(e.rating):"")+(tipoDe(e)==="tv"&&e.status?' <span class="status-badge">'+esc(STATUS_SERIE[e.status]||e.status)+"</span>":"")+(e.liked?' <span class="heart-on">'+heartSVG(true,13)+"</span>":""))).join("")+"</div></section>";
+      '<div class="grid-posters">'+ultimos.map((e,i)=>posterLink(filmeDe(e),
+        (e.rating!=null?notaSelo(e.rating):"")+(tipoDe(e)==="tv"&&e.status?' <span class="status-badge">'+esc(STATUS_SERIE[e.status]||e.status)+"</span>":"")+(e.liked?' <span class="heart-on">'+heartSVG(true,13)+"</span>":""),{prioridade:i<6})).join("")+"</div></section>";
   }
   /* a home não espera as recomendações: a fileira entra quando chegar */
   html+='<div id="home-rec-box"></div>';
@@ -7050,7 +7085,7 @@ async function telaInicio(){
   }
   if(destaque){
     html+='<section class="sec"><h2>Em destaque</h2><a class="feature" href="'+rotaObra(destaque)+'">'+
-      posterHTML(destaque)+'<span style="display:flex;flex-direction:column;gap:6px;min-width:0">'+
+      posterHTML(destaque,"",{prioridade:true,sizes:"(min-width:900px) 118px, 92px"})+'<span style="display:flex;flex-direction:column;gap:6px;min-width:0">'+
       '<span class="t">'+esc(destaque.title)+"</span>"+
       '<span class="small muted">'+esc([destaque.genres[0]?.name,destaque.year,destaque.runtime?fmtDur(destaque.runtime):null].filter(Boolean).join(" · "))+"</span></span></a></section>";
   }
@@ -7145,7 +7180,7 @@ async function telaBuscar(){
       '<button class="btn-filtros" id="busca-filtros" aria-haspopup="dialog">'+ICON.sliders+"Filtros"+
       (resumoFiltros?' <span class="resumo">'+esc(resumoFiltros)+"</span>":"")+"</button></div>"+
     (res.length
-      ?'<div class="grid-posters">'+res.map(f=>posterLink(f,esc(f.title)+(f.year?" · "+f.year:""))).join("")+"</div>"
+      ?'<div class="grid-posters">'+res.map((f,i)=>posterLink(f,esc(f.title)+(f.year?" · "+f.year:""),{prioridade:i<6})).join("")+"</div>"
       :'<div class="notice"><strong>Nada por aqui</strong><p class="small muted">Tenta outro nome ou limpa os filtros.</p></div>')+
     "</div></main>");
   let timer=null;
@@ -7290,7 +7325,8 @@ async function telaFilme(id,tipo){
   const fav=favoritoPos(id,tipo);
   const emLista=S.listItems.some(i=>i.tmdb_id===id&&tipoDe(i)===tipo);
   const cont=S.continuar.find(c=>c.tmdb_id===id&&tipoDe(c)===tipo);
-  const backdrop=filme.backdrop_path?IMG+"w1280"+filme.backdrop_path:null;
+  const backdrop=filme.backdrop_path?IMG+"w500"+filme.backdrop_path:null;
+  const backdrop2x=filme.backdrop_path?IMG+"w1280"+filme.backdrop_path:null;
   const metaPartes=(ehSerie
     ?[filme.year,filme.director?"criação de "+filme.director:null,
       filme.seasons?filme.seasons+" temporada"+(filme.seasons===1?"":"s"):null,
@@ -7306,13 +7342,13 @@ async function telaFilme(id,tipo){
         ?'<h3 class="sec-label" style="margin-bottom:12px">'+(ehSerie?"Criação":"Direção")+'</h3>'+
           '<div class="cast-row" style="margin-bottom:22px">'+direcao.map((c,ci)=>
             '<button type="button" class="cast" data-direcao-pessoa="'+ci+'" aria-label="Abrir '+esc(c.name)+'">'+
-            (c.profile_path?'<img class="ph" src="'+IMG+"w185"+esc(c.profile_path)+'" alt="" loading="lazy">'
+            (c.profile_path?tmdbImgHTML(IMG+"w185"+c.profile_path,{classe:"ph",sizes:"92px",tamanhos:[["w92",92],["w185",185]]})
                            :'<span class="ph-fallback">'+esc((c.name||"?")[0])+"</span>")+
             '<span class="small" style="font-weight:600;line-height:1.3">'+esc(c.name)+"</span>"+
             '<span class="tiny muted">'+esc(c.role||(ehSerie?"Criação":"Direção"))+"</span></button>").join("")+"</div>"
         :"")+(filme.cast?.length
       ?'<div class="cast-row">'+filme.cast.map((c,ci)=>'<button type="button" class="cast" data-elenco-pessoa="'+ci+'" aria-label="Abrir '+esc(c.name)+'">'+
-          (c.profile_path?'<img class="ph" src="'+IMG+"w185"+esc(c.profile_path)+'" alt="" loading="lazy">'
+          (c.profile_path?tmdbImgHTML(IMG+"w185"+c.profile_path,{classe:"ph",sizes:"92px",tamanhos:[["w92",92],["w185",185]]})
                          :'<span class="ph-fallback">'+esc((c.name||"?")[0])+"</span>")+
           '<span class="small" style="font-weight:600;line-height:1.3">'+esc(c.name)+"</span>"+
           (c.character?'<span class="tiny muted">'+esc(c.character)+"</span>":"")+"</button>").join("")+"</div>"
@@ -7346,8 +7382,8 @@ async function telaFilme(id,tipo){
       }).join("")+"</div></section>"
     :"";
   casca("buscar",'<main class="wrap"><div class="film-hero" data-obra-desktop>'+
-    (backdrop?'<div class="film-backdrop" style="background-image:url('+esc(backdrop)+')"></div>':"")+
-    '<div class="film-head" data-cabecalho-uniforme>'+posterHTML(filme)+
+    (backdrop?'<div class="film-backdrop" style="background-image:image-set(url('+esc(backdrop)+') 1x,url('+esc(backdrop2x)+') 2x)"></div>':"")+
+    '<div class="film-head" data-cabecalho-uniforme>'+posterHTML(filme,"",{prioridade:true,sizes:"(min-width:900px) 210px, 112px"})+
     '<div class="film-head-txt"><h1 class="'+tituloClasse(filme.title).trim()+'">'+esc(filme.title)+"</h1>"+
     '<p class="film-meta">'+meta+"</p>"+
     "</div></div>"+
@@ -7489,7 +7525,7 @@ async function abrirTrocarCapa(filme){
         ?'<p class="small muted" style="margin:22px 0 12px">'+opcoes.length+" opções de cartaz "+(tipoDe(filme)==="tv"?"desta série":"deste filme")+":</p>"+
           '<div class="cover-grid">'+opcoes.map(p=>
             '<button class="cover-opt '+(selecionada===p.file_path?"sel":"")+'" data-capa="'+esc(p.file_path)+'" aria-label="Capa em '+rotuloIdioma(p.iso_639_1)+'">'+
-            '<span class="poster"><img src="'+IMG+"w342"+esc(p.file_path)+'" alt="" loading="lazy"></span>'+
+            '<span class="poster">'+tmdbImgHTML(IMG+"w185"+p.file_path,{sizes:"(min-width:700px) 140px, 31vw"})+"</span>"+
             '<span class="lang">'+rotuloIdioma(p.iso_639_1)+"</span></button>").join("")+"</div>"
         :'<p class="small muted" style="margin-top:22px">Este título não tem outras opções de capa na fonte. Mantive a padrão — mas você pode enviar uma capa própria aqui em cima.</p>');
     $$("[data-capa]").forEach(b=>b.onclick=()=>{selecionada=b.dataset.capa;desenhar()});
@@ -8090,7 +8126,7 @@ function telaPerfil(){
     const f=S.favorites.find(x=>x.position===p&&tipoDe(x)===tipo);
     const rotulo=(tipo==="tv"?"Série ":"Filme ")+p;
     return '<div class="fav-slot">'+(f
-      ?'<button type="button" class="fav-filled" data-fav-capa="'+tipo+":"+p+'" aria-expanded="false" aria-label="'+esc(filmeDe(f).title)+'. Toque para mostrar a opção de editar.">'+posterHTML(filmeDe(f))+
+      ?'<button type="button" class="fav-filled" data-fav-capa="'+tipo+":"+p+'" aria-expanded="false" aria-label="'+esc(filmeDe(f).title)+'. Toque para mostrar a opção de editar.">'+posterHTML(filmeDe(f),"",{prioridade:true,sizes:"(min-width:900px) 157px, 22vw"})+
        '<span class="fav-overlay" aria-hidden="true"><span class="fav-pencil" data-fav-editar="'+tipo+":"+p+'">'+lapis+"</span></span></button>"
       :'<button class="fav-empty'+(tipo==="tv"?" serie":"")+'" data-fav-editar="'+tipo+":"+p+'"><span style="font-size:20px">+</span>'+rotulo+"</button>")+"</div>";
   };
@@ -8117,7 +8153,7 @@ function telaPerfil(){
   const mostrarNotas=S.profile?.mostrar_notas!==false;
   casca("perfil",'<main class="wrap"><div class="stack perfil-stack" data-perfil-limpo data-perfil-completo>'+
     '<header>'+
-      '<div class="perfil-banner'+(capa&&!/image\.tmdb\.org/.test(capa)?" perfil-banner-upload":"")+'" data-banner-sem-marca>'+imgNitidaHTML(capa,"")+
+      '<div class="perfil-banner'+(capa&&!/image\.tmdb\.org/.test(capa)?" perfil-banner-upload":"")+'" data-banner-sem-marca>'+imgNitidaHTML(capa,"",null,null,true)+
       '<a class="perfil-engrenagem" href="#/perfil/configuracoes" aria-label="Configurações">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>'+
       '<div class="perfil-topo">'+avatarHTML(false)+
@@ -8240,7 +8276,7 @@ function avatarPessoaHTML(p,grande){
   const fundo=preset?preset.css:"linear-gradient(140deg,#F5B544,#B45309)";
   const inicial=esc((String(p?.display_name||"?").trim()[0]||"?").toUpperCase());
   return '<span class="avatar-pessoa'+(grande?" grande":"")+'"'+(foto?"":' style="background:'+fundo+'"')+">"+
-    (foto?'<img src="'+esc(foto)+'" alt="" loading="lazy" onerror="this.remove()">':inicial)+"</span>";
+    (foto?tmdbImgHTML(foto,{sizes:grande?"84px":"44px",tamanhos:[["w92",92],["w185",185],["w342",342]]}):inicial)+"</span>";
 }
 const rotaAmigo=p=>"#/amigo/"+encodeURIComponent(p?.username||p?.outro_id||p?.id||"");
 function gerarAvisosAmizade(){
@@ -8464,7 +8500,7 @@ async function telaAmigo(chave){
   casca("perfil",'<main class="wrap"><div class="stack perfil-stack" data-amizade>'+cabecalho+
     "<header>"+
       '<div class="perfil-banner'+(p.capa_url&&!/image\.tmdb\.org/.test(p.capa_url)?" perfil-banner-upload":"")+'">'+
-        imgNitidaHTML(p.capa_url,"")+"</div>"+
+        imgNitidaHTML(p.capa_url,"",null,null,true)+"</div>"+
       '<div class="perfil-topo">'+avatarPessoaHTML(p,true)+
       '<span class="amigo-selo-acoes"><span class="selo-privacidade">Amigos</span>'+
       '<button type="button" class="btn-desfazer-amizade" id="amigo-desfazer">Desfazer amizade</button></span></div>'+
@@ -8570,7 +8606,7 @@ function telaEditarPerfil(){
     "</div></div></main>");
   const desenharPrevia=()=>{
     const capa=capaPreview||draft.capa_url||capaPerfilURL();
-    $("#previa-banner").innerHTML=imgNitidaHTML(capa,"");
+    $("#previa-banner").innerHTML=imgNitidaHTML(capa,"",null,null,true);
     const foto=fotoPreview||draft.avatar_url;
     const preset=PRESETS_AVATAR.find(x=>x.id===draft.avatar_color);
     $("#previa-avatar").innerHTML='<span class="avatar"'+(foto?"":' style="background:'+(preset?preset.css:avatarFundo())+';color:#fff"')+">"+
@@ -8614,7 +8650,7 @@ function telaEditarPerfil(){
       favs.map(f=>{const obra=filmeDe(f);
         const url=obra.backdrop_path?IMG+"w780"+obra.backdrop_path:capaURL(obra,"w780");
         return url?'<button type="button" class="preset-capa" data-capa="'+esc(url)+
-          '" data-sel="'+(draft.capa_url===url?"1":"0")+'" aria-label="Capa de '+esc(obra.title)+'"><img src="'+esc(url)+'" alt=""></button>':""}).join("");
+          '" data-sel="'+(draft.capa_url===url?"1":"0")+'" aria-label="Capa de '+esc(obra.title)+'">'+tmdbImgHTML(url,{sizes:"160px",tamanhos:[["w185",185],["w342",342]]})+"</button>":""}).join("");
     $$("#preset-capa [data-capa]").forEach(b=>b.onclick=()=>{
       draft.capa_url=b.dataset.capa||null;capaArquivo=null;capaPreview=null;
       desenharPresets();desenharPrevia();
