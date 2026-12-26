@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv>
+<html lang="pt-BR" data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1197,7 +1197,7 @@ function fotoPessoaHTML(pessoa,classe){
 function nivelParticipacaoPessoa(c){
   const titulo=String(c.title||c.name||"");
   const personagem=String(c.character||"");
-  const generos=c.genre_ids||[];
+  const generos=Array.isArray(c.genre_ids)?c.genre_ids:[];
   if(/^(self|himself|herself|host|presenter|apresentador(a)?|ele mesmo|ela mesma|convidado|guest star)\b/i.test(personagem))return 2;
   if(/uncredited|não creditado/i.test(personagem))return 2;
   if(generos.includes(10767)||generos.includes(10763)||generos.includes(10764))return 2;
@@ -2214,7 +2214,7 @@ const recEstado={tipo:"tudo",semente:"",mostrar:18};
    o navegador fazia a recomendação voltar, e os Tópicos nem consultavam. */
 const chaveDescartados=()=>"cena-rec-descartados-"+(uid()||"demo");
 function lerDescartadosLocais(){
-  try{return new Set(JSON.parse(localStorage.getItem(chaveDescartados())||"[]"))}
+  try{const lidos=JSON.parse(localStorage.getItem(chaveDescartados())||"[]");return new Set(Array.isArray(lidos)?lidos.filter(k=>typeof k==="string"):[])}
   catch(e){return new Set()}
 }
 function gravarDescartadosLocais(d){
@@ -2834,7 +2834,7 @@ const CLIMAS={
   tensao:{rotulo:"Tensão",sub:"segurar na cadeira",generos:[53,27,9648,80,28]},
   rir:{rotulo:"Rir",sub:"noite de risada",generos:[35,16]}
 };
-const generosDe=f=>(f.genre_ids&&f.genre_ids.length?f.genre_ids:(f.genres||[]).map(g=>g.id));
+const generosDe=f=>(Array.isArray(f?.genre_ids)&&f.genre_ids.length?f.genre_ids:(Array.isArray(f?.genres)?f.genres:[]).map(g=>g?.id).filter(id=>id!=null));
 function pesoDoRegistro(e){
   let p=0.4;
   if(e.rating!=null)p+=Math.max(0,(Number(e.rating)-5))/2.5;
@@ -3375,7 +3375,7 @@ function radarGenerosHTML(perfil){
     '" class="radar-poligono" fill="rgba(245,181,68,.28)" stroke="var(--amber)" stroke-width="2"/>'+
     top.map(([nome],i)=>{
       const [x,y]=ponto(i,1.18).split(",");
-      return '<text x="'+x+'" y="'+y+'" text-anchor="middle" class="radar-rotulo">'+esc(nome.split(" ")[0])+"</text>";
+      return '<text x="'+x+'" y="'+y+'" text-anchor="middle" class="radar-rotulo">'+esc(String(nome||"").split(" ")[0])+"</text>";
     }).join("")+"</svg>";
 }
 function perfilGostoHTML(){
@@ -7374,7 +7374,7 @@ async function telaFilme(id,tipo){
       filme.vote_average?"TMDB "+fmtNota(Math.round(filme.vote_average*10)/10):null]
     :[filme.year,filme.director?"dir. "+filme.director:null,filme.runtime?fmtDur(filme.runtime):null,
       filme.vote_average?"TMDB "+fmtNota(Math.round(filme.vote_average*10)/10):null]).filter(Boolean);
-  const meta=metaPartes.map(parte=>'<span'+(parte.startsWith("TMDB ")?' class="meta-tmdb"':"")+'>'+esc(parte)+'</span>').join('<span class="sep" aria-hidden="true">·</span>');
+  const meta=metaPartes.map(parteBruta=>{const parte=String(parteBruta);return '<span'+(parte.startsWith("TMDB ")?' class="meta-tmdb"':"")+'>'+esc(parte)+'</span>'}).join('<span class="sep" aria-hidden="true">·</span>');
   let abaHTML="";
   if(filmeAba==="elenco"){
     const direcao=(filme.director_people||[]).filter(c=>c.id);
