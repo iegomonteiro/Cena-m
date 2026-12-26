@@ -1003,12 +1003,13 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .film-generos{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
   .film-generos .chip{min-height:32px;padding:0 13px;font-size:13px;background:rgba(11,14,19,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .generos-sinopse{display:none}
-  .film-hero .film-notas-faixa{grid-area:notas;position:relative;z-index:2;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:24px;padding-top:18px;border-top:1px solid rgba(242,239,233,.16);max-width:none}
+  .film-hero .film-notas-faixa{grid-area:notas;position:relative;z-index:2;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 34px;margin-top:24px;padding-top:18px;border-top:1px solid rgba(242,239,233,.16);max-width:none}
   .film-hero .film-notas-faixa:not(:has(.notas-ext,.film-sua-nota:not(.sem-nota))){display:flex}
   .film-notas-faixa #filme-notas{display:contents}
   .film-notas-faixa .notas-ext,.film-notas-faixa .notas-ext.duas{display:contents}
   .film-notas-faixa .nota-ext{background:none;border:0;padding:0;min-height:0;font-size:17px;font-weight:800;gap:8px;white-space:nowrap}
-  .film-notas-faixa .nota-ext-rt .nota-ext-nome{max-width:54px;line-height:1.15;font-size:11px;text-align:left}
+  .film-notas-faixa .nota-ext{flex:none}
+  .film-notas-faixa .nota-ext-rt .nota-ext-nome{width:64px;flex:none;line-height:1.15;font-size:11px;text-align:left;overflow-wrap:break-word}
   .nota-ext-tmdb{display:inline-flex;flex-direction:row-reverse}
   .nota-ext-tmdb .nota-ext-tag{background:none;color:var(--muted);font-weight:600;font-size:12px;padding:0}
   .film-sua-nota,.film-sua-nota.sem-nota{display:inline-flex;background:none;border:0;padding:0;min-height:0;gap:10px}
@@ -2192,8 +2193,8 @@ function normalizarObra(m,tipo){
     original_title:m.original_title||m.original_name||"",
     year:data?Number(String(data).slice(0,4)):null,
     release_date:data,poster_path:m.poster_path||null,backdrop_path:m.backdrop_path||null,
-    fundos_alternativos:(m.images?.backdrops||[]).map(i=>({file_path:i.file_path,vote_average:i.vote_average||0,vote_count:i.vote_count||0,iso_639_1:i.iso_639_1||null})),
-    capas_alternativas:(m.images?.posters||[]).map(i=>({file_path:i.file_path,vote_average:i.vote_average||0,vote_count:i.vote_count||0,iso_639_1:i.iso_639_1||null})),
+    fundos_alternativos:(m.images?.backdrops||[]).map(i=>({file_path:i.file_path,vote_average:i.vote_average||0,vote_count:i.vote_count||0,iso_639_1:i.iso_639_1||null,width:i.width||0,height:i.height||0,aspect_ratio:i.aspect_ratio||0})),
+    capas_alternativas:(m.images?.posters||[]).map(i=>({file_path:i.file_path,vote_average:i.vote_average||0,vote_count:i.vote_count||0,iso_639_1:i.iso_639_1||null,width:i.width||0,height:i.height||0,aspect_ratio:i.aspect_ratio||0})),
     overview:m.overview||"",runtime:m.runtime||(m.episode_run_time?.[0]||null),
     seasons:m.number_of_seasons??m.seasons_count??null,
     episodes:m.number_of_episodes??m.episodes_count??null,
@@ -2321,28 +2322,117 @@ function capaURL(filme,tamanho){
   const path=escolha?.poster_path||filme.poster_path;
   return path?IMG+(tamanho||"w500")+path:null;
 }
-/* fundo da página da obra: sempre uma imagem alternativa, nunca o
-   pôster exibido (nem a capa alternativa escolhida). Prefere um
-   backdrop diferente do principal — que muitas vezes repete a cena
-   do cartaz —, sem texto e bem votado; sem backdrop, usa outro
-   cartaz da obra; sem nada diferente, devolve null e fica só o
-   gradiente, em vez de repetir a capa borrada. */
-function escolherFundoObra(filme,escolha){
+/* fundo da página da obra: diferença VISUAL de verdade em relação
+   ao pôster exibido, não só arquivo diferente. A foto do cartaz
+   costuma voltar como backdrop principal e também entre os mais
+   votados; por isso os candidatos são ordenados fugindo do
+   principal e do topo da lista (key art repetida), preferindo
+   imagem sem texto, larga e bem votada, com espalhamento
+   determinístico pela obra. Depois uma comparação visual leve no
+   navegador (assinatura de cor em grade, em dois enquadramentos)
+   confirma que o fundo não é a mesma cena do pôster; se todos os
+   candidatos forem parecidos, fica só o gradiente — nunca a capa
+   repetida atrás. */
+function candidatosFundoObra(filme,escolha){
   const capaExibida=escolha?.custom_url?null:(escolha?.poster_path||filme.poster_path||null);
-  const ordenar=lista=>lista.slice().sort((a,b)=>
-    ((a.iso_639_1?1:0)-(b.iso_639_1?1:0))||
-    ((b.vote_average||0)-(a.vote_average||0))||
-    ((b.vote_count||0)-(a.vote_count||0)));
   const vistos=new Set();
-  const fundos=ordenar((filme.fundos_alternativos||[])
-    .concat(filme.backdrop_path?[{file_path:filme.backdrop_path,vote_average:0,vote_count:0,iso_639_1:null}]:[])
-    .filter(i=>i.file_path&&i.file_path!==capaExibida&&!vistos.has(i.file_path)&&vistos.add(i.file_path)));
-  const alternativo=fundos.find(i=>i.file_path!==filme.backdrop_path);
-  if(alternativo)return alternativo.file_path;
-  if(fundos.length)return fundos[0].file_path;
-  const capas=ordenar((filme.capas_alternativas||[])
-    .filter(i=>i.file_path&&i.file_path!==capaExibida));
-  return capas.length?capas[0].file_path:null;
+  const brutos=(filme.fundos_alternativos||[])
+    .concat(filme.backdrop_path?[{file_path:filme.backdrop_path,vote_average:0,vote_count:0,iso_639_1:null,width:0,height:0,aspect_ratio:0}]:[])
+    .filter(i=>i.file_path&&i.file_path!==capaExibida&&!vistos.has(i.file_path)&&vistos.add(i.file_path));
+  const maxVotos=Math.max(1,...brutos.map(i=>i.vote_count||0));
+  const semente=String(filme.tmdb_id||filme.title||"").split("")
+    .reduce((a,c)=>((a*31)+c.charCodeAt(0))>>>0,7);
+  const pontuar=(i,idx)=>{
+    let pontos=0;
+    if(i.file_path===filme.backdrop_path)pontos-=100;      /* principal repete o cartaz */
+    if(brutos.length>=5&&idx<3)pontos-=(3-idx)*14;        /* topo = key art da capa */
+    if(!i.iso_639_1)pontos+=18;                            /* sem texto */
+    const asp=i.aspect_ratio||(i.width&&i.height?i.width/i.height:0);
+    if(asp>=1.55&&asp<=1.95)pontos+=12;
+    if((i.width||0)>=1280)pontos+=8;else if((i.width||0)>=780)pontos+=4;
+    pontos+=Math.min(10,(i.vote_average||0)*1.6);
+    pontos-=Math.log10(1+(i.vote_count||0))/Math.log10(1+maxVotos)*10;
+    pontos+=((semente>>(idx%24))&7);                       /* variedade estável por obra */
+    return pontos;
+  };
+  const fundos=brutos.map((i,idx)=>({i,p:pontuar(i,idx)}))
+    .sort((a,b)=>b.p-a.p).map(x=>x.i.file_path);
+  const capas=(filme.capas_alternativas||[])
+    .filter(i=>i.file_path&&i.file_path!==capaExibida&&!vistos.has(i.file_path)&&vistos.add(i.file_path))
+    .sort((a,b)=>((a.iso_639_1?1:0)-(b.iso_639_1?1:0))||((b.vote_average||0)-(a.vote_average||0)))
+    .map(i=>i.file_path);
+  return fundos.concat(capas);
+}
+function escolherFundoObra(filme,escolha){
+  const candidatos=candidatosFundoObra(filme,escolha);
+  /* sem comparação visual, só confia em candidato que não seja o
+     backdrop principal sozinho: principal único pode ser a capa */
+  const seguro=candidatos.find(p=>p!==filme.backdrop_path);
+  if(seguro)return seguro;
+  return candidatos.length>1?candidatos[0]:null;
+}
+function carregarImagemAssinatura(url){
+  return new Promise(resolve=>{
+    const img=new Image();
+    const fim=ok=>resolve(ok?img:null);
+    const timer=setTimeout(()=>fim(false),1600);
+    img.crossOrigin="anonymous";
+    img.onload=()=>{clearTimeout(timer);fim(true)};
+    img.onerror=()=>{clearTimeout(timer);fim(false)};
+    img.src=url;
+  });
+}
+function assinaturaVisual(img,largura,altura){
+  try{
+    const canvas=document.createElement("canvas");
+    canvas.width=largura;canvas.height=altura;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    const escala=Math.max(largura/img.naturalWidth,altura/img.naturalHeight);
+    const w=img.naturalWidth*escala,h=img.naturalHeight*escala;
+    ctx.drawImage(img,(largura-w)/2,(altura-h)/2,w,h);
+    const dados=ctx.getImageData(0,0,largura,altura).data;
+    const valores=[];
+    for(let i=0;i<dados.length;i+=4)valores.push(dados[i],dados[i+1],dados[i+2]);
+    return valores;
+  }catch(e){return null}
+}
+function similaridadeAssinaturas(a,b){
+  if(!a||!b||a.length!==b.length||!a.length)return null;
+  let soma=0;
+  for(let i=0;i<a.length;i++)soma+=Math.abs(a[i]-b[i]);
+  return 1-(soma/a.length)/255;
+}
+async function escolherFundoVisual(filme,escolha){
+  const candidatos=candidatosFundoObra(filme,escolha).slice(0,9);
+  if(!candidatos.length)return null;
+  const capaUrl=escolha?.custom_url||((escolha?.poster_path||filme.poster_path)
+    ?IMG+"w185"+(escolha?.poster_path||filme.poster_path):null);
+  if(!capaUrl||typeof Image==="undefined"||typeof document==="undefined")
+    return escolherFundoObra(filme,escolha);
+  const trabalho=(async()=>{
+    const capa=await carregarImagemAssinatura(capaUrl);
+    if(!capa)return escolherFundoObra(filme,escolha);
+    const capaPaisagem=assinaturaVisual(capa,16,9);
+    const capaRetrato=assinaturaVisual(capa,9,14);
+    if(!capaPaisagem||!capaRetrato)return escolherFundoObra(filme,escolha);
+    const avaliados=await Promise.all(candidatos.map(async path=>{
+      const img=await carregarImagemAssinatura(IMG+"w300"+path);
+      if(!img)return{path,similaridade:null};
+      const sim=Math.max(
+        similaridadeAssinaturas(capaPaisagem,assinaturaVisual(img,16,9))??0,
+        similaridadeAssinaturas(capaRetrato,assinaturaVisual(img,9,14))??0);
+      return{path,similaridade:sim};
+    }));
+    const diferente=avaliados.find(a=>a.similaridade!=null&&a.similaridade<0.80);
+    if(diferente)return diferente.path;
+    const menosParecido=avaliados.filter(a=>a.similaridade!=null)
+      .sort((a,b)=>a.similaridade-b.similaridade)[0];
+    if(menosParecido&&menosParecido.similaridade<0.86)return menosParecido.path;
+    if(avaliados.some(a=>a.similaridade!=null))return null; /* só imagem parecida: gradiente */
+    return escolherFundoObra(filme,escolha);
+  })();
+  return Promise.race([trabalho,
+    new Promise(resolve=>setTimeout(()=>resolve(escolherFundoObra(filme,escolha)),2200))]);
 }
 /* capas rápidas: cada superfície pede o tamanho do espaço que ocupa
    (srcset deixa o aparelho escolher pela densidade da tela) em vez de
@@ -7946,7 +8036,7 @@ async function telaFilme(id,tipo){
   const fav=favoritoPos(id,tipo);
   const emLista=S.listItems.some(i=>i.tmdb_id===id&&tipoDe(i)===tipo);
   const cont=S.continuar.find(c=>c.tmdb_id===id&&tipoDe(c)===tipo);
-  const fundoPath=escolherFundoObra(filme,S.posters[chaveDe(filme)]);
+  const fundoPath=await escolherFundoVisual(filme,S.posters[chaveDe(filme)]);
   const backdrop=fundoPath?IMG+"w780"+fundoPath:null;
   const backdropSrcset=fundoPath
     ?IMG+"w500"+fundoPath+" 500w, "+IMG+"w780"+fundoPath+" 780w, "+IMG+"w1280"+fundoPath+" 1280w"
@@ -8005,7 +8095,7 @@ async function telaFilme(id,tipo){
           '<button class="icon-btn" data-excluir="'+e.id+'" aria-label="Excluir registro">×</button></div>';
       }).join("")+"</div></section>"
     :"";
-  casca("buscar",'<main class="wrap"><div class="film-hero'+(backdrop?" com-faixa":"")+'" data-obra-desktop data-obra-palco data-obra-palco-fiel data-obra-palco-mobile '+(backdrop?"data-fundo-faixa data-fundo-opaco data-fundo-blur data-fundo-alternativo data-fundo-blur-leve":"data-fundo-reserva")+'>'+
+  casca("buscar",'<main class="wrap"><div class="film-hero'+(backdrop?" com-faixa":"")+'" data-obra-desktop data-obra-palco data-obra-palco-fiel data-obra-palco-mobile '+(backdrop?"data-fundo-faixa data-fundo-opaco data-fundo-blur data-fundo-alternativo data-fundo-blur-leve data-fundo-diferente":"data-fundo-reserva")+'>'+
     (backdrop?'<div class="film-backdrop faixa" aria-hidden="true"><img src="'+esc(backdrop)+'" srcset="'+esc(backdropSrcset)+'" sizes="(min-width:900px) 900px, 390px" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest(\'.film-hero\').classList.remove(\'com-faixa\');this.parentElement.remove()"></div>'
       :"")+
     '<div class="film-head" data-cabecalho-uniforme>'+
