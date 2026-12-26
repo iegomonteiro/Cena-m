@@ -1312,7 +1312,7 @@ body.no-anim .sheet{opacity:1}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -2347,6 +2347,17 @@ function obraJaLancou(f,hoje){
   if(ano)return ano<=Number(hoje.slice(0,4));
   return true;
 }
+/* lançamento dos últimos 30 dias: a fonte de provedores (TMDB/JustWatch)
+   costuma atrasar a chegada ao streaming no Brasil — nesses casos o
+   cache de onde assistir é curto e o estado vazio diz isso, sem
+   inventar serviço nenhum */
+function lancamentoRecente(f,dias){
+  const d=dataLancamentoObra(f);if(!d)return false;
+  const hoje=hojeISO();
+  return d<=hoje&&(Date.parse(hoje)-Date.parse(d))/864e5<=(dias||30);
+}
+const temStreamingProv=prov=>!!(prov&&((prov.flatrate||[]).length||
+  (prov.free||[]).length||(prov.ads||[]).length));
 const rotaObra=o=>"#/"+(tipoDe(o)==="tv"?"serie":"filme")+"/"+o.tmdb_id;
 const STATUS_SERIE={assistindo:"Assistindo",concluida:"Concluída",abandonada:"Abandonada"};
 function normalizarObra(m,tipo){
@@ -2381,7 +2392,13 @@ const normalizarFilme=m=>normalizarObra(m,"movie");
 async function detalhesObra(id,tipo){
   tipo=tipo||"movie";
   const chave=chaveObra(id,tipo);
-  if(S.filmeCache[chave]?.completo)return S.filmeCache[chave];
+  if(S.filmeCache[chave]?.completo){
+    /* obra aberta de novo após o TTL busca provedor fresco, mesmo com
+       os detalhes guardados na sessão */
+    if(provedorDesatualizado(S.filmeCache[chave]))
+      await buscarProvedores(S.filmeCache[chave]).catch(()=>null);
+    return S.filmeCache[chave];
+  }
   const m=await tmdb("/"+tipo+"/"+id,{append_to_response:"credits,watch/providers,external_ids,videos,images",include_image_language:"pt,en,null"});
   const f=normalizarObra(m,tipo);
   f.providers=m["watch/providers"]?.results?.BR||null;
@@ -3478,7 +3495,7 @@ function pontuarHoje(item,clima,tempo,companhia){
   if(prefs.generoQuer&&temGeneroHoje(ids,prefs.generoQuer))p+=2.4;
   if(prefs.generoEvitar&&temGeneroHoje(ids,prefs.generoEvitar))p-=5;
   if(prefs.onde&&prefs.onde!=="qualquer"){
-    const onde=hojeOndeCache.get(chaveDe(f));
+    const onde=hojeOndeCache.get(chaveDe(f))?.onde;
     if(onde&&onde.has(prefs.onde))p+=3.2;
     else if(onde)p-=2.4;
     else if(prefs.onde==="cinema"&&item.origemHoje==="cinema")p+=3.2;
@@ -3494,7 +3511,7 @@ function motivoHoje(item,prefs){
   if(base)partes.push(base);
   const generoQuerMotivo=GENEROS_HOJE.find(([id])=>id===Number(prefs.generoQuer));
   if(generoQuerMotivo&&temGeneroHoje(ids,generoQuerMotivo[0]))partes.push("tem "+generoQuerMotivo[1].toLowerCase());
-  const ondeMotivo=hojeOndeCache.get(chaveDe(f));
+  const ondeMotivo=hojeOndeCache.get(chaveDe(f))?.onde;
   if(prefs.onde==="streaming"&&ondeMotivo?.has("streaming"))partes.push("está no streaming");
   if(prefs.onde==="gratis"&&ondeMotivo?.has("gratis"))partes.push("dá pra ver grátis");
   if(prefs.onde==="cinema"&&(ondeMotivo?.has("cinema")||item.origemHoje==="cinema"))partes.push("está no cinema");
@@ -3633,7 +3650,7 @@ function escolherHoje(clima,tempo,companhia,excluidos,sorteio,tipoDesejado){
   }
   if(prefs.onde&&prefs.onde!=="qualquer"){
     const noLugar=candidatos.filter(i=>
-      hojeOndeCache.get(chaveDe(i.filme))?.has(prefs.onde)||
+      hojeOndeCache.get(chaveDe(i.filme))?.onde.has(prefs.onde)||
       (prefs.onde==="cinema"&&i.origemHoje==="cinema"));
     if(noLugar.length>=3)candidatos=noLugar;
   }
@@ -3673,19 +3690,29 @@ async function prepararOndeHoje(prefs){
   const idsCinema=prefs.onde==="cinema"?await idsNoCinema().catch(()=>new Set()):new Set();
   await Promise.all(selecionados.map(async item=>{
     const f=item.filme,k=chaveDe(f);
-    if(hojeOndeCache.has(k))return;
+    const guardado=hojeOndeCache.get(k);
+    if(guardado&&Date.now()-guardado.quando<
+       (lancamentoRecente(f)&&!guardado.onde.has("streaming")&&!guardado.onde.has("gratis")
+         ?PROV_TTL_RECENTE:PROV_TTL))return;
     const onde=new Set();
     if(item.origemHoje==="cinema"||idsCinema.has(f.tmdb_id))onde.add("cinema");
     try{
       const grupos=agruparProvedores(await buscarProvedores(f))||[];
       grupos.forEach(g=>onde.add(g.chave));
     }catch(e){}
-    hojeOndeCache.set(k,onde);
+    hojeOndeCache.set(k,{quando:Date.now(),onde});
   }));
 }
 /* ===== onde assistir: logos, grupos e cinema (TMDB/JustWatch, BR) ===== */
 const PROV_TTL=30*60000;
+const PROV_TTL_RECENTE=5*60000; /* estreou há pouco e ainda sem streaming no BR */
 const provCache=new Map();
+const ttlProvedores=(filme,prov)=>
+  lancamentoRecente(filme)&&!temStreamingProv(prov)?PROV_TTL_RECENTE:PROV_TTL;
+function provedorDesatualizado(filme){
+  if(!filme||filme.providersQuando==null)return true;
+  return Date.now()-filme.providersQuando>=ttlProvedores(filme,filme.providers);
+}
 const ALIAS_PROVEDOR={"max":"HBO Max","hbo max":"HBO Max","amazon prime video":"Prime Video","amazon video":"Prime Video","prime video":"Prime Video","google play movies":"Google TV","google play":"Google TV","apple tv plus":"Apple TV+","apple tv+":"Apple TV+","paramount plus":"Paramount+","disney plus":"Disney+","star plus":"Star+","netflix standard":"Netflix","microsoft store":"Microsoft"};
 /* família: variantes do mesmo serviço viram um cartão só, com a variante na nota */
 const FAMILIA_PROVEDOR=[
@@ -3758,10 +3785,14 @@ function seloProvedorHTML(item){
     '<span class="prov-nota">'+esc(item.nota||"assinatura")+"</span></span></span>";
 }
 const ICONE_CINEMA='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v14M17 5v14"/></svg>';
-function provedoresHTML(prov,noCinema){
+const MSG_ESTREIA_RECENTE="Estreou recentemente — o streaming no Brasil ainda não foi confirmado na fonte. O sino avisa quando constar.";
+function provedoresHTML(prov,noCinema,filme){
   const grupos=agruparProvedores(prov);
+  const recenteSemStreaming=lancamentoRecente(filme)&&!temStreamingProv(prov);
   if(grupos===null&&!noCinema)
-    return '<p class="small muted" data-provedores-logo data-streaming-uniforme>Onde assistir no Brasil: ainda sem informação no TMDB.</p>';
+    return '<p class="small muted" data-provedores-logo data-streaming-uniforme data-streaming-fresco>'+
+      (recenteSemStreaming?MSG_ESTREIA_RECENTE
+        :"Onde assistir no Brasil: ainda sem informação no TMDB.")+"</p>";
   let html='<div class="prov-grupos" data-provedores-logo data-streaming-uniforme>';
   if(noCinema)
     html+='<div><p class="prov-grupo-rotulo">No cinema</p><div class="prov-selos">'+
@@ -3772,15 +3803,18 @@ function provedoresHTML(prov,noCinema){
     html+='<div><p class="prov-grupo-rotulo">'+g.rotulo+'</p><div class="prov-selos">'+
       g.itens.map(seloProvedorHTML).join("")+"</div></div>";
   });
-  if(!noCinema&&!(grupos||[]).length)
+  if(recenteSemStreaming&&!noCinema)
+    html+='<p class="small muted" data-streaming-fresco>'+MSG_ESTREIA_RECENTE+"</p>";
+  else if(!noCinema&&!(grupos||[]).length)
     html+='<p class="small muted">Sem streaming no Brasil por enquanto.</p>';
   return html+"</div>";
 }
 async function buscarProvedores(filme){
   const chave=chaveDe(filme),agora=Date.now();
   const cache=provCache.get(chave);
-  if(cache&&agora-cache.quando<PROV_TTL)return cache.prov;
-  if(filme.providers!==undefined&&filme.providersQuando&&agora-filme.providersQuando<PROV_TTL){
+  if(cache&&agora-cache.quando<ttlProvedores(filme,cache.prov))return cache.prov;
+  if(filme.providers!==undefined&&filme.providersQuando&&
+     agora-filme.providersQuando<ttlProvedores(filme,filme.providers)){
     provCache.set(chave,{quando:filme.providersQuando,prov:filme.providers});
     return filme.providers;
   }
@@ -3788,6 +3822,12 @@ async function buscarProvedores(filme){
     const d=await tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/watch/providers");
     const prov=d.results?.BR||{};
     provCache.set(chave,{quando:agora,prov});
+    /* mantém a obra e o cache de detalhes da sessão frescos juntos */
+    filme.providers=prov;filme.providersQuando=agora;
+    const guardado=S.filmeCache[chave];
+    if(guardado&&guardado!==filme){
+      guardado.providers=prov;guardado.providersQuando=agora;
+    }
     return prov;
   }catch(e){
     return filme.providers!==undefined?filme.providers:null;
@@ -3812,7 +3852,7 @@ async function preencherOnde(el,filme){
     tipoDe(filme)==="movie"?idsNoCinema():Promise.resolve(new Set())
   ]);
   if(!el.isConnected)return;
-  el.innerHTML=provedoresHTML(prov,ids.has(filme.tmdb_id));
+  el.innerHTML=provedoresHTML(prov,ids.has(filme.tmdb_id),filme);
 }
 const hojeEstado={aberto:false,passo:0,prefs:{onde:"qualquer",serieModo:"tanto-faz"},excluidos:new Set(),
   excluidosPorTipo:{movie:new Set(),tv:new Set()},escolhas:{movie:null,tv:null},carregando:false};
@@ -4271,6 +4311,7 @@ function retrospectivaHTML(){
 
 /* ===== avisos dentro do site (sem promessa de push) ===== */
 const AVISOS_TTL=6*60*60*1000;
+const AVISOS_TTL_RECENTE=30*60000; /* lançamento recente ainda sem streaming: confere mais cedo */
 let avisosChecando=false,avisosSessaoChecado=false;
 const chaveAvisos=()=>"cena-avisos-v1-"+(uid()||"demo");
 function lerAvisos(){
@@ -4365,16 +4406,23 @@ function gerarAvisosCandidatos(candidatos,hoje,baseline,primeira){
       else if(d<=0&&d>=-30)
         empurrar(c,"digital",rotuloOrigem+"Acabou de sair em mídia digital.",c.datas.digital);
     }
+    const lancouRecente=c.lancamento&&diasEntre(c.lancamento,hoje)>=0&&
+      diasEntre(c.lancamento,hoje)<=30;
     const antesStreaming=(antes.streaming||[]).map(n=>baseProvedor(n).nome);
     const novosStreaming=streaming.filter(n=>!antesStreaming.includes(n));
     if(novosStreaming.length&&c.estreiaFutura){
       /* listagem antes da estreia não é chegada: segura o baseline
          para o alarme disparar quando a obra realmente sair */
       novoBaseline[chave].streaming=antes.streaming||[];
-    }else if(novosStreaming.length&&(!primeira||c.origem!=="favorito")){
-      if(atuais<14){
+    }else if(novosStreaming.length&&
+        (!primeira||c.origem!=="favorito"||lancouRecente)){
+      /* estreou sem provedor e o provedor chegou depois: avisa sempre,
+         mesmo na primeira checagem ou sendo favorito — baseline vazio
+         não queima a chegada */
+      if(atuais<14||lancouRecente){
         atuais++;
-        empurrar(c,"streaming",rotuloOrigem+(primeira?"Já está no streaming: ":"Chegou ao streaming: ")+
+        empurrar(c,"streaming",rotuloOrigem+
+          (primeira&&!lancouRecente?"Já está no streaming: ":"Chegou ao streaming: ")+
           novosStreaming.slice(0,2).join(" e ")+".",novosStreaming[0]);
       }else novoBaseline[chave].streaming=antes.streaming||[]; /* tenta na próxima abertura */
     }else if(!c.datas?.digital){
@@ -4408,7 +4456,14 @@ function datasLancamentoTMDB(dados){
 async function verificarAvisos(forcar){
   if(S.demo||!S.user||avisosChecando)return lerAvisos();
   const atual=lerAvisos();
-  if(!forcar&&Date.now()-atual.ultimaChecagem<AVISOS_TTL)return atual;
+  const aguardandoStreaming=[S.watchlist,S.wishlist,S.favorites].some(lista=>
+    (lista||[]).some(row=>{
+      const f=filmeDe(row);
+      return lancamentoRecente(f)&&
+        !(atual.baseline[chaveDe(f)]?.streaming||[]).length;
+    }));
+  if(!forcar&&Date.now()-atual.ultimaChecagem<
+     (aguardandoStreaming?AVISOS_TTL_RECENTE:AVISOS_TTL))return atual;
   avisosChecando=true;
   try{
     const candidatosMap=new Map();
@@ -4433,6 +4488,9 @@ async function verificarAvisos(forcar){
         c.streaming=(grupos.find(g=>g.chave==="streaming")?.itens||[]).map(x=>x.nome);
         c.vod=(grupos.find(g=>g.chave==="vod")?.itens||[]).map(x=>x.nome);
         c.noCinema=tipo==="movie"&&idsCinema.has(filme.tmdb_id);
+        c.lancamento=dataLancamentoObra(filme)||
+          (detalhe?.first_air_date?String(detalhe.first_air_date).slice(0,10):null);
+        if(c.lancamento&&!filme.release_date)filme.release_date=c.lancamento;
         c.datas=lanc?datasLancamentoTMDB(lanc):{};
         const estreia=c.datas.estreiaCinema||
           (filme.release_date&&filme.release_date>hojeISO()?filme.release_date:null);
@@ -5910,13 +5968,18 @@ function seloStreamingHTML(n){
   return '<span class="stream-selo '+classe+'" data-noticias-streaming>'+logo+
     "<span>"+esc(st.rotulo)+(st.nota?" · "+esc(st.nota):"")+"</span></span>";
 }
+const ttlNoticias=()=>[S.watchlist,S.wishlist,S.favorites].some(lista=>
+  (lista||[]).some(row=>lancamentoRecente(filmeDe(row))))?5*60000:30*60000;
 async function carregarNoticias(forcar){
-  if(noticiasEstado.itens&&!forcar)return noticiasEstado.itens;
+  if(noticiasEstado.itens&&!forcar&&
+     Date.now()-(noticiasEstado.quando||0)<ttlNoticias())
+    return noticiasEstado.itens;
   const chaveCache="cena-noticias-v4";
   if(!forcar)try{
     const salvo=JSON.parse(localStorage.getItem(chaveCache)||"null");
-    if(salvo&&Date.now()-salvo.quando<30*60000&&salvo.itens?.length){
-      noticiasEstado.itens=salvo.itens;return salvo.itens;
+    if(salvo&&Date.now()-salvo.quando<ttlNoticias()&&salvo.itens?.length){
+      noticiasEstado.itens=salvo.itens;noticiasEstado.quando=salvo.quando;
+      return salvo.itens;
     }
   }catch(e){}
   const [rss,tmdbItens]=await Promise.all([
@@ -5940,8 +6003,8 @@ async function carregarNoticias(forcar){
     vistos.add(k);if(linkK)vistos.add(linkK);return true;
   }).sort(ordenarNoticias);
   if(forcar&&!itens.length)throw new Error("sem notícias frescas");
-  noticiasEstado.itens=itens;
-  try{localStorage.setItem(chaveCache,JSON.stringify({quando:Date.now(),itens}))}catch(e){}
+  noticiasEstado.itens=itens;noticiasEstado.quando=Date.now();
+  try{localStorage.setItem(chaveCache,JSON.stringify({quando:noticiasEstado.quando,itens}))}catch(e){}
   return itens;
 }
 /* puxar pra atualizar: só no topo, resistência elástica, limiar pra disparar */
@@ -7771,12 +7834,15 @@ async function escolherDica(){
   if(indice<0)indice=0;
   return {filme:filmeDe(lote[indice]),prov:provs[indice]};
 }
-function dicaOndeHTML(prov){
+function dicaOndeHTML(prov,filme){
   const grupos=agruparProvedores(prov);
   const grade=(rotulo,inner)=>'<div class="dica-onde"><span class="dica-onde-rotulo">'+rotulo+'</span>'+
     '<div class="dica-selos">'+inner+"</div></div>";
+  const recenteSemStreaming=lancamentoRecente(filme)&&!temStreamingProv(prov);
   if(grupos===null)
-    return grade("Onde assistir no Brasil",'<span class="dica-selo-vazio">Ainda sem informação no TMDB</span>');
+    return recenteSemStreaming
+      ?grade("Estreou recentemente",'<span class="dica-selo-vazio" data-streaming-fresco>Streaming ainda não confirmado · sino avisa</span>')
+      :grade("Onde assistir no Brasil",'<span class="dica-selo-vazio">Ainda sem informação no TMDB</span>');
   const streaming=grupos.find(g=>g.chave==="streaming")||grupos.find(g=>g.chave==="gratis");
   if(streaming)
     return grade("Disponível em",streaming.itens.slice(0,2).map(seloProvedorHTML).join(""));
@@ -7784,6 +7850,9 @@ function dicaOndeHTML(prov){
   if(vod)
     return grade("Sem streaming por enquanto · alugar ou comprar",
       vod.itens.slice(0,2).map(seloProvedorHTML).join(""));
+  if(recenteSemStreaming)
+    return grade("Estreou recentemente",
+      '<span class="dica-selo-vazio" data-streaming-fresco>Streaming ainda não confirmado · sino avisa</span>');
   return grade("Onde assistir no Brasil",
     '<span class="dica-selo-vazio">Sem streaming no Brasil por enquanto</span>');
 }
@@ -7835,7 +7904,7 @@ function desenharDica(box){
     '<span class="dica-titulo">Que tal assistir '+esc(filme.title)+'?</span>'+
     '<span class="dica-meta">'+esc(meta)+"</span>"+
     '<p class="dica-frase">'+esc(frase?frase.texto:"")+"</p></div>"+
-    '<div class="dica-baixo">'+dicaOndeHTML(dicaEstado.prov)+
+    '<div class="dica-baixo">'+dicaOndeHTML(dicaEstado.prov,filme)+
     '<div class="dica-acoes"><a class="btn btn-amber" href="'+rotaObra(filme)+'">Abrir a obra</a>'+
     '<button class="btn btn-ghost" id="dica-outra"'+
     (S.watchlist.filter(w=>obraJaLancou(filmeDe(w))).length>1?"":" disabled")+'>Outra dica</button>'+
