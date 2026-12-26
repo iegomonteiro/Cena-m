@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-capas-rapidas data-listas-so-minhas>
+<html lang="pt-BR" data-capas-rapidas data-listas-so-minhas data-topico-mobile>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -158,6 +158,10 @@ body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
 .topico-conta{flex:1;font-size:12px;color:var(--muted)}
 .topico-seguir{min-height:34px;font-size:12px}
 .topico-pagina{max-width:860px;margin:0 auto;width:100%}
+.topico-cabecalho{display:flex;align-items:flex-start;gap:12px;margin-top:8px}
+.topico-cabecalho-texto{flex:1;min-width:0}
+.topico-motivo-pagina{margin-top:6px;font-size:14px}
+.topico-seguir-pagina{flex:none;margin-top:2px}
 .topico-ordenar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .topico-ordenar label{font-size:13px;color:var(--muted);font-weight:600}
 .topico-select{width:auto;flex:1;min-width:180px;min-height:40px;border-radius:12px;font-size:14px}
@@ -880,6 +884,46 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .topico-ordenar{gap:14px}
   .topico-select{flex:0 1 300px;width:300px;max-width:300px}
   #topico-esconder{margin-left:auto;min-height:40px;padding:0 16px}
+}
+/* tópicos no celular: mesma estrutura, escala compacta do restante do CENA */
+@media(max-width:899px){
+  .topicos-grid{gap:10px}
+  .topico-card{padding:12px;gap:9px;border-radius:16px}
+  .topico-link{gap:6px}
+  .topico-colagem{gap:5px}
+  .topico-colagem img,.topico-colagem-fallback{border-radius:7px}
+  .topico-colagem-vazia{min-height:78px}
+  .topico-titulo{font-size:15.5px;line-height:1.25}
+  .topico-motivo{font-size:12.5px;line-height:1.35}
+  .topico-rodape{gap:8px}
+  .topico-seguir{min-height:30px;padding:0 10px;font-size:12px}
+  .topico-pagina{gap:12px!important}
+  .topico-voltar{font-size:12.5px}
+  .topico-cabecalho{gap:10px;margin-top:6px}
+  .topico-pagina .page-title{font-size:22px;line-height:1.18}
+  .topico-motivo-pagina{margin-top:4px;font-size:12.5px;line-height:1.4}
+  .topico-seguir-pagina{margin-top:0}
+  #topico-corpo{display:flex;flex-direction:column;gap:10px}
+  .topico-pagina .seg{border-radius:11px;padding:2px}
+  .topico-pagina .seg button{min-height:30px;font-size:12.5px;border-radius:8px}
+  .topico-ordenar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .topico-ordenar label{font-size:12px;white-space:nowrap}
+  select.input.topico-select{flex:1 1 150px;min-width:0;width:auto;min-height:36px;padding:0 28px 0 11px;border-radius:11px;font-size:13px}
+  #topico-esconder{min-height:32px;padding:0 10px;font-size:12px}
+  .topico-ordenar-nota{font-size:12px;line-height:1.4}
+}
+@media(max-width:699px){
+  .topico-linha{grid-template-columns:22px 46px minmax(0,1fr) auto;gap:10px;padding:10px 0}
+  .topico-rank{font-size:13px}
+  .topico-capa{width:46px}
+  .topico-info{gap:1px}
+  .topico-nome{font-size:14px;line-height:1.25}
+  .topico-meta{font-size:11.5px;line-height:1.35}
+  .topico-selos{margin-top:3px}
+  .topico-selo{font-size:10.5px;padding:1px 7px}
+  .topico-nota{font-size:14px}
+  .topico-acoes{gap:6px;margin-top:2px}
+  .topico-acoes .chip{min-height:30px;padding:0 10px;font-size:11.5px}
 }
 /* ===== amizade ===== */
 .amigo-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(242,239,233,.07)}
@@ -6098,7 +6142,7 @@ async function telaTopicos(){
   const segBtn=(v,l)=>'<button class="'+(topicosEstado.escopo===v?"on":"")+
     '" data-topicos-escopo="'+v+'" aria-pressed="'+(topicosEstado.escopo===v)+'">'+l+"</button>";
   const catNome=TOPICO_CATEGORIAS[topicosEstado.categoria]||"";
-  casca("topicos",'<main class="wrap"><div class="stack" data-topicos style="gap:16px">'+
+  casca("topicos",'<main class="wrap"><div class="stack" data-topicos data-topico-mobile style="gap:16px">'+
     '<h1 class="page-title">Tópicos pra você</h1>'+
     '<div class="seg" role="group" aria-label="Escopo">'+
     segBtn("todos","Todos")+segBtn("seguindo","Seguindo"+(nSeguidos?" ("+nSeguidos+")":""))+"</div>"+
@@ -6166,11 +6210,11 @@ function ligarSeguirTopicos(defs,aoMudar){
     if(aoMudar)aoMudar();
   });
 }
-function selosTopicoHTML(filme,conj){
+function selosTopicoHTML(filme,conj,mostrarQuero){
   const k=chaveDe(filme),selos=[];
   if(conj.favoritos.has(k))selos.push('<span class="topico-selo favorito">Favorito</span>');
   else if(conj.vistos.has(k))selos.push('<span class="topico-selo visto">Já vi</span>');
-  if(conj.quero.has(k))selos.push('<span class="topico-selo quero">No Quero ver</span>');
+  if(mostrarQuero&&conj.quero.has(k))selos.push('<span class="topico-selo quero">No Quero ver</span>');
   return selos.join("");
 }
 async function telaTopico(id){
@@ -6185,13 +6229,13 @@ async function telaTopico(id){
   }
   const estado=topicosEstado.detalhe;
   const seguindo=segueTopico(def.id);
-  casca("topicos",'<main class="wrap"><div class="stack topico-pagina" data-topicos data-topico-respiro data-topico="'+esc(def.id)+'" style="gap:16px">'+
-    '<header><p class="small muted"><a href="#/topicos">← Tópicos</a></p>'+
-    '<div style="display:flex;align-items:flex-start;gap:12px;margin-top:8px">'+
-    '<div style="flex:1;min-width:0"><h1 class="page-title">'+esc(def.titulo)+"</h1>"+
-    '<p class="muted" style="margin-top:6px;font-size:14px">'+esc(def.motivo)+"</p></div>"+
-    '<button type="button" class="chip topico-seguir'+(seguindo?" on":"")+'" data-seguir-topico="'+esc(def.id)+
-    '" aria-pressed="'+seguindo+'" style="flex:none;margin-top:2px">'+
+  casca("topicos",'<main class="wrap"><div class="stack topico-pagina" data-topicos data-topico-respiro data-topico-mobile data-topico="'+esc(def.id)+'" style="gap:16px">'+
+    '<header><p class="small muted topico-voltar"><a href="#/topicos">← Tópicos</a></p>'+
+    '<div class="topico-cabecalho">'+
+    '<div class="topico-cabecalho-texto"><h1 class="page-title">'+esc(def.titulo)+"</h1>"+
+    '<p class="muted topico-motivo-pagina">'+esc(def.motivo)+"</p></div>"+
+    '<button type="button" class="chip topico-seguir topico-seguir-pagina'+(seguindo?" on":"")+'" data-seguir-topico="'+esc(def.id)+
+    '" aria-pressed="'+seguindo+'">'+
     (seguindo?"Seguindo":"Seguir tópico")+"</button></div></header>"+
     '<div id="topico-corpo"><div class="grid-posters">'+'<div class="skel"></div>'.repeat(6)+"</div></div>"+
     "</div></main>");
@@ -6234,11 +6278,11 @@ async function telaTopico(id){
     const noQuero=conj.quero.has(k),jaViu=conj.vistos.has(k);
     return '<div class="topico-linha">'+
       '<span class="topico-rank">'+(idx+1)+"</span>"+
-      '<a class="topico-capa" href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f,"",{sizes:"64px",prioridade:idx<8})+"</a>"+
+      '<a class="topico-capa" href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f,"",{sizes:"(max-width:699px) 46px, 64px",prioridade:idx<8})+"</a>"+
       '<span class="topico-info"><a class="topico-nome" href="'+rotaObra(f)+'">'+esc(f.title)+"</a>"+
       '<span class="topico-meta">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,
         (f.genres||[]).slice(0,2).map(g=>g.name).join(", ")].filter(Boolean).join(" · "))+"</span>"+
-      '<span class="topico-selos">'+selosTopicoHTML(f,conj)+"</span></span>"+
+      (selosTopicoHTML(f,conj,jaViu)?'<span class="topico-selos">'+selosTopicoHTML(f,conj,jaViu)+"</span>":"")+"</span>"+
       '<span class="topico-nota">'+(nota?esc(nota):'<span class="muted">sem nota</span>')+"</span>"+
       '<span class="topico-acoes">'+
       (jaViu?"":'<button type="button" class="chip" data-topico-quero="'+esc(k)+'">'+
@@ -6250,11 +6294,11 @@ async function telaTopico(id){
     ((temFilme&&temSerie)
       ?'<div class="seg" role="group" aria-label="Tipo">'+
        segBtn("tudo","Tudo")+segBtn("filmes","Filmes")+segBtn("series","Séries")+"</div>":"")+
-    '<div class="topico-ordenar"><label for="topico-criterio">Ordenar por</label>'+
+    '<div class="topico-ordenar"><label for="topico-criterio">Ordenar</label>'+
     '<select class="input topico-select" id="topico-criterio">'+opcoes+"</select>"+
     '<button type="button" class="chip'+(estado.esconderVistos?" on":"")+
     '" id="topico-esconder" aria-pressed="'+estado.esconderVistos+'">Esconder já vistos</button></div>'+
-    '<p class="small muted">'+esc(notaCriterioTexto)+" · "+lista.length+" título"+
+    '<p class="small muted topico-ordenar-nota">'+esc(notaCriterioTexto)+" · "+lista.length+" título"+
     (lista.length===1?"":"s")+"</p>"+
     (lista.length?'<div class="topico-lista">'+linhas+"</div>"
       :'<div class="notice"><strong>Nada por aqui</strong><p class="small muted">Nenhum título com esse filtro agora.</p></div>');
