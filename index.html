@@ -2689,13 +2689,119 @@ function pontuarHoje(item,clima,tempo,companhia){
   }
   return p;
 }
-function escolherHoje(clima,tempo,companhia,excluidos){
+/* Pra hoje à noite variado: antes era sempre o topo determinístico
+   das recomendações (as mesmas duas sugestões). Agora o pool mistura
+   recomendados, Quero ver, Desejos, fileiras, tópicos seguidos,
+   em alta e cinema; o sorteio é ponderado pelo gosto/clima/tempo/
+   companhia e a memória local impede repetir o que já foi mostrado,
+   recusado ou escolhido recentemente. */
+const chaveHojeHistorico=()=>"cena-hoje-historico-v1-"+(uid()||"demo");
+function lerHojeHistorico(){
+  try{const d=JSON.parse(localStorage.getItem(chaveHojeHistorico())||"[]");
+    return Array.isArray(d)?d:[]}catch(e){return[]}
+}
+function registrarHoje(item,acao){
+  if(!item?.filme)return;
+  const k=chaveDe(item.filme);
+  const hist=lerHojeHistorico().filter(h=>!(h.k===k&&h.acao===acao));
+  hist.push({k,acao,quando:Date.now()});
+  try{localStorage.setItem(chaveHojeHistorico(),JSON.stringify(hist.slice(-80)))}catch(e){}
+}
+const hojePoolExtra={chave:null,itens:[],promessa:null};
+function itemHojeDeFilme(filme,origem,motivoTexto){
+  const ctx=(typeof contextoMatch==="function")?contextoMatch():null;
+  const match=ctx&&typeof matchTopico==="function"?matchTopico(filme,ctx):matchPorNota(filme);
+  return {filme,pontos:match/10,match,fontes:[],motivoTexto,origemHoje:origem};
+}
+async function garantirPoolHoje(){
+  const chave=(uid()||"demo")+"|"+S.watchlist.length+"|"+S.diary.length;
+  if(hojePoolExtra.chave===chave)return hojePoolExtra.itens;
+  if(hojePoolExtra.promessa)return hojePoolExtra.promessa;
+  hojePoolExtra.promessa=(async()=>{
+    const itens=[];
+    try{
+      const [alta,cinema]=await Promise.all([
+        tmdb("/trending/all/week").catch(()=>null),
+        tmdb("/movie/now_playing",{region:"BR"}).catch(()=>null)]);
+      (alta?.results||[]).filter(m=>m.media_type==="movie"||m.media_type==="tv")
+        .forEach(m=>itens.push(itemHojeDeFilme(normalizarObra(m,m.media_type),
+          "alta","Em alta esta semana, no seu gosto")));
+      (cinema?.results||[]).forEach(m=>itens.push(itemHojeDeFilme(
+        normalizarObra(m,"movie"),"cinema","No cinema agora")));
+    }catch(e){}
+    try{
+      if(typeof lerTopicosSeguidos==="function"&&typeof topicosDefs==="function"){
+        const seguidos=Object.keys(lerTopicosSeguidos()).slice(0,4);
+        const defs=topicosDefs().filter(d=>seguidos.includes(d.id));
+        for(const def of defs){
+          const doTopico=await carregarTopico(def).catch(()=>[]);
+          doTopico.slice(0,24).forEach(i=>itens.push(
+            {...i,origemHoje:"topico",motivoTexto:"Do tópico "+def.titulo}));
+        }
+      }
+    }catch(e){}
+    hojePoolExtra.chave=chave;hojePoolExtra.itens=itens;
+    hojePoolExtra.promessa=null;
+    return itens;
+  })();
+  return hojePoolExtra.promessa;
+}
+function poolHoje(){
+  const mapa=new Map();
+  const somar=(item,origem)=>{
+    if(!item?.filme||item.filme.tmdb_id==null)return;
+    const k=chaveDe(item.filme);
+    const atual=mapa.get(k);
+    if(!atual||(item.match||0)>(atual.match||0))
+      mapa.set(k,{...item,origemHoje:origem||item.origemHoje||"rec"});
+  };
+  recomendacoesAtuais().forEach(i=>somar(i,"rec"));
+  S.watchlist.forEach(w=>somar(itemHojeDeFilme(filmeDe(w),"quero","Da sua fila do Quero ver"),"quero"));
+  S.wishlist.forEach(w=>somar(itemHojeDeFilme(filmeDe(w),"desejo","Da sua lista de desejos"),"desejo"));
+  try{(fileirasCache.lista||[]).forEach(fl=>(fl.itens||[]).forEach(i=>somar(i,"fileira")))}catch(e){}
+  hojePoolExtra.itens.forEach(i=>somar(i,i.origemHoje));
+  const vistos=new Set(),descartados=lerDescartados();
+  S.diary.forEach(e=>vistos.add(chaveObra(e.tmdb_id,tipoDe(e))));
+  S.favorites.forEach(f=>vistos.add(chaveObra(f.tmdb_id,tipoDe(f))));
+  const hoje=hojeISO();
+  return [...mapa.values()].filter(i=>{
+    const k=chaveDe(i.filme);
+    if(vistos.has(k)||descartados.has(k))return false;
+    const estreia=i.filme.release_date||i.filme.first_air_date;
+    if(estreia&&estreia>hoje)return false; /* ainda não lançou não é pra hoje */
+    return true;
+  });
+}
+function escolherHoje(clima,tempo,companhia,excluidos,sorteio){
   const ex=excluidos||new Set();
-  const candidatos=recomendacoesAtuais().filter(i=>!ex.has(chaveDe(i.filme)));
+  const hist=lerHojeHistorico();
+  const agora=Date.now();
+  const recusados=new Set(hist.filter(h=>h.acao==="recusada"&&agora-h.quando<30*864e5).map(h=>h.k));
+  const escolhidos=new Set(hist.filter(h=>h.acao==="escolhida").map(h=>h.k));
+  const mostrados=hist.filter(h=>h.acao==="mostrada").slice(-14).map(h=>h.k);
+  let candidatos=poolHoje().filter(i=>{
+    const k=chaveDe(i.filme);
+    return !ex.has(k)&&!recusados.has(k)&&!escolhidos.has(k);
+  });
+  if(candidatos.length>18)
+    candidatos=candidatos.filter(i=>!mostrados.includes(chaveDe(i.filme)));
   if(!candidatos.length)return null;
-  return candidatos
-    .map(i=>({item:i,score:pontuarHoje(i,clima,tempo,companhia)}))
-    .sort((a,b)=>b.score-a.score)[0].item;
+  const bonusOrigem={quero:2.2,desejo:1,topico:1.2,cinema:.8,alta:.5,fileira:.4,rec:0};
+  const pontuados=candidatos
+    .map(i=>({item:i,score:pontuarHoje(i,clima,tempo,companhia)+(bonusOrigem[i.origemHoje]||0)}))
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,42);
+  /* sorteio ponderado: o topo pesa mais, mas não ganha sempre */
+  const max=pontuados[0].score;
+  const pesos=pontuados.map(p=>Math.exp((p.score-max)*.5));
+  const total=pesos.reduce((a,b)=>a+b,0);
+  let alvo=(sorteio!=null?sorteio:Math.random())*total,escolhido=pontuados[pontuados.length-1].item;
+  for(let idx=0;idx<pontuados.length;idx++){
+    alvo-=pesos[idx];
+    if(alvo<=0){escolhido=pontuados[idx].item;break}
+  }
+  registrarHoje(escolhido,"mostrada");
+  return escolhido;
 }
 /* ===== onde assistir: logos, grupos e cinema (TMDB/JustWatch, BR) ===== */
 const PROV_TTL=30*60000;
@@ -2807,6 +2913,7 @@ async function preencherOnde(el,filme){
 const hojeEstado={aberto:false,passo:0,clima:null,tempo:null,companhia:null,excluidos:new Set(),escolha:null};
 function desenharHoje(){
   const box=$("#hoje-box");if(!box)return;
+  garantirPoolHoje().catch(()=>{});
   const passos=[
     {titulo:"1 · Qual o clima de hoje?",opcoes:Object.entries(CLIMAS).map(([v,d])=>[v,d.rotulo,d.sub])},
     {titulo:"2 · Quanto tempo você tem?",opcoes:[["curto","Pouco","até ~1h45"],["normal","Normal","um filme tranquilo"],["longo","Sem pressa","pode ser longo"]]},
@@ -2817,7 +2924,7 @@ function desenharHoje(){
     box.innerHTML='<span class="hoje-claquete" aria-hidden="true"></span>'+
       '<button class="hoje-cab" id="hoje-cab" type="button" aria-expanded="false" aria-controls="hoje-corpo">'+
       '<span class="hoje-cab-main"><span class="small" style="font-weight:600;color:var(--amber)">Pra hoje à noite</span>'+
-      '<span class="hoje-cab-frase">Uma escolha certeira, sem rolar 30 capas.</span></span>'+
+      '<span class="hoje-cab-frase">Uma escolha nova, sem rolar 30 capas.</span></span>'+
       '<span class="hoje-canhoto" id="hoje-dica">toque pra escolher</span></button>'+
       '<span class="hoje-carimbo" aria-hidden="true">Ação!</span>'+
       '<div class="hoje-corpo-wrap"><div class="hoje-corpo" id="hoje-corpo"><div class="hoje-corpo-in" id="hoje-corpo-in"></div></div></div>';
@@ -2854,7 +2961,7 @@ function desenharHoje(){
   const item=hojeEstado.escolha;
   if(!item){
     corpo.innerHTML='<h2 style="font-size:20px;margin-top:4px">Ainda não conheço seu gosto</h2>'+
-      '<p class="small muted" style="margin-top:6px">Favorite títulos ou avalie com 8 ou mais e eu escolho a sessão de hoje pra você.</p>'+
+      '<p class="small muted" style="margin-top:6px">Favorite títulos, avalie com 8 ou mais ou encha seu Quero ver — com pouco material eu prefiro não fingir uma escolha certeira repetida.</p>'+
       '<p style="margin-top:14px"><button class="btn btn-amber" data-acao="registrar">Registrar um título</button></p>';
     ligarAcoesGlobais();aplicarHoje();return;
   }
@@ -2880,18 +2987,21 @@ function desenharHoje(){
   preencherOnde($("#hoje-onde",box),f);
   preencherNotas($("#hoje-notas",box),f);
   $("#hoje-quero",box).onclick=async e=>{
-    e.currentTarget.disabled=true;
+    e.currentTarget.disabled=true;registrarHoje(item,"escolhida");
     try{await alternarQueroVer(f);toast("Adicionado ao Quero ver");render()}
     catch(err){toast("Não deu: "+err.message);e.currentTarget.disabled=false}
   };
-  $("#hoje-javi",box).onclick=()=>abrirRegistrar(f);
+  $("#hoje-javi",box).onclick=()=>{registrarHoje(item,"escolhida");abrirRegistrar(f)};
   $("#hoje-outra",box).onclick=()=>{
+    registrarHoje(item,"recusada");
     hojeEstado.excluidos.add(chaveDe(f));
     hojeEstado.escolha=escolherHoje(hojeEstado.clima,hojeEstado.tempo,hojeEstado.companhia,hojeEstado.excluidos);
     desenharHoje();
   };
   $("#hoje-refazer",box).onclick=()=>{
-    hojeEstado.passo=0;hojeEstado.escolha=null;hojeEstado.excluidos=new Set();desenharHoje();
+    hojeEstado.passo=0;
+    if(hojeEstado.escolha)hojeEstado.excluidos.add(chaveDe(hojeEstado.escolha.filme));
+    hojeEstado.escolha=null;desenharHoje();
   };
 }
 /* fileiras temáticas */
@@ -6809,7 +6919,7 @@ async function telaInicio(){
   html+=fraseFilmeHTML();
   html+=chamadoLeituraHTML();
   if(vazio)html+=secaoVaziaInicio();
-  else html+='<section class="sec hoje-card" data-ambicioso data-hoje-fechado data-hoje-animacao id="hoje-box"></section>';
+  else html+='<section class="sec hoje-card" data-ambicioso data-hoje-fechado data-hoje-animacao data-hoje-variado id="hoje-box"></section>';
   if(seriesAssistindo.length||cont){
     html+='<section class="sec"><h2>Continuar vendo</h2><div style="display:flex;flex-direction:column;gap:10px">'+
       seriesAssistindo.map(e=>{const f=filmeDe(e);return '<a class="continue-card" href="'+rotaObra(f)+'">'+
