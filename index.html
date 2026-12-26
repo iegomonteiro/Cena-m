@@ -832,7 +832,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores></div>
+<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -967,10 +967,9 @@ async function salvarPerfil(campos){
 }
 async function usernameDisponivel(username){
   if(S.demo)return true;
-  const {data,error}=await sb.from("cena_profiles").select("id")
-    .ilike("username",username).neq("id",uid()).limit(1);
+  const {data,error}=await sb.rpc("cena_username_disponivel",{p_username:username});
   if(error)throw error;
-  return !(data&&data.length);
+  return data===true;
 }
 /* imagem nítida: URL do TMDB ganha srcset (desktop busca w1280/original
    em vez de esticar o w780); upload dele fica como está, sem inventar
@@ -2465,10 +2464,22 @@ function perfilGosto(){
   return {generos:ordenar(generos),diretores:ordenar(diretores),decadas:ordenar(decadas),
     climas,climaDominante:climaTop&&climaTop[1]>0?climaTop[0]:null,total,sinais};
 }
+/* companhia da noite a dois: quem mais aparece no "com quem" desta conta.
+   Na conta do Iego é a Bruna; numa conta nova, ninguém até registrar. */
+function nomeCompanhia(){
+  const contagem=new Map();
+  for(const e of S.diary){
+    const nome=String(e.with_whom||"").trim();
+    if(nome)contagem.set(nome,(contagem.get(nome)||0)+1);
+  }
+  const top=[...contagem.entries()].sort((a,b)=>b[1]-a[1])[0];
+  return top?top[0]:null;
+}
 function generosComBruna(){
   const ids=new Map();let registros=0;
+  const companhia=nomeCompanhia();
   S.diary.forEach(e=>{
-    if(!/bruna/i.test(e.with_whom||""))return;registros++;
+    if(!companhia||String(e.with_whom||"").trim()!==companhia)return;registros++;
     generosDe(filmeDe(e)).forEach(id=>ids.set(id,(ids.get(id)||0)+1));
   });
   return {ids,registros};
@@ -2613,7 +2624,8 @@ function desenharHoje(){
   const passos=[
     {titulo:"1 · Qual o clima de hoje?",opcoes:Object.entries(CLIMAS).map(([v,d])=>[v,d.rotulo,d.sub])},
     {titulo:"2 · Quanto tempo você tem?",opcoes:[["curto","Pouco","até ~1h45"],["normal","Normal","um filme tranquilo"],["longo","Sem pressa","pode ser longo"]]},
-    {titulo:"3 · Sozinho ou com a Bruna?",opcoes:[["sozinho","Sozinho","só eu e a tela"],["bruna","Com a Bruna","noite a dois"]]}
+    {titulo:"3 · Sozinho ou acompanhado?",opcoes:[["sozinho","Sozinho","só eu e a tela"],
+      ["bruna",nomeCompanhia()?"Com "+nomeCompanhia():"Acompanhado","noite a dois"]]}
   ];
   if(!$("#hoje-cab",box)){
     box.innerHTML='<span class="hoje-claquete" aria-hidden="true"></span>'+
@@ -2953,7 +2965,8 @@ function suaLeitura(){
   const clima=perfil.climaDominante?CLIMAS[perfil.climaDominante]:null;
   const diretor=pessoas.diretores[0]?.nome||perfil.diretores[0]?.[0]||"";
   const ator=pessoas.atores[0]?.nome||"";
-  const comBruna=S.diary.filter(e=>/bruna/i.test(e.with_whom||"")).length;
+  const companhiaLeitura=nomeCompanhia();
+  const comBruna=companhiaLeitura?S.diary.filter(e=>String(e.with_whom||"").trim()===companhiaLeitura).length:0;
   const ondeContagem={};
   S.diary.forEach(e=>{if(e.where_watched)ondeContagem[e.where_watched]=(ondeContagem[e.where_watched]||0)+1});
   const ondeTop=Object.entries(ondeContagem).sort((a,b)=>b[1]-a[1])[0]?.[0]||"";
@@ -3012,7 +3025,7 @@ function suaLeitura(){
       texto:"As escolhas tendem a buscar "+clima.sub+", mais do que distração leve."});
   if(comBruna)
     tracos.push({titulo:"Sessões compartilhadas",
-      texto:comBruna+" registro"+(comBruna===1?"":"s")+" com a Bruna mostra"+(comBruna===1?"":"m")+
+      texto:comBruna+" registro"+(comBruna===1?"":"s")+" com "+companhiaLeitura+" mostra"+(comBruna===1?"":"m")+
         " uma parte do consumo pensada para assistir a dois."});
   if(ondeTop)
     tracos.push({titulo:"Onde você assiste",
@@ -3407,7 +3420,7 @@ function modelosLista(){
   }).slice(0,4);
   const previaClassicos=S.wishlist.filter(r=>(filmeDe(r).year||9999)<=2000).slice(0,4);
   return [
-    {id:"bruna",titulo:"Pra ver com a Bruna",
+    {id:"bruna",titulo:nomeCompanhia()?"Pra ver com "+nomeCompanhia():"Pra ver a dois",
       descricao:"Sugestões no clima das sessões a dois, prontas pra sala Filminho.",
       previa:previaBruna},
     {id:"diretor",titulo:diretor?"Maratona "+diretor:"Maratona de diretor",
@@ -5425,10 +5438,19 @@ function telaEntrada(){
       '<button class="btn btn-amber" id="auth-enviar">'+(modo==="cadastro"?"Começar meu diário":"Entrar")+"</button>"+
       (modo==="entrar"
         ?'<button class="btn-quiet" id="auth-trocar">Começar um diário novo</button><button class="btn-quiet" id="auth-esqueci">Esqueci minha senha</button>'
-        :'<button class="btn-quiet" id="auth-trocar">Já tenho conta</button>')+
+        :'<button class="btn-quiet" id="auth-trocar">Já tenho conta</button><button class="btn-quiet" id="auth-reenviar">Reenviar e-mail de confirmação</button>')+
       RODAPE+"</main>";
     const erro=m=>{$("#auth-erro").innerHTML=m?'<div class="error">'+esc(m)+"</div>":""};
     $("#auth-trocar").onclick=()=>{modo=modo==="entrar"?"cadastro":"entrar";desenhar()};
+    const reenviar=$("#auth-reenviar");
+    if(reenviar)reenviar.onclick=async()=>{
+      const email=$("#auth-email").value.trim();
+      if(!email)return erro("Escreve seu e-mail aqui em cima e toca de novo.");
+      const {error}=await sb.auth.resend({type:"signup",email,
+        options:{emailRedirectTo:location.origin+location.pathname}});
+      erro(error?traduzirErroAuth(error):"");
+      if(!error)toast("Te mandei outro e-mail de confirmação");
+    };
     const esqueci=$("#auth-esqueci");
     if(esqueci)esqueci.onclick=async()=>{
       const email=$("#auth-email").value.trim();
@@ -5444,7 +5466,7 @@ function telaEntrada(){
       try{
         if(modo==="cadastro"){
           const nome=$("#auth-nome").value.trim();
-          const {data,error}=await sb.auth.signUp({email,password:senha,options:{data:{display_name:nome}}});
+          const {data,error}=await sb.auth.signUp({email,password:senha,options:{data:{display_name:nome},emailRedirectTo:location.origin+location.pathname}});
           if(error)throw error;
           if(!data.session){erro("");toast("Conta criada. Confirma o e-mail que te mandei e entra.");modo="entrar";desenhar();return}
         }else{
@@ -5460,9 +5482,34 @@ function telaEntrada(){
 function traduzirErroAuth(e){
   const m=String(e?.message||e);
   if(/invalid login credentials/i.test(m))return "E-mail ou senha não conferem.";
-  if(/already registered/i.test(m))return "Esse e-mail já tem conta. Tenta entrar.";
-  if(/password.*at least/i.test(m))return "A senha precisa de pelo menos 6 caracteres.";
+  if(/email not confirmed/i.test(m))return "Falta confirmar seu e-mail. Procura o link que te mandei (olha o spam também) ou pede outro aqui embaixo.";
+  if(/already registered|user already exists/i.test(m))return "Esse e-mail já tem conta. Tenta entrar.";
+  if(/password.*at least|weak password/i.test(m))return "A senha precisa de pelo menos 6 caracteres.";
+  if(/rate limit|too many/i.test(m))return "Muitos e-mails em pouco tempo. Espera uns minutos e tenta de novo.";
+  if(/invalid email/i.test(m))return "Esse e-mail não parece válido.";
   return m;
+}
+/* tela de nova senha: é pra cá que o link do e-mail de recuperação cai */
+function telaNovaSenha(){
+  document.body.classList.remove("has-nav");
+  $("#root").innerHTML='<main class="entrada">'+cabecalhoEntrada()+
+    '<div style="flex:1"></div><div id="auth-erro"></div>'+
+    '<p class="small muted" style="text-align:center">Escolhe a senha nova da sua conta.</p>'+
+    '<input class="input" id="nova-senha" type="password" placeholder="Senha nova" autocomplete="new-password" aria-label="Senha nova">'+
+    '<button class="btn btn-amber" id="nova-senha-salvar">Salvar senha nova</button>'+
+    RODAPE+"</main>";
+  const erro=m=>{$("#auth-erro").innerHTML=m?'<div class="error">'+esc(m)+"</div>":""};
+  $("#nova-senha-salvar").onclick=async()=>{
+    const senha=$("#nova-senha").value;
+    if(senha.length<6)return erro("A senha precisa de pelo menos 6 caracteres.");
+    const btn=$("#nova-senha-salvar");btn.disabled=true;btn.textContent="Um instante…";
+    const {error}=await sb.auth.updateUser({password:senha});
+    if(error){erro(traduzirErroAuth(error));btn.disabled=false;btn.textContent="Salvar senha nova";return}
+    toast("Senha trocada. Boa sessão!");
+    try{await carregarGeneros();await carregarTudo()}catch(e){}
+    location.hash="#/inicio";render();
+  };
+  $("#nova-senha").addEventListener("keydown",e=>{if(e.key==="Enter")$("#nova-senha-salvar").click()});
 }
 
 /* ================= início ================= */
@@ -5974,7 +6021,7 @@ async function telaInicio(){
         :"")+
       (aDois.length
         ?'<section class="sec" data-ambicioso><div class="sec-head"><h2>Noite a dois</h2><a href="#/recomendados">Ver tudo →</a></div>'+
-         '<p class="small muted" style="margin-top:-8px">Pra sala Filminho, com a Bruna.</p>'+
+         '<p class="small muted" style="margin-top:-8px">Noite a dois'+(nomeCompanhia()?', com '+esc(nomeCompanhia()):'')+'.</p>'+
          '<div class="grid-posters">'+aDois.map(celulaRecomendado).join("")+"</div></section>"
         :"");
     ligarRecomendados();
@@ -6614,7 +6661,7 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
         (ehSerie?"":'<button class="chip" id="reg-rewatch" type="button">↻ Assisti de novo</button>')+"</div>"+
       '<label class="field">Review<textarea class="input" id="reg-review" placeholder="O que você achou?">'+esc(existente?.review||"")+"</textarea></label>"+
       '<label class="field">Tags<input class="input" id="reg-tags" type="text" placeholder="ex.: cinema, chorar, rever" value="'+esc((existente?.tags||[]).join(", "))+'"></label>'+
-      '<label class="field">Com quem<input class="input" id="reg-comquem" type="text" placeholder="ex.: Bruna (opcional)" value="'+esc(existente?.with_whom||"")+'"></label>'+
+      '<label class="field">Com quem<input class="input" id="reg-comquem" type="text" placeholder="com quem você viu (opcional)" value="'+esc(existente?.with_whom||"")+'"></label>'+
       '<div class="field">Onde<div class="toggle-row" id="reg-onde">'+
         ["Cinema","Streaming","HAVEN","DVD","Blu-ray"].map(o=>'<button class="chip" type="button" data-onde="'+o+'">'+o+"</button>").join("")+
         "</div></div>"+
@@ -6820,7 +6867,7 @@ function telaListas(){
             (l.description?'<span class="small muted" style="display:block;margin-top:4px">'+esc(l.description)+"</span>":"")+
             '<span class="tiny muted" style="display:block;margin-top:6px">'+itens.length+" ite"+(itens.length===1?"m":"ns")+" · privada</span></span></a>";
         }).join("")+"</div>"
-      :'<div class="notice"><strong>Nenhuma lista ainda</strong><p class="small muted">Cria a primeira: vale tema, maratona, “pra ver com a Bruna”…</p></div>')+
+      :'<div class="notice"><strong>Nenhuma lista ainda</strong><p class="small muted">Cria a primeira: vale tema, maratona, “pra ver a dois”…</p></div>')+
     "</div></main>");
   $("#nova-lista").onclick=()=>abrirEditarLista(null);
   ligarModelosLista();
@@ -7716,7 +7763,8 @@ async function boot(){
   };
   const {data:{session}}=await sb.auth.getSession();
   S.user=session?.user||null;
-  sb.auth.onAuthStateChange(async(_evento,sessao)=>{
+  sb.auth.onAuthStateChange(async(evento,sessao)=>{
+    if(evento==="PASSWORD_RECOVERY"&&sessao?.user){S.user=sessao.user;telaNovaSenha();return}
     const novo=sessao?.user||null;
     const mudou=(novo?.id||null)!==(S.user?.id||null);
     S.user=novo;
@@ -7726,6 +7774,7 @@ async function boot(){
       catch(e){console.error(e);toast("Não deu para carregar seus dados: "+e.message);render()}
     }
   });
+  if(S.user&&/type=recovery/.test(location.hash)){await aguardarIntro();telaNovaSenha();return}
   if(S.user){
     try{await carregarGeneros();await carregarTudo()}
     catch(e){console.error(e);toast("Não deu para carregar seus dados: "+e.message)}
