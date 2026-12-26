@@ -279,17 +279,19 @@ footer.site a{color:var(--soft);font-weight:600}
 .dica-meta{font-size:12px}
 .dica-frase{font-size:13px;line-height:1.4;-webkit-line-clamp:2}
 .dica-baixo{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:12px}
-.dica-onde{flex:1 1 0;min-width:0;flex-wrap:nowrap;gap:8px}
+.dica-onde{flex:1.35 1 0;min-width:0;flex-wrap:nowrap;gap:8px}
 .dica-onde-streaming .dica-onde-rotulo{display:none}
-.dica-onde .prov-selo{flex:1;min-width:0;height:42px;padding:4px 8px 4px 4px;gap:7px;border-radius:11px}
+.dica-onde .prov-selo{flex:1;min-width:0;height:42px;padding:4px 7px 4px 4px;gap:6px;border-radius:11px}
 .dica-onde .prov-selo~.prov-selo{display:none}
-.dica-onde .prov-logo-wrap,.dica-onde .prov-logo-wrap img,.dica-onde .prov-ini{width:26px;height:26px;border-radius:7px}
+.dica-onde .prov-logo-wrap,.dica-onde .prov-logo-wrap img,.dica-onde .prov-ini{width:24px;height:24px;border-radius:7px}
+.dica-onde .prov-nome{font-size:clamp(11.5px,3.3vw,12.5px);letter-spacing:-.01em}
+.dica-onde .prov-nota{font-size:clamp(10px,2.8vw,11px)}
 .dica-onde-vod{flex:1 1 100%;flex-wrap:wrap;gap:6px}
 .dica-onde-vod .dica-onde-rotulo{flex:1 1 100%;font-size:12px}
 .dica-onde-vod .prov-selo~.prov-selo{display:flex}
 .dica-baixo>.dica-meta{flex:1 1 100%}
-.dica-acoes{flex:2 1 0;min-width:0;flex-wrap:nowrap;margin-top:0}
-.dica-acoes .btn{flex:1;min-width:0;min-height:42px;height:42px;padding:0 6px;font-size:13.5px;white-space:nowrap}
+.dica-acoes{flex:1.65 1 0;min-width:0;flex-wrap:nowrap;margin-top:0}
+.dica-acoes .btn{flex:1;min-width:0;min-height:42px;height:42px;padding:0 4px;font-size:clamp(12.5px,3.5vw,13.5px);letter-spacing:-.01em;white-space:nowrap}
 .dica-fechar{top:6px;right:6px;width:32px;height:32px}
 }
 .continue-card{display:flex;gap:16px;padding:14px;background:var(--surface);border-radius:16px;align-items:center}
@@ -595,6 +597,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .prov-selo .prov-nome{display:block;font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prov-selo .prov-nota{display:block;font-size:11px;color:var(--muted);font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prov-cinema{background:rgba(245,181,68,.12);border-color:rgba(245,181,68,.45)}
+@media(max-width:899px){.prov-selo{gap:7px;padding:6px 8px 6px 6px}.prov-logo-wrap,.prov-logo-wrap img,.prov-selo .prov-ini{width:30px;height:30px}.prov-selo .prov-nome{font-size:12.5px;letter-spacing:-.01em}.prov-selo .prov-nota{font-size:10.5px}}
 .prov-cinema .prov-ini{background:var(--amber);color:var(--bg)}
 .session{display:flex;gap:14px;padding:14px;background:var(--surface);border-radius:16px;align-items:flex-start}
 .session .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -1256,7 +1259,7 @@ body.no-anim .sheet{opacity:1}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -2217,6 +2220,20 @@ async function tmdb(path,params={}){
 const tipoDe=o=>o?.media_type||o?.film?.media_type||"movie";
 const chaveObra=(id,tipo)=>(tipo||"movie")+":"+id;
 const chaveDe=o=>chaveObra(o.tmdb_id,tipoDe(o));
+/* obra ainda não lançada não é recomendação de assistir agora:
+   ela vira alarme no sino quando estrear (cinema ou streaming) */
+function dataLancamentoObra(f){
+  const d=f?.release_date||f?.first_air_date;
+  return d&&/^\d{4}-\d{2}-\d{2}/.test(String(d))?String(d).slice(0,10):null;
+}
+function obraJaLancou(f,hoje){
+  hoje=hoje||hojeISO();
+  const d=dataLancamentoObra(f);
+  if(d)return d<=hoje;
+  const ano=Number(f?.year);
+  if(ano)return ano<=Number(hoje.slice(0,4));
+  return true;
+}
 const rotaObra=o=>"#/"+(tipoDe(o)==="tv"?"serie":"filme")+"/"+o.tmdb_id;
 const STATUS_SERIE={assistindo:"Assistindo",concluida:"Concluída",abandonada:"Abandonada"};
 function normalizarObra(m,tipo){
@@ -2783,7 +2800,7 @@ function pontuarRecomendacoes(sementes,respostas,excluidos){
   const mapa=new Map();
   for(const {semente,fonte,resultados} of respostas){
     (resultados||[]).forEach((filme,idx)=>{
-      if(!filme||filme.tmdb_id==null)return;
+      if(!filme||filme.tmdb_id==null||!obraJaLancou(filme))return;
       const k=chaveDe(filme);
       if(excluidos.has(k))return;
       let item=mapa.get(k);
@@ -3046,7 +3063,7 @@ async function carregarRecomendacoes(){
 }
 function recomendacoesAtuais(){
   const ex=excluidosRecomendacao();
-  return recCache.lista.filter(i=>!ex.has(chaveDe(i.filme)));
+  return recCache.lista.filter(i=>!ex.has(chaveDe(i.filme))&&obraJaLancou(i.filme));
 }
 function celulaRecomendado(item,idx){
   registrarItens([item]);
@@ -3480,8 +3497,7 @@ function poolHoje(incluirContinuar){
     const k=chaveDe(i.filme);
     if(descartados.has(k))return false;
     if(vistos.has(k)&&i.origemHoje!=="continuar")return false;
-    const estreia=i.filme.release_date||i.filme.first_air_date;
-    if(estreia&&estreia>hoje)return false; /* ainda não lançou não é pra hoje */
+    if(!obraJaLancou(i.filme,hoje))return false; /* ainda não lançou não é pra hoje */
     return true;
   });
 }
@@ -3563,7 +3579,7 @@ async function prepararOndeHoje(prefs){
 /* ===== onde assistir: logos, grupos e cinema (TMDB/JustWatch, BR) ===== */
 const PROV_TTL=30*60000;
 const provCache=new Map();
-const ALIAS_PROVEDOR={"max":"HBO Max","hbo max":"HBO Max","amazon prime video":"Prime Video","amazon video":"Prime Video","prime video":"Prime Video","google play movies":"Google TV","google play":"Google TV","apple tv plus":"Apple TV+","apple tv+":"Apple TV+","paramount plus":"Paramount+","disney plus":"Disney+","star plus":"Star+"};
+const ALIAS_PROVEDOR={"max":"HBO Max","hbo max":"HBO Max","amazon prime video":"Prime Video","amazon video":"Prime Video","prime video":"Prime Video","google play movies":"Google TV","google play":"Google TV","apple tv plus":"Apple TV+","apple tv+":"Apple TV+","paramount plus":"Paramount+","disney plus":"Disney+","star plus":"Star+","netflix standard":"Netflix","microsoft store":"Microsoft"};
 /* família: variantes do mesmo serviço viram um cartão só, com a variante na nota */
 const FAMILIA_PROVEDOR=[
   [/^claro\s*(video|tv\+|tv plus|tv)?$/i,"Claro"],
@@ -3631,7 +3647,7 @@ function seloProvedorHTML(item){
   const logo=item.logo
     ?'<span class="prov-logo-wrap">'+ini+'<img src="'+IMG+"w92"+esc(item.logo)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>'
     :ini;
-  return '<span class="prov-selo">'+logo+'<span class="prov-txt"><span class="prov-nome">'+esc(item.nome)+"</span>"+
+  return '<span class="prov-selo" title="'+esc(item.nome+(item.nota?" · "+item.nota:""))+'">'+logo+'<span class="prov-txt"><span class="prov-nome">'+esc(item.nome)+"</span>"+
     '<span class="prov-nota">'+esc(item.nota||"assinatura")+"</span></span></span>";
 }
 const ICONE_CINEMA='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v14M17 5v14"/></svg>';
@@ -4427,8 +4443,12 @@ function gerarAvisosCandidatos(candidatos,hoje,baseline,primeira){
     const chave=chaveDe(c.filme);
     const antes=baseline[chave]||{streaming:[],vod:[],cinema:false};
     const streaming=c.streaming||[],vod=c.vod||[];
-    novoBaseline[chave]={streaming,od:undefined,vod,cinema:!!c.noCinema};
-    delete novoBaseline[chave].od;
+    /* alarme de estreia: guarda a data futura conhecida; quando ela
+       chega, avisa uma vez só, com onde saiu (cinema/streaming/VOD) */
+    let estreiaGuardada=c.estreiaFutura||antes.estreia||null;
+    let lancouAvisado=antes.lancouAvisado||null;
+    novoBaseline[chave]={streaming,vod,cinema:!!c.noCinema,
+      estreia:estreiaGuardada,lancouAvisado};
     const rotuloOrigem=c.origem==="quero"?"Está no seu Quero ver. "
       :c.origem==="desejos"?"Está na sua Lista de desejos. ":"É um dos seus favoritos. ";
     if(c.proximo?.data){
@@ -4438,9 +4458,20 @@ function gerarAvisosCandidatos(candidatos,hoje,baseline,primeira){
           (d===0?" hoje.":d===1?" amanhã.":" em "+d+" dias ("+fmtDataCurta(c.proximo.data)+")."),
           c.proximo.data);
     }
+    if(antes.estreia&&antes.estreia<=hoje&&lancouAvisado!==antes.estreia){
+      const onde=c.noCinema?"no cinema no Brasil"
+        :streaming.length?"no streaming: "+streaming.slice(0,2).join(" e ")
+        :vod.length?"em aluguel ou compra: "+vod.slice(0,2).join(" e "):null;
+      empurrar(c,"lancou",rotuloOrigem+"Estreou em "+fmtDataCurta(antes.estreia)+
+        (onde?" — já está "+onde+".":". Confere onde assistir."),antes.estreia);
+      lancouAvisado=antes.estreia;
+      estreiaGuardada=c.estreiaFutura&&c.estreiaFutura>hoje?c.estreiaFutura:null;
+      novoBaseline[chave].estreia=estreiaGuardada;
+      novoBaseline[chave].lancouAvisado=lancouAvisado;
+    }
     if(c.noCinema&&(!antes.cinema||primeira)){
       const d=c.datas?.cinema?diasEntre(c.datas.cinema,hoje):null;
-      if(d==null||(d>=-7&&d<=120))
+      if(d==null||(d>=-7&&d<=(primeira?120:180)))
         empurrar(c,"cinema",rotuloOrigem+"Está em cartaz no cinema no Brasil.",
           c.datas?.cinema||hoje);
     }
@@ -4454,17 +4485,27 @@ function gerarAvisosCandidatos(candidatos,hoje,baseline,primeira){
     }
     const antesStreaming=(antes.streaming||[]).map(n=>baseProvedor(n).nome);
     const novosStreaming=streaming.filter(n=>!antesStreaming.includes(n));
-    if(novosStreaming.length&&(!primeira||c.origem!=="favorito")&&atuais<14){
-      atuais++;
-      empurrar(c,"streaming",rotuloOrigem+(primeira?"Já está no streaming: ":"Chegou ao streaming: ")+
-        novosStreaming.slice(0,2).join(" e ")+".",novosStreaming[0]);
+    if(novosStreaming.length&&c.estreiaFutura){
+      /* listagem antes da estreia não é chegada: segura o baseline
+         para o alarme disparar quando a obra realmente sair */
+      novoBaseline[chave].streaming=antes.streaming||[];
+    }else if(novosStreaming.length&&(!primeira||c.origem!=="favorito")){
+      if(atuais<14){
+        atuais++;
+        empurrar(c,"streaming",rotuloOrigem+(primeira?"Já está no streaming: ":"Chegou ao streaming: ")+
+          novosStreaming.slice(0,2).join(" e ")+".",novosStreaming[0]);
+      }else novoBaseline[chave].streaming=antes.streaming||[]; /* tenta na próxima abertura */
     }else if(!c.datas?.digital){
       const antesVod=(antes.vod||[]).map(n=>baseProvedor(n).nome);
       const novosVod=vod.filter(n=>!antesVod.includes(n));
-      if(novosVod.length&&(!primeira||c.origem!=="favorito")&&atuais<14){
-        atuais++;
-        empurrar(c,"vod",rotuloOrigem+(primeira?"Já está em VOD: ":"Chegou ao VOD: ")+
-          novosVod.slice(0,2).join(" e ")+".",novosVod[0]);
+      if(novosVod.length&&c.estreiaFutura){
+        novoBaseline[chave].vod=antes.vod||[];
+      }else if(novosVod.length&&(!primeira||c.origem!=="favorito")){
+        if(atuais<14){
+          atuais++;
+          empurrar(c,"vod",rotuloOrigem+(primeira?"Já está em VOD: ":"Chegou ao VOD: ")+
+            novosVod.slice(0,2).join(" e ")+".",novosVod[0]);
+        }else novoBaseline[chave].vod=antes.vod||[];
       }
     }
   }
@@ -4513,6 +4554,7 @@ async function verificarAvisos(forcar){
         c.datas=lanc?datasLancamentoTMDB(lanc):{};
         const estreia=c.datas.estreiaCinema||
           (filme.release_date&&filme.release_date>hojeISO()?filme.release_date:null);
+        c.estreiaFutura=estreia||null;
         if(estreia)c.proximo={data:estreia,rotulo:tipo==="tv"?"Estreia":"Estreia no cinema"};
         const proxEp=detalhe?.next_episode_to_air;
         if(proxEp?.air_date)
@@ -7810,6 +7852,7 @@ function embaralharDica(lista,rng){
 function candidatosDica(fila,excluir,rng){
   const vistos=new Set();
   return embaralharDica((fila||[]).filter(w=>{
+    if(!obraJaLancou(filmeDe(w)))return false; /* estreia futura vira alarme, não dica */
     const k=chaveDe(w);
     if(vistos.has(k)||(excluir&&excluir.has(k)))return false;
     vistos.add(k);return true;
@@ -7838,7 +7881,7 @@ function guardarUltimaDica(filme){
 async function escolherDica(){
   const excluir=new Set(dicaEstado.vistas);
   const ultima=ultimaDicaGuardada();
-  if(ultima&&S.watchlist.length>1)excluir.add(ultima);
+  if(ultima&&S.watchlist.filter(w=>obraJaLancou(filmeDe(w))).length>1)excluir.add(ultima);
   let candidatos=candidatosDica(S.watchlist,excluir);
   if(!candidatos.length&&S.watchlist.length){
     /* esgotou a fila nesta sessão: recomeça sem repetir a atual */
@@ -7880,7 +7923,19 @@ function dicaHomeHTML(){
       '<p class="dica-frase">Quando você guardar um filme ou uma série lá, eu trago uma dica aqui de vez em quando.</p></div>'+
       '<div class="dica-baixo"><div class="dica-acoes"><a class="btn btn-amber" href="#/buscar">Buscar algo</a></div></div>'+
       '<button class="dica-fechar" id="dica-fechar" aria-label="Dispensar dica">×</button></section>';
-  return '<section class="dica-home dica-simples" data-dica-home data-dica-mobile id="dica-home-box" aria-live="polite">'+
+  const lancadas=S.watchlist.filter(w=>obraJaLancou(filmeDe(w)));
+  if(!lancadas.length){
+    const futuras=S.watchlist.map(w=>filmeDe(w))
+      .sort((a,b)=>String(dataLancamentoObra(a)||"9999").localeCompare(String(dataLancamentoObra(b)||"9999")));
+    const prox=futuras[0],dataProx=prox?dataLancamentoObra(prox):null;
+    return '<section class="dica-home dica-simples" data-dica-home data-dica-mobile data-dica-sem-futuro id="dica-home-box">'+
+      '<div class="dica-corpo"><span class="dica-rotulo">Da sua lista</span>'+
+      '<span class="dica-titulo">Só estreia futura por aqui</span>'+
+      '<p class="dica-frase">'+(prox?esc(prox.title)+(dataProx?" estreia em "+fmtDataCurta(dataProx)+". ":" ainda não estreou. "):"")+
+      'Quando sair no cinema ou no streaming, eu te aviso no sino.</p></div>'+
+      '<button class="dica-fechar" id="dica-fechar" aria-label="Dispensar dica">×</button></section>';
+  }
+  return '<section class="dica-home dica-simples" data-dica-home data-dica-mobile data-dica-sem-futuro id="dica-home-box" aria-live="polite">'+
     '<div class="dica-corpo"><span class="dica-rotulo">Da sua lista</span>'+
     '<p class="dica-frase">Escolhendo uma dica da sua Quero ver…</p></div></section>';
 }
@@ -7898,7 +7953,7 @@ function desenharDica(box){
     (frase?'<p class="dica-frase">'+esc(frase.texto)+"</p>":"")+"</div>"+
     '<div class="dica-baixo">'+dicaOndeHTML(dicaEstado.prov)+
     '<div class="dica-acoes"><a class="btn btn-amber" href="'+rotaObra(filme)+'">Abrir a obra</a>'+
-    (S.watchlist.length>1?'<button class="btn btn-ghost" id="dica-outra">Outra dica</button>':"")+
+    (S.watchlist.filter(w=>obraJaLancou(filmeDe(w))).length>1?'<button class="btn btn-ghost" id="dica-outra">Outra dica</button>':"")+
     "</div></div>"+
     '<button class="dica-fechar" id="dica-fechar" aria-label="Dispensar dica">×</button>';
   ligarBotoesDica(box);
@@ -7936,7 +7991,7 @@ function ligarDicaHome(){
   const box=document.querySelector("#dica-home-box");
   if(!box)return;
   ligarBotoesDica(box);
-  if(S.watchlist.length)preencherDica(box);
+  if(S.watchlist.some(w=>obraJaLancou(filmeDe(w))))preencherDica(box);
 }
 
 async function telaInicio(){
@@ -7947,7 +8002,7 @@ async function telaInicio(){
   try{
     const d=await tmdb("/discover/movie",{sort_by:"popularity.desc",region:"BR"});
     const lista=(d.results||[]).map(m=>normalizarObra(m,"movie"));
-    destaque=lista.find(f=>!entradasDaObra(f.tmdb_id,"movie").length&&!semInteresse(f))||lista.find(f=>!semInteresse(f))||null;
+    destaque=lista.find(f=>obraJaLancou(f)&&!entradasDaObra(f.tmdb_id,"movie").length&&!semInteresse(f))||lista.find(f=>obraJaLancou(f)&&!semInteresse(f))||null;
     lista.forEach(f=>S.filmeCache[chaveDe(f)]=S.filmeCache[chaveDe(f)]||f);
   }catch(e){/* destaque é opcional */}
   const seriesAssistindo=S.diary.filter(e=>tipoDe(e)==="tv"&&e.status==="assistindo");
