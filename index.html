@@ -137,6 +137,46 @@ body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
   .topnav .sp{flex:1}
   .topnav .reg-btn{min-height:44px;padding:0 22px;border-radius:12px;background:var(--accent);color:var(--bg);font-weight:700;display:flex;align-items:center}
 }
+/* tópicos: aba própria, separada do Registrar (protótipo aprovado) */
+.tabbar{grid-template-columns:repeat(6,minmax(0,1fr));font-size:10px;padding-left:2px;padding-right:2px}
+.tabbar .reg span{width:46px}
+.topicos-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:700px){.topicos-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+@media(min-width:1050px){.topicos-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.topico-card{background:var(--surface);border:1px solid rgba(242,239,233,.06);border-radius:var(--r-card);padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.topico-link{display:flex;flex-direction:column;gap:8px;min-width:0}
+.topico-colagem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.topico-colagem img,.topico-colagem-fallback{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--surface2)}
+.topico-colagem-fallback{display:flex;align-items:flex-end;padding:6px;font:700 10px/1.2 Inter,system-ui,sans-serif;color:var(--soft);overflow:hidden}
+.topico-colagem-vazia{min-height:96px;border-radius:10px;background:linear-gradient(160deg,#232C3D,#12161F)}
+.topico-titulo{font:700 17px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.01em}
+.topico-motivo{font-size:13px;color:var(--muted);line-height:1.4}
+.topico-rodape{display:flex;align-items:center;gap:10px;margin-top:auto}
+.topico-conta{flex:1;font-size:12px;color:var(--muted)}
+.topico-seguir{min-height:34px;font-size:12px}
+.topico-pagina{max-width:860px;margin:0 auto;width:100%}
+.topico-ordenar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.topico-ordenar label{font-size:13px;color:var(--muted);font-weight:600}
+.topico-select{width:auto;flex:1;min-width:180px;min-height:40px;border-radius:12px;font-size:14px}
+.topico-lista{display:flex;flex-direction:column}
+.topico-linha{display:grid;grid-template-columns:28px 54px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(242,239,233,.07)}
+.topico-rank{font:800 15px Inter,system-ui,sans-serif;color:var(--muted);text-align:center}
+.topico-capa{width:54px}
+.topico-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.topico-nome{font-weight:700;font-size:15px;line-height:1.3}
+.topico-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topico-selos{display:flex;gap:6px;flex-wrap:wrap}
+.topico-selo{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--soft)}
+.topico-selo.favorito{color:var(--accent);border-color:var(--accent)}
+.topico-selo.visto{color:var(--muted)}
+.topico-nota{font:800 16px Inter,system-ui,sans-serif;color:var(--accent);white-space:nowrap}
+.topico-acoes{grid-column:3/5;display:flex;gap:8px;flex-wrap:wrap}
+.topico-acoes .chip{min-height:32px;font-size:12px}
+@media(min-width:700px){
+  .topico-linha{grid-template-columns:34px 64px minmax(0,1fr) auto auto}
+  .topico-capa{width:64px}
+  .topico-acoes{grid-column:auto;flex-direction:column;align-items:stretch}
+}
 footer.site{border-top:1px solid rgba(242,239,233,.08);padding:24px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--muted)}
 footer.site a{color:var(--soft);font-weight:600}
 .demo-banner{background:#2A2113;border-bottom:1px solid rgba(245,181,68,.4);color:#F7D9A0;font-size:13px;padding:10px 20px;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
@@ -903,6 +943,7 @@ const ICON={
   image:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 3.5 3.5L16 13l4 4"/></svg>',
   news:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="14" height="14" rx="2"/><path d="M17.5 9H20a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6"/><path d="M7 9h7M7 13h7M7 17h4"/></svg>',
   sliders:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+  topicos:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
   play:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>'
 };
 const starSVG=(fill,size)=>'<svg viewBox="0 0 24 24" width="'+(size||14)+'" height="'+(size||14)+'" fill="'+(fill?"currentColor":"none")+'" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 4 1.1 5.6L12 16.4l-5.1 2.7L8 13.5 3.8 9.5l5.7-.7z"/></svg>';
@@ -1829,7 +1870,7 @@ function normalizarObra(m,tipo){
     episodes:m.number_of_episodes??m.episodes_count??null,
     genres:m.genres||(m.genre_ids||[]).map(id=>({id,name:([...S.generosFilme,...S.generosSerie].find(g=>g.id===id)||{}).name||""})).filter(g=>g.name),
     genre_ids:m.genre_ids||(m.genres||[]).map(g=>g.id),
-    vote_average:m.vote_average??null,popularity:m.popularity||0,directors,
+    vote_average:m.vote_average??null,vote_count:m.vote_count||0,popularity:m.popularity||0,directors,
     director_people:directorPeople.length?directorPeople:(m.director_people||[]),
     director:directors[0]||m.director||"",
     imdb_id:m.imdb_id||m.external_ids?.imdb_id||null,
@@ -1941,7 +1982,7 @@ function snapshot(f){
     release_date:f.release_date||null,poster_path:f.poster_path||null,backdrop_path:f.backdrop_path||null,
     overview:f.overview||"",runtime:f.runtime||null,seasons:f.seasons??null,episodes:f.episodes??null,
     genres:f.genres||[],genre_ids:f.genre_ids||[],
-    vote_average:f.vote_average??null,directors:f.directors||(f.director?[f.director]:[]),director:f.director||"",
+    vote_average:f.vote_average??null,vote_count:f.vote_count||0,directors:f.directors||(f.director?[f.director]:[]),director:f.director||"",
     director_people:(f.director_people||[]).slice(0,4).map(c=>({id:c.id||null,name:c.name,profile_path:c.profile_path||null,role:c.role||"Direção"})),
     cast:(f.cast||[]).slice(0,8).map(c=>({id:c.id||null,name:c.name,character:c.character||"",profile_path:c.profile_path||null}))};
 }
@@ -3428,7 +3469,7 @@ async function verificarAvisos(forcar){
     const gerado=gerarAvisosCandidatos(candidatos,hojeISO(),atual.baseline,atual.primeira);
     const fresco=lerAvisos();
     const porId=new Map(atual.avisos.map(a=>[a.id,a]));
-    fresco.avisos.filter(a=>a.tipo==="leitura"||a.tipo==="amizade").forEach(a=>porId.set(a.id,a));
+    fresco.avisos.filter(a=>a.tipo==="leitura"||a.tipo==="amizade"||a.tipo==="topico").forEach(a=>porId.set(a.id,a));
     gerado.avisos.forEach(a=>{if(!porId.has(a.id))porId.set(a.id,a)});
     const limite=Date.now()-90*864e5;
     const avisos=[...porId.values()]
@@ -3469,7 +3510,7 @@ function abrirAvisos(){
       if(!a)return;
       a.lido=true;gravarAvisos(d);fecharFolha();
       location.hash=a.tipo==="leitura"?"#/leitura"
-        :a.tipo==="amizade"?(a.destino||"#/amigos")
+        :a.tipo==="amizade"||a.tipo==="topico"?(a.destino||"#/amigos")
         :"#/"+(a.media_type==="tv"?"serie":"filme")+"/"+a.tmdb_id;
     });
   };
@@ -5465,18 +5506,663 @@ function carregarDemo(){
   DEMO_OBRAS.forEach(x=>S.filmeCache[chaveDe(x)]=x);
 }
 
+
+/* ================= tópicos (protótipo cena-topicos aprovado) =================
+   Listas vivas geradas do perfil de cada conta: favoritos, notas,
+   gêneros/diretores/atores dominantes, Quero ver e estreias.
+   Aba própria, totalmente separada do Registrar. Ordenação por
+   critério com dado real: crítica e IMDb via OMDb (cache), fãs
+   pela nota do TMDB, match pelo gosto, estreia pela data. */
+const TOPICO_CATEGORIAS={alta:"Em alta",estreias:"Estreias",gosto:"Do seu gosto",
+  maratonar:"Pra maratonar",classicos:"Clássicos"};
+const topicosEstado={escopo:"todos",categoria:"",detalheId:null,
+  detalhe:{tipo:"tudo",esconderVistos:false,criterio:null,carregandoNotas:false}};
+const topicosCache=new Map(); /* id -> Promise<itens> da sessão */
+const keywordCache=new Map();
+let topicosSeguidosChecado=false;
+
+function conjuntosDoPerfil(){
+  const vistos=new Set(),quero=new Set(),favoritos=new Set();
+  S.diary.forEach(e=>vistos.add(chaveObra(e.tmdb_id,tipoDe(e))));
+  S.watchlist.forEach(w=>quero.add(chaveObra(w.tmdb_id,tipoDe(w))));
+  S.favorites.forEach(f=>favoritos.add(chaveObra(f.tmdb_id,tipoDe(f))));
+  return {vistos,quero,favoritos};
+}
+function contextoMatch(){
+  const gosto=perfilGosto();
+  const pesosGenero=new Map();
+  gosto.generos.slice(0,6).forEach(([nome,peso],i)=>{
+    const g=[...S.generosFilme,...S.generosSerie].find(x=>x.name===nome);
+    if(g)pesosGenero.set(g.id,Math.max(1,6-i));
+  });
+  S.favorites.forEach(f=>generosDe(filmeDe(f)).forEach(id=>
+    pesosGenero.set(id,(pesosGenero.get(id)||0)+3)));
+  const recMatch=new Map();
+  (recCache.lista||[]).forEach(i=>recMatch.set(chaveDe(i.filme),i.match));
+  return {gosto,pesosGenero,recMatch,...conjuntosDoPerfil()};
+}
+function matchTopico(filme,ctx){
+  ctx=ctx||contextoMatch();
+  let pontos=56;
+  generosDe(filme).forEach(id=>{pontos+=Math.min(9,(ctx.pesosGenero.get(id)||0)*1.6)});
+  const nota=Number(filme.vote_average)||0;
+  if(nota)pontos+=Math.max(-4,Math.min(12,(nota-6.4)*3.4));
+  pontos+=Math.min(6,Math.log10(Math.max(0,Number(filme.popularity)||0)+1)*2.2);
+  const rec=ctx.recMatch.get(chaveDe(filme));
+  if(rec)pontos+=Math.max(0,(rec-70)*.35);
+  if(ctx.vistos.has(chaveDe(filme)))pontos-=22;
+  if(ctx.quero.has(chaveDe(filme)))pontos+=4;
+  return Math.max(52,Math.min(98,Math.round(pontos)));
+}
+function itensTopico(filmes,ctx){
+  const vistos=new Set(),itens=[];
+  for(const filme of filmes||[]){
+    if(!filme||!filme.tmdb_id)continue;
+    const k=chaveDe(filme);
+    if(vistos.has(k))continue;
+    vistos.add(k);
+    itens.push({filme,match:matchTopico(filme,ctx),notas:null,notasBuscadas:false});
+  }
+  return itens.sort((a,b)=>b.match-a.match);
+}
+const isoMaisDias=dias=>{const d=new Date();d.setDate(d.getDate()+dias);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function tituloFavoritoTrecho(trechos){
+  const fav=S.favorites.map(f=>filmeDe(f).title)
+    .find(t=>trechos.some(x=>t.toLowerCase().includes(x)));
+  return fav||null;
+}
+function topicosDefs(){
+  const ano=new Date().getFullYear(),hoje=hojeISO();
+  const gosto=perfilGosto();
+  const generoTop=gosto.generos[0]?.[0]||null;
+  const genero2=gosto.generos[1]?.[0]||null;
+  const decada=gosto.decadas[0]?.[0]||null;
+  const pessoas=pessoasDoConsumo();
+  const diretor=pessoas.diretores[0]||null,ator=pessoas.atores[0]||null;
+  const favFilme=S.favorites.map(f=>filmeDe(f)).find(f=>tipoDe(f)==="movie")||null;
+  const favSerie=S.favorites.map(f=>filmeDe(f)).find(f=>tipoDe(f)==="tv")||null;
+  const companhia=nomeCompanhia();
+  const temPerfil=gosto.sinais>0;
+  const motivoGosto=generoTop?"Pelo seu gosto em "+generoTop.toLowerCase()
+    :"Pra começar a montar seu gosto";
+  const favTempo=tituloFavoritoTrecho(["dark","futuro","doctor who"]);
+  const favHeroi=tituloFavoritoTrecho(["aranha","batman","exterminador"]);
+  const defs=[
+    {id:"melhores-filmes-ano",titulo:"Melhores filmes de "+ano,categoria:"alta",
+     motivo:"Os mais bem avaliados do ano, cruzados com seu gosto",
+     fonte:{tipo:"discover",tipos:["movie"],params:{primary_release_year:ano,
+       sort_by:"vote_average.desc","vote_count.gte":150}}},
+    {id:"proximos-marvel",titulo:"Próximos filmes da Marvel",categoria:"estreias",estreia:true,
+     motivo:favHeroi?"Porque você ama "+favHeroi:"O que vem aí do universo Marvel",
+     fonte:{tipo:"discover",tipos:["movie"],params:{with_companies:420,
+       "primary_release_date.gte":hoje,sort_by:"primary_release_date.asc"}}},
+    {id:"adaptacoes-videogames",titulo:"Melhores adaptações de videogames",categoria:"gosto",
+     motivo:"Do jogo pra tela, só as que funcionaram",
+     fonte:{tipo:"keyword",termos:["based on video game","video game"],tipos:["movie","tv"],
+       params:{sort_by:"vote_average.desc","vote_count.gte":200}}},
+    {id:"viagem-no-tempo",titulo:"Viagem no tempo pra se perder",categoria:"gosto",
+     motivo:favTempo?"Pra quem ama "+favTempo:"Linhas do tempo que valem o nó na cabeça",
+     fonte:{tipo:"keyword",termos:["time travel"],tipos:["movie","tv"],
+       params:{sort_by:"vote_average.desc","vote_count.gte":200}}},
+    {id:"herois-fora-do-obvio",titulo:"Heróis fora do óbvio",categoria:"gosto",
+     motivo:favHeroi?"Além de "+favHeroi+", o lado menos óbvio dos heróis":"Heróis além do caminho mais batido",
+     fonte:{tipo:"keyword",termos:["superhero"],tipos:["movie"],
+       params:{sort_by:"vote_average.desc","vote_count.gte":500,"vote_average.gte":7}}},
+    {id:"estreias-no-gosto",titulo:"Estreias no seu gosto",categoria:"estreias",estreia:true,
+     motivo:motivoGosto+" — o que estreia nos próximos meses",
+     fonte:{tipo:"discover",tipos:["movie"],params:{"primary_release_date.gte":hoje,
+       "primary_release_date.lte":isoMaisDias(120),sort_by:"popularity.desc"}}},
+    {id:"em-alta-semana",titulo:"Em alta esta semana",categoria:"alta",
+     motivo:"O que todo mundo está assistindo agora",
+     fonte:{tipo:"trending"}},
+    {id:"no-cinema-agora",titulo:"No cinema agora",categoria:"estreias",
+     motivo:"Em cartaz no Brasil, ordenado pelo seu gosto",
+     fonte:{tipo:"cinema"}},
+    {id:"melhores-series-ano",titulo:"Melhores séries de "+ano,categoria:"alta",
+     motivo:"As séries mais bem avaliadas do ano",
+     fonte:{tipo:"discover",tipos:["tv"],params:{first_air_date_year:ano,
+       sort_by:"vote_average.desc","vote_count.gte":100}}},
+    {id:"melhores-filmes-ano-passado",titulo:"Melhores filmes de "+(ano-1),categoria:"alta",
+     motivo:"O ano passado ainda rendeu muita coisa boa",
+     fonte:{tipo:"discover",tipos:["movie"],params:{primary_release_year:ano-1,
+       sort_by:"vote_average.desc","vote_count.gte":300}}},
+    {id:"tensao-pra-maratonar",titulo:"Séries de tensão pra maratonar",categoria:"maratonar",
+     motivo:"Segurar na cadeira, episódio atrás de episódio",
+     fonte:{tipo:"discover",tipos:["tv"],params:{with_genres:"9648|80",
+       sort_by:"vote_average.desc","vote_count.gte":300}}},
+    {id:"imperios-do-crime",titulo:"Impérios do crime",categoria:"maratonar",
+     motivo:"Crime, poder e queda — no seu clima",
+     fonte:{tipo:"genero",generoId:80,tipos:["movie","tv"],
+       params:{sort_by:"vote_average.desc","vote_count.gte":500}}},
+    {id:"classicos-que-faltam",titulo:"Clássicos que você ainda não viu",categoria:"classicos",
+     motivo:"Os grandes de antes de 2000 que faltam no seu diário",
+     fonte:{tipo:"discover",tipos:["movie"],params:{"primary_release_date.lte":"1999-12-31",
+       sort_by:"vote_average.desc","vote_count.gte":2500,"vote_average.gte":8}}},
+    {id:"critica-ama",titulo:"A crítica ama, e você?",categoria:"classicos",
+     motivo:"Nota altíssima de quem avalia — pra conferir se concorda",
+     fonte:{tipo:"discover",tipos:["movie"],params:{sort_by:"vote_average.desc",
+       "vote_count.gte":3000,"vote_average.gte":8.4}}},
+    {id:"series-consagradas",titulo:"Séries consagradas pra maratonar",categoria:"maratonar",
+     motivo:"As séries que todo ranking coloca no topo",
+     fonte:{tipo:"discover",tipos:["tv"],params:{sort_by:"vote_average.desc",
+       "vote_count.gte":800,"vote_average.gte":8.3}}},
+    {id:"ficcao-essencial",titulo:"Ficção científica essencial",categoria:"gosto",
+     motivo:motivoGosto,
+     fonte:{tipo:"genero",generoId:878,tipos:["movie"],
+       params:{sort_by:"vote_average.desc","vote_count.gte":800}}},
+    {id:"terror-pra-noite",titulo:"Terror pra noite",categoria:"gosto",
+     motivo:"Pra assistir de luz apagada",
+     fonte:{tipo:"genero",generoId:27,tipos:["movie"],
+       params:{sort_by:"vote_average.desc","vote_count.gte":500,"vote_average.gte":6.8}}},
+    {id:"animacao-que-vale",titulo:"Animação que vale pra adulto",categoria:"gosto",
+     motivo:"Desenho com peso de cinema",
+     fonte:{tipo:"genero",generoId:16,tipos:["movie"],
+       params:{sort_by:"vote_average.desc","vote_count.gte":500}}},
+    {id:"pra-rir",titulo:"Pra rir sem pensar",categoria:"maratonar",
+     motivo:"Noite leve, cérebro desligado",
+     fonte:{tipo:"genero",generoId:35,tipos:["movie"],
+       params:{sort_by:"vote_average.desc","vote_count.gte":500}}},
+    {id:"filmes-curtos",titulo:"Filmes curtos, noite resolvida",categoria:"maratonar",
+     motivo:"Até 1h40 e direto ao ponto",
+     fonte:{tipo:"discover",tipos:["movie"],params:{"with_runtime.lte":100,
+       "with_runtime.gte":60,sort_by:"vote_average.desc","vote_count.gte":500}}},
+    {id:"estreias-series",titulo:"Séries estreando em breve",categoria:"estreias",estreia:true,
+     motivo:"Novidades de série nos próximos meses",
+     fonte:{tipo:"discover",tipos:["tv"],params:{"first_air_date.gte":hoje,
+       "first_air_date.lte":isoMaisDias(120),sort_by:"popularity.desc"}}},
+    {id:"noite-a-dois",titulo:companhia?"Pra assistir com "+companhia:"Pra assistir a dois",
+     categoria:"gosto",
+     motivo:companhia?"Cruzando o que vocês veem juntos":"Pra sala Filminho do HAVEN",
+     fonte:{tipo:"noite-dois"}},
+    {id:"da-sua-fila",titulo:"Da sua fila pra tela",categoria:"gosto",
+     motivo:S.watchlist.length?"Seu Quero ver, ordenado pelo match":"Estreias pra encher sua fila",
+     fonte:{tipo:"fila"}},
+  ];
+  if(generoTop)defs.push({id:"genero-dominante",titulo:"Mais "+generoTop.toLowerCase()+" pra você",
+    categoria:"gosto",motivo:"Seu gênero dominante, só o que presta",
+    fonte:{tipo:"genero-nome",nome:generoTop,tipos:["movie","tv"],
+      params:{sort_by:"vote_average.desc","vote_count.gte":300}}});
+  if(genero2&&genero2!==generoTop)defs.push({id:"genero-segundo",
+    titulo:genero2+" que você ainda não viu",categoria:"gosto",
+    motivo:"Seu segundo gênero mais forte",
+    fonte:{tipo:"genero-nome",nome:genero2,tipos:["movie","tv"],
+      params:{sort_by:"vote_average.desc","vote_count.gte":300}}});
+  if(decada)defs.push({id:"decada-dominante",titulo:"O melhor dos anos "+decada,
+    categoria:"classicos",motivo:"A década que mais aparece no seu diário",
+    fonte:{tipo:"discover",tipos:["movie"],params:{
+      "primary_release_date.gte":decada+"-01-01",
+      "primary_release_date.lte":(decada+9)+"-12-31",
+      sort_by:"vote_average.desc","vote_count.gte":800}}});
+  if(diretor)defs.push({id:"diretor-do-momento",titulo:"Mais de "+diretor.nome,
+    categoria:"gosto",motivo:"Diretor de "+diretor.origem+", no que você anda vendo",
+    fonte:{tipo:"pessoa",nome:diretor.nome}});
+  if(ator)defs.push({id:"ator-do-momento",titulo:"Com "+ator.nome,
+    categoria:"gosto",motivo:"Está no elenco do que você anda vendo, como "+ator.origem,
+    fonte:{tipo:"pessoa",nome:ator.nome}});
+  if(favFilme)defs.push({id:"porque-favorito-filme",titulo:"Porque você ama "+favFilme.title,
+    categoria:"gosto",motivo:"Na mesma veia do seu favorito",
+    fonte:{tipo:"similar",filme:favFilme}});
+  if(favSerie)defs.push({id:"porque-favorito-serie",titulo:"Porque você ama "+favSerie.title,
+    categoria:"gosto",motivo:"Séries na mesma veia do seu favorito",
+    fonte:{tipo:"similar",filme:favSerie}});
+  if(!temPerfil)defs.push({id:"pra-comecar",titulo:"Pra começar seu diário",
+    categoria:"alta",motivo:"Os mais amados pra dar o primeiro passo",
+    fonte:{tipo:"discover",tipos:["movie"],params:{sort_by:"vote_average.desc",
+      "vote_count.gte":5000}}});
+  return defs;
+}
+async function resolverKeyword(termos){
+  for(const termo of termos||[]){
+    if(keywordCache.has(termo))return keywordCache.get(termo);
+    try{
+      const d=await tmdb("/search/keyword",{query:termo});
+      const achado=(d.results||[]).find(k=>k.name?.toLowerCase()===termo.toLowerCase())
+        ||(d.results||[])[0];
+      if(achado?.id){keywordCache.set(termo,achado.id);return achado.id}
+    }catch(e){}
+  }
+  return null;
+}
+async function buscarFonteTopico(def){
+  const f=def.fonte,ctx=contextoMatch();
+  if(f.tipo==="fila"){
+    if(S.watchlist.length)return itensTopico(S.watchlist.map(w=>filmeDe(w)),ctx);
+    const d=await tmdb("/movie/upcoming",{region:"BR"});
+    return itensTopico((d.results||[]).map(m=>normalizarObra(m,"movie")),ctx);
+  }
+  if(f.tipo==="trending"){
+    const d=await tmdb("/trending/all/week");
+    return itensTopico((d.results||[]).filter(m=>m.media_type==="movie"||m.media_type==="tv")
+      .map(m=>normalizarObra(m,m.media_type)),ctx);
+  }
+  if(f.tipo==="cinema"){
+    const d=await tmdb("/movie/now_playing",{region:"BR"});
+    return itensTopico((d.results||[]).map(m=>normalizarObra(m,"movie")),ctx);
+  }
+  if(f.tipo==="similar"){
+    const tipo=tipoDe(f.filme);
+    const d=await tmdb("/"+tipo+"/"+f.filme.tmdb_id+"/recommendations");
+    return itensTopico((d.results||[]).map(m=>normalizarObra(m,tipo)),ctx);
+  }
+  if(f.tipo==="pessoa"){
+    const filmes=await filmografiaPessoaPorNome(f.nome);
+    return itensTopico(filmes,ctx);
+  }
+  if(f.tipo==="noite-dois"){
+    await carregarRecomendacoes().catch(()=>{});
+    const recs=recomendacoesAtuais();
+    if(recs.length>=6){
+      const itens=recs.slice(0,60).map(i=>({filme:i.filme,
+        match:Math.min(98,Math.round(58+pontuarHoje(i,"leve","normal","bruna")*3)),
+        notas:null,notasBuscadas:false}));
+      return itens.sort((a,b)=>b.match-a.match).slice(0,24);
+    }
+    const d=await tmdb("/discover/movie",{with_genres:"10749|35",
+      sort_by:"vote_average.desc","vote_count.gte":500});
+    return itensTopico((d.results||[]).map(m=>normalizarObra(m,"movie")),ctx);
+  }
+  let params={...(f.params||{})};
+  if(f.tipo==="keyword"){
+    const id=await resolverKeyword(f.termos);
+    if(!id)return[];
+    params.with_keywords=id;
+  }
+  const tipos=f.tipos||["movie"];
+  const respostas=await Promise.all(tipos.map(async tipo=>{
+    const p={...params};
+    if(f.tipo==="genero"||f.tipo==="genero-nome"){
+      const lista=tipo==="tv"?S.generosSerie:S.generosFilme;
+      const genero=f.tipo==="genero"
+        ?lista.find(g=>g.id===f.generoId)
+        :lista.find(g=>g.name===f.nome);
+      if(!genero)return[];
+      p.with_genres=genero.id;
+    }
+    if(tipo==="tv"&&p.primary_release_year){
+      p.first_air_date_year=p.primary_release_year;delete p.primary_release_year;
+    }
+    const d=await tmdb("/discover/"+tipo,p).catch(()=>({results:[]}));
+    return (d.results||[]).map(m=>normalizarObra(m,tipo));
+  }));
+  let filmes=respostas.flat();
+  /* ano corrente no começo: afrouxa o piso de votos se veio pouco */
+  if(filmes.length<8&&params["vote_count.gte"]>50){
+    const p2={...params,"vote_count.gte":50};
+    const d=await tmdb("/discover/"+tipos[0],p2).catch(()=>({results:[]}));
+    filmes=filmes.concat((d.results||[]).map(m=>normalizarObra(m,tipos[0])));
+  }
+  return itensTopico(filmes,ctx).slice(0,40);
+}
+function carregarTopico(def){
+  if(!topicosCache.has(def.id))
+    topicosCache.set(def.id,carregarGeneros()
+      .then(()=>buscarFonteTopico(def)).catch(()=>[]));
+  return topicosCache.get(def.id);
+}
+/* ---- seguir tópico: guardado por conta neste aparelho ---- */
+const chaveTopicosSeguidos=()=>"cena-topicos-seguidos-v1-"+(uid()||"demo");
+function lerTopicosSeguidos(){
+  try{const d=JSON.parse(localStorage.getItem(chaveTopicosSeguidos())||"{}");
+    return d&&typeof d==="object"?d:{}}catch(e){return{}}
+}
+function gravarTopicosSeguidos(d){
+  try{localStorage.setItem(chaveTopicosSeguidos(),JSON.stringify(d))}catch(e){}
+}
+const segueTopico=id=>Boolean(lerTopicosSeguidos()[id]);
+async function alternarSeguirTopico(def){
+  const seguidos=lerTopicosSeguidos();
+  if(seguidos[def.id]){delete seguidos[def.id];gravarTopicosSeguidos(seguidos);return false}
+  const itens=await carregarTopico(def).catch(()=>[]);
+  seguidos[def.id]={desde:hojeISO(),
+    conhecidos:itens.slice(0,20).map(i=>chaveDe(i.filme))};
+  gravarTopicosSeguidos(seguidos);
+  return true;
+}
+/* aviso no sino quando título novo relevante entra num tópico seguido */
+async function verificarTopicosSeguidos(forcar){
+  if(S.demo||!S.user)return;
+  const seguidos=lerTopicosSeguidos(),ids=Object.keys(seguidos);
+  if(!ids.length)return;
+  const chaveTs="cena-topicos-checagem-"+(uid()||"demo");
+  let ultima=0;try{ultima=Number(localStorage.getItem(chaveTs))||0}catch(e){}
+  if(!forcar&&Date.now()-ultima<AVISOS_TTL)return;
+  try{localStorage.setItem(chaveTs,String(Date.now()))}catch(e){}
+  const defs=topicosDefs().filter(d=>ids.includes(d.id)).slice(0,8);
+  const novosAvisos=[];
+  for(const def of defs){
+    topicosCache.delete(def.id); /* força dado fresco na checagem */
+    const itens=await carregarTopico(def).catch(()=>[]);
+    if(!itens.length)continue;
+    const conhecidos=new Set(seguidos[def.id].conhecidos||[]);
+    const {vistos,quero}=conjuntosDoPerfil();
+    const novos=itens.slice(0,10).filter(i=>{
+      const k=chaveDe(i.filme);
+      return !conhecidos.has(k)&&!vistos.has(k)&&!quero.has(k);
+    });
+    if(novos.length&&conhecidos.size){
+      const i=novos[0];
+      novosAvisos.push({id:"topico:"+def.id+":"+chaveDe(i.filme),tipo:"topico",
+        titulo:def.titulo,
+        descricao:"Entrou "+i.filme.title+(novos.length>1?" e mais "+(novos.length-1)+" título"+(novos.length>2?"s":""):"")+" no tópico que você segue.",
+        destino:"#/topico/"+def.id,tmdb_id:i.filme.tmdb_id,media_type:tipoDe(i.filme),
+        poster_path:i.filme.poster_path||null,backdrop_path:i.filme.backdrop_path||null,
+        criadoEm:hojeISO(),lido:false});
+    }
+    seguidos[def.id].conhecidos=itens.slice(0,20).map(i=>chaveDe(i.filme));
+  }
+  gravarTopicosSeguidos(seguidos);
+  if(novosAvisos.length){
+    const dados=lerAvisos(),porId=new Map(dados.avisos.map(a=>[a.id,a]));
+    novosAvisos.forEach(a=>{if(!porId.has(a.id))porId.set(a.id,a)});
+    dados.avisos=[...porId.values()]
+      .sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm))||Number(a.lido)-Number(b.lido))
+      .slice(0,60);
+    gravarAvisos(dados);
+  }
+}
+/* ---- ordenação por critério ---- */
+const CRITERIOS_TOPICO=[
+  {id:"match",rotulo:"Seu match"},
+  {id:"critica",rotulo:"Avaliação da crítica"},
+  {id:"fas",rotulo:"Avaliação dos fãs"},
+  {id:"imdb",rotulo:"IMDb"},
+  {id:"recentes",rotulo:"Mais recentes"}];
+function criterioIndisponivel(def,itens,criterio){
+  if(criterio==="match"||criterio==="recentes")return null;
+  if(!itens.length)return "sem títulos ainda";
+  const hoje=hojeISO();
+  const futuros=itens.filter(i=>i.filme.release_date&&i.filme.release_date>hoje).length;
+  if(futuros/itens.length>=.5)return "as notas ainda não saíram";
+  const comVotos=itens.filter(i=>(Number(i.filme.vote_count)||0)>=20
+    ||Number(i.filme.vote_average)>0).length;
+  if(comVotos/itens.length<.3)return "as notas ainda não saíram";
+  return null;
+}
+function notaCriterio(item,criterio){
+  const f=item.filme;
+  if(criterio==="critica")return item.notas?.rt!=null?item.notas.rt+"%":null;
+  if(criterio==="imdb")return item.notas?.imdb!=null?fmtNota(Math.round(item.notas.imdb*10)/10):null;
+  if(criterio==="fas")return Number(f.vote_average)>0
+    ?fmtNota(Math.round(Number(f.vote_average)*10)/10):null;
+  if(criterio==="match")return item.match+"%";
+  if(criterio==="recentes")return f.release_date?fmtDataCurta(f.release_date):(f.year?String(f.year):null);
+  return null;
+}
+function ordenarTopico(itens,criterio,def){
+  const valor=item=>{
+    const f=item.filme;
+    if(criterio==="critica")return item.notas?.rt??-1;
+    if(criterio==="imdb")return item.notas?.imdb??-1;
+    if(criterio==="fas"){
+      const nota=Number(f.vote_average)||0,votos=Number(f.vote_count)||0;
+      return nota?nota+Math.min(.6,Math.log10(votos+1)*.12):-1;
+    }
+    if(criterio==="match")return item.match;
+    return 0;
+  };
+  const lista=[...itens];
+  if(criterio==="recentes"){
+    const asc=Boolean(def?.estreia);
+    return lista.sort((a,b)=>{
+      const da=a.filme.release_date||"",db=b.filme.release_date||"";
+      if(!da&&!db)return b.match-a.match;
+      if(!da)return 1;if(!db)return -1;
+      return asc?da.localeCompare(db):db.localeCompare(da);
+    });
+  }
+  return lista.sort((a,b)=>valor(b)-valor(a)||b.match-a.match);
+}
+async function garantirNotasTopico(itens){
+  const pendentes=itens.filter(i=>!i.notasBuscadas).slice(0,30);
+  for(let i=0;i<pendentes.length;i+=4)
+    await Promise.all(pendentes.slice(i,i+4).map(async item=>{
+      item.notas=await buscarNotas(item.filme).catch(()=>null);
+      item.notasBuscadas=true;
+    }));
+}
+/* ---- telas ---- */
+function colagemTopicoHTML(itens){
+  const capas=(itens||[]).slice(0,4);
+  if(!capas.length)return '<span class="topico-colagem topico-colagem-vazia" aria-hidden="true"></span>';
+  return '<span class="topico-colagem" aria-hidden="true">'+capas.map(i=>{
+    const url=capaURL(i.filme,"w342");
+    return url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.remove()">'
+      :'<span class="topico-colagem-fallback">'+esc(i.filme.title)+"</span>";
+  }).join("")+"</span>";
+}
+function cartaoTopicoHTML(def){
+  const seguindo=segueTopico(def.id);
+  return '<article class="topico-card" data-topico-card="'+esc(def.id)+'">'+
+    '<a class="topico-link" href="#/topico/'+esc(def.id)+'" aria-label="'+esc(def.titulo)+'">'+
+    '<span data-topico-colagem>'+colagemTopicoHTML(null)+"</span>"+
+    '<span class="topico-titulo">'+esc(def.titulo)+"</span>"+
+    '<span class="topico-motivo">'+esc(def.motivo)+"</span></a>"+
+    '<span class="topico-rodape"><span class="topico-conta" data-topico-conta>carregando…</span>'+
+    '<button type="button" class="chip topico-seguir'+(seguindo?" on":"")+'" data-seguir-topico="'+esc(def.id)+
+    '" aria-pressed="'+seguindo+'">'+(seguindo?"Seguindo":"Seguir")+"</button></span></article>";
+}
+async function telaTopicos(){
+  await carregarGeneros();
+  const defs=topicosDefs();
+  const seguidos=lerTopicosSeguidos();
+  const nSeguidos=defs.filter(d=>seguidos[d.id]).length;
+  let visiveis=defs;
+  if(topicosEstado.escopo==="seguindo")visiveis=visiveis.filter(d=>seguidos[d.id]);
+  if(topicosEstado.categoria)
+    visiveis=visiveis.filter(d=>d.categoria===topicosEstado.categoria);
+  const segBtn=(v,l)=>'<button class="'+(topicosEstado.escopo===v?"on":"")+
+    '" data-topicos-escopo="'+v+'" aria-pressed="'+(topicosEstado.escopo===v)+'">'+l+"</button>";
+  const catNome=TOPICO_CATEGORIAS[topicosEstado.categoria]||"";
+  casca("topicos",'<main class="wrap"><div class="stack" data-topicos style="gap:16px">'+
+    '<h1 class="page-title">Tópicos pra você</h1>'+
+    '<div class="seg" role="group" aria-label="Escopo">'+
+    segBtn("todos","Todos")+segBtn("seguindo","Seguindo"+(nSeguidos?" ("+nSeguidos+")":""))+"</div>"+
+    '<div class="filtros-linha"><span class="conta">'+visiveis.length+" tópico"+
+    (visiveis.length===1?"":"s")+" montados pelo seu perfil</span>"+
+    '<button class="btn-filtros" id="topicos-filtros" aria-haspopup="dialog">'+ICON.sliders+"Filtros"+
+    (catNome?' <span class="resumo">'+esc(catNome)+"</span>":"")+"</button></div>"+
+    (visiveis.length
+      ?'<div class="topicos-grid">'+visiveis.map(cartaoTopicoHTML).join("")+"</div>"
+      :'<div class="notice"><strong>Nada por aqui</strong><p class="small muted">'+
+       (topicosEstado.escopo==="seguindo"
+         ?"Você ainda não segue nenhum tópico. Toque em Seguir num cartão e o sino avisa quando entrar título novo."
+         :"Nenhum tópico nessa categoria. Limpa o filtro pra ver todos.")+"</p></div>")+
+    "</div></main>");
+  $$("[data-topicos-escopo]").forEach(b=>b.onclick=()=>{
+    topicosEstado.escopo=b.dataset.topicosEscopo;telaTopicos()});
+  $("#topicos-filtros").onclick=()=>abrirFiltrosTopicos(defs);
+  ligarSeguirTopicos(defs,()=>telaTopicos());
+  /* colagens e contagens chegam progressivamente, sem travar a abertura */
+  let proxima=0;
+  const fila=visiveis.slice();
+  await Promise.all(Array.from({length:Math.min(6,fila.length)},async()=>{
+    while(proxima<fila.length){
+      const def=fila[proxima++];
+      const itens=await carregarTopico(def).catch(()=>[]);
+      const card=document.querySelector('[data-topico-card="'+def.id+'"]');
+      if(!card)continue;
+      const colagem=card.querySelector("[data-topico-colagem]");
+      if(colagem)colagem.innerHTML=colagemTopicoHTML(itens);
+      const conta=card.querySelector("[data-topico-conta]");
+      if(conta)conta.textContent=itens.length
+        ?itens.length+" título"+(itens.length===1?"":"s")
+        :"sem títulos agora";
+    }
+  }));
+}
+function abrirFiltrosTopicos(defs){
+  const chip=(valor,rotulo)=>{
+    const n=valor?defs.filter(d=>d.categoria===valor).length:defs.length;
+    return '<button class="chip '+(topicosEstado.categoria===valor?"on":"")+
+      '" data-topico-categoria="'+esc(valor)+'">'+esc(rotulo)+" · "+n+"</button>";
+  };
+  abrirFolha('<h2>Filtros</h2><div class="filtro-grupo"><h3>Categoria</h3>'+
+    '<div class="filtro-opcoes">'+chip("","Todas")+
+    Object.entries(TOPICO_CATEGORIAS).map(([v,l])=>chip(v,l)).join("")+
+    '</div></div><div class="filtro-acoes">'+
+    '<button class="btn btn-ghost" id="tf-limpar">Limpar</button>'+
+    '<button class="btn btn-amber" id="tf-ver">Ver tópicos</button></div>');
+  $$("[data-topico-categoria]").forEach(b=>b.onclick=()=>{
+    topicosEstado.categoria=b.dataset.topicoCategoria;
+    fecharFolha();telaTopicos();
+  });
+  $("#tf-limpar").onclick=()=>{topicosEstado.categoria="";fecharFolha();telaTopicos()};
+  $("#tf-ver").onclick=()=>fecharFolha();
+}
+function ligarSeguirTopicos(defs,aoMudar){
+  $$("[data-seguir-topico]").forEach(b=>b.onclick=async e=>{
+    e.preventDefault();
+    const def=defs.find(d=>d.id===b.dataset.seguirTopico);
+    if(!def)return;
+    b.disabled=true;
+    const agora=await alternarSeguirTopico(def);
+    toast(agora?"Seguindo "+def.titulo+" — o sino avisa novidade"
+      :"Você deixou de seguir "+def.titulo);
+    if(aoMudar)aoMudar();
+  });
+}
+function selosTopicoHTML(filme,conj){
+  const k=chaveDe(filme),selos=[];
+  if(conj.favoritos.has(k))selos.push('<span class="topico-selo favorito">Favorito</span>');
+  else if(conj.vistos.has(k))selos.push('<span class="topico-selo visto">Já vi</span>');
+  if(conj.quero.has(k))selos.push('<span class="topico-selo quero">No Quero ver</span>');
+  return selos.join("");
+}
+async function telaTopico(id){
+  await carregarGeneros();
+  const defs=topicosDefs();
+  const def=defs.find(d=>d.id===id);
+  if(!def){ir("topicos");return}
+  if(topicosEstado.detalheId!==id){
+    topicosEstado.detalheId=id;
+    topicosEstado.detalhe={tipo:"tudo",esconderVistos:false,
+      criterio:def.estreia?"recentes":"match",carregandoNotas:false};
+  }
+  const estado=topicosEstado.detalhe;
+  const seguindo=segueTopico(def.id);
+  casca("topicos",'<main class="wrap"><div class="stack topico-pagina" data-topicos data-topico="'+esc(def.id)+'" style="gap:16px">'+
+    '<header><p class="small muted"><a href="#/topicos">← Tópicos</a></p>'+
+    '<div style="display:flex;align-items:flex-start;gap:12px;margin-top:8px">'+
+    '<div style="flex:1;min-width:0"><h1 class="page-title">'+esc(def.titulo)+"</h1>"+
+    '<p class="muted" style="margin-top:6px;font-size:14px">'+esc(def.motivo)+"</p></div>"+
+    '<button type="button" class="chip topico-seguir'+(seguindo?" on":"")+'" data-seguir-topico="'+esc(def.id)+
+    '" aria-pressed="'+seguindo+'" style="flex:none;margin-top:2px">'+
+    (seguindo?"Seguindo":"Seguir tópico")+"</button></div></header>"+
+    '<div id="topico-corpo"><div class="grid-posters">'+'<div class="skel"></div>'.repeat(6)+"</div></div>"+
+    "</div></main>");
+  ligarSeguirTopicos(defs,()=>telaTopico(id));
+  const itens=await carregarTopico(def).catch(()=>[]);
+  const corpo=$("#topico-corpo");
+  if(!corpo||S.rota.nome!=="topico"||S.rota.param!==id)return;
+  const conj=conjuntosDoPerfil();
+  const temFilme=itens.some(i=>tipoDe(i.filme)==="movie");
+  const temSerie=itens.some(i=>tipoDe(i.filme)==="tv");
+  let lista=itens;
+  if(estado.tipo==="filmes")lista=lista.filter(i=>tipoDe(i.filme)==="movie");
+  if(estado.tipo==="series")lista=lista.filter(i=>tipoDe(i.filme)==="tv");
+  if(estado.esconderVistos)
+    lista=lista.filter(i=>!conj.vistos.has(chaveDe(i.filme)));
+  lista=ordenarTopico(lista,estado.criterio,def);
+  const segBtn=(v,l)=>'<button class="'+(estado.tipo===v?"on":"")+
+    '" data-topico-tipo="'+v+'" aria-pressed="'+(estado.tipo===v)+'">'+l+"</button>";
+  const opcoes=CRITERIOS_TOPICO.map(c=>{
+    const rotulo=c.id==="recentes"&&def.estreia?"Estreia mais próxima":c.rotulo;
+    const indisponivel=criterioIndisponivel(def,itens,c.id);
+    return '<option value="'+c.id+'"'+(estado.criterio===c.id?" selected":"")+
+      (indisponivel?" disabled":"")+">"+esc(rotulo)+
+      (indisponivel?" — "+esc(indisponivel):"")+"</option>";
+  }).join("");
+  const notasPendentes=(estado.criterio==="critica"||estado.criterio==="imdb")
+    &&lista.some(i=>!i.notasBuscadas);
+  const notaCriterioTexto={
+    match:"Ordenado pelo match com o seu gosto.",
+    critica:estado.carregandoNotas?"Buscando as notas da crítica…"
+      :"Ordenado pela crítica (Rotten Tomatoes). Sem nota ainda vai pro fim.",
+    fas:"Ordenado pela avaliação dos fãs no TMDB.",
+    imdb:estado.carregandoNotas?"Buscando as notas do IMDb…"
+      :"Ordenado pela nota do IMDb. Sem nota ainda vai pro fim.",
+    recentes:def.estreia?"Ordenado pela estreia mais próxima.":"Ordenado pelos mais recentes."
+  }[estado.criterio];
+  const linhas=lista.map((item,idx)=>{
+    const f=item.filme,k=chaveDe(f);
+    const nota=notaCriterio(item,estado.criterio);
+    const noQuero=conj.quero.has(k),jaViu=conj.vistos.has(k);
+    return '<div class="topico-linha">'+
+      '<span class="topico-rank">'+(idx+1)+"</span>"+
+      '<a class="topico-capa" href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f)+"</a>"+
+      '<span class="topico-info"><a class="topico-nome" href="'+rotaObra(f)+'">'+esc(f.title)+"</a>"+
+      '<span class="topico-meta">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,
+        (f.genres||[]).slice(0,2).map(g=>g.name).join(", ")].filter(Boolean).join(" · "))+"</span>"+
+      '<span class="topico-selos">'+selosTopicoHTML(f,conj)+"</span></span>"+
+      '<span class="topico-nota">'+(nota?esc(nota):'<span class="muted">sem nota</span>')+"</span>"+
+      '<span class="topico-acoes">'+
+      (jaViu?"":'<button type="button" class="chip" data-topico-quero="'+esc(k)+'">'+
+        (noQuero?"No Quero ver ✓":"+ Quero ver")+"</button>")+
+      '<button type="button" class="chip" data-topico-javi="'+esc(k)+'">Já vi</button>'+
+      "</span></div>";
+  }).join("");
+  corpo.innerHTML=
+    ((temFilme&&temSerie)
+      ?'<div class="seg" role="group" aria-label="Tipo">'+
+       segBtn("tudo","Tudo")+segBtn("filmes","Filmes")+segBtn("series","Séries")+"</div>":"")+
+    '<div class="topico-ordenar"><label for="topico-criterio">Ordenar por</label>'+
+    '<select class="input topico-select" id="topico-criterio">'+opcoes+"</select>"+
+    '<button type="button" class="chip'+(estado.esconderVistos?" on":"")+
+    '" id="topico-esconder" aria-pressed="'+estado.esconderVistos+'">Esconder já vistos</button></div>'+
+    '<p class="small muted">'+esc(notaCriterioTexto)+" · "+lista.length+" título"+
+    (lista.length===1?"":"s")+"</p>"+
+    (lista.length?'<div class="topico-lista">'+linhas+"</div>"
+      :'<div class="notice"><strong>Nada por aqui</strong><p class="small muted">Nenhum título com esse filtro agora.</p></div>');
+  $$("[data-topico-tipo]").forEach(b=>b.onclick=()=>{
+    estado.tipo=b.dataset.topicoTipo;telaTopico(id)});
+  $("#topico-esconder").onclick=()=>{
+    estado.esconderVistos=!estado.esconderVistos;telaTopico(id)};
+  $("#topico-criterio").onchange=async e=>{
+    estado.criterio=e.target.value;
+    if(estado.criterio==="critica"||estado.criterio==="imdb"){
+      estado.carregandoNotas=true;telaTopico(id);
+      await garantirNotasTopico(itens);
+      estado.carregandoNotas=false;
+    }
+    if(S.rota.nome==="topico"&&S.rota.param===id)telaTopico(id);
+  };
+  const porChave=new Map(itens.map(i=>[chaveDe(i.filme),i.filme]));
+  $$("[data-topico-quero]").forEach(b=>b.onclick=async()=>{
+    const filme=porChave.get(b.dataset.topicoQuero);
+    if(!filme)return;
+    b.disabled=true;
+    try{
+      const agora=await alternarQueroVer(filme);
+      toast(agora?"Adicionado ao Quero ver":"Removido do Quero ver");
+      telaTopico(id);
+    }catch(err){toast("Não deu: "+err.message);b.disabled=false}
+  });
+  $$("[data-topico-javi]").forEach(b=>b.onclick=()=>{
+    const filme=porChave.get(b.dataset.topicoJavi);
+    if(filme)abrirRegistrar(filme);
+  });
+  if(notasPendentes&&!estado.carregandoNotas){
+    estado.carregandoNotas=true;
+    garantirNotasTopico(itens).then(()=>{
+      estado.carregandoNotas=false;
+      if(S.rota.nome==="topico"&&S.rota.param===id)telaTopico(id);
+    }).catch(()=>{estado.carregandoNotas=false});
+  }
+}
+
 /* ================= casca e navegação ================= */
 const RODAPE='<footer class="site">⌜CENA⌟ · Desenvolvido por <a href="https://iego.onrender.com" target="_blank" rel="noopener">Iego</a></footer>';
 function navHTML(ativa){
   const item=(rota,icone,rotulo)=>'<a href="#/'+rota+'" class="'+(ativa===rota?"on":"")+'">'+icone+rotulo+"</a>";
   return '<nav class="topnav" aria-label="Principal"><a class="brand" href="#/inicio">⌜CENA⌟</a>'+
-    ["inicio|Início","noticias|Notícias","buscar|Buscar","diario|Diário","biblioteca|Estante","listas|Listas","perfil|Perfil"]
+    ["inicio|Início","topicos|Tópicos","noticias|Notícias","buscar|Buscar","diario|Diário","biblioteca|Estante","listas|Listas","perfil|Perfil"]
       .map(s=>{const[r,l]=s.split("|");return '<a class="link '+(ativa===r?"on":"")+'" href="#/'+r+'">'+l+"</a>"}).join("")+
     '<span class="sp"></span>'+sinoAvisosHTML()+'<button class="reg-btn" data-acao="registrar">+ Registrar</button></nav>'+
     '<nav class="tabbar" aria-label="Principal">'+
-    item("inicio",ICON.home,"Início")+item("noticias",ICON.news,"Notícias")+
+    item("inicio",ICON.home,"Início")+item("topicos",ICON.topicos,"Tópicos")+
     '<a href="#" class="reg" data-acao="registrar" aria-label="Registrar filme ou série"><span>'+ICON.plus+"</span>Registrar</a>"+
-    item("diario",ICON.cal,"Diário")+item("perfil",ICON.user,"Perfil")+"</nav>";
+    item("noticias",ICON.news,"Notícias")+item("diario",ICON.cal,"Diário")+item("perfil",ICON.user,"Perfil")+"</nav>";
 }
 function casca(ativa,conteudo){
   document.body.classList.add("has-nav");
@@ -5491,6 +6177,8 @@ function ligarAcoesGlobais(){
     avisosSessaoChecado=true;
     setTimeout(()=>verificarAvisos(false).catch(()=>{}),600);
     setTimeout(()=>carregarAmizades().catch(()=>{}),300);
+    if(!topicosSeguidosChecado){topicosSeguidosChecado=true;
+      setTimeout(()=>verificarTopicosSeguidos(false).catch(()=>{}),1800)}
   }
   const sair=$("[data-acao='sair-demo']");
   if(sair)sair.onclick=()=>{S.demo=false;S.user=null;location.hash="#/entrada";render()};
@@ -5515,6 +6203,8 @@ async function render(){
     else if(r.nome==="filme")await telaFilme(Number(r.param),"movie");
     else if(r.nome==="serie")await telaFilme(Number(r.param),"tv");
     else if(r.nome==="recomendados")await telaRecomendados();
+    else if(r.nome==="topicos")await telaTopicos();
+    else if(r.nome==="topico")await telaTopico(r.param);
     else if(r.nome==="leitura")telaLeitura();
     else if(r.nome==="amigos")await telaAmigos();
     else if(r.nome==="amigo")await telaAmigo(r.param);
