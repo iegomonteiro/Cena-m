@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-capas-rapidas data-listas-so-minhas data-topico-mobile>
+<html lang="pt-BR" data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -913,9 +913,9 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .topico-ordenar-nota{font-size:12px;line-height:1.4}
 }
 @media(max-width:699px){
-  .topico-linha{grid-template-columns:22px 46px minmax(0,1fr) auto;gap:10px;padding:10px 0}
+  .topico-linha{grid-template-columns:22px 62px minmax(0,1fr) auto;gap:10px;padding:10px 0}
   .topico-rank{font-size:13px}
-  .topico-capa{width:46px}
+  .topico-capa{width:62px}
   .topico-info{gap:1px}
   .topico-nome{font-size:14px;line-height:1.25}
   .topico-meta{font-size:11.5px;line-height:1.35}
@@ -2070,7 +2070,8 @@ const SIZES_GRADE="(min-width:1050px) 170px, (min-width:700px) 18vw, 31vw";
 function tmdbImgHTML(url,op){
   op=op||{};
   if(!url)return "";
-  const prio=op.prioridade?' loading="eager" fetchpriority="high"':' loading="lazy"';
+  const prio=op.prioridade==="baixa"?' loading="eager" fetchpriority="low"'
+    :op.prioridade?' loading="eager" fetchpriority="high"':' loading="lazy"';
   const m=String(url).match(/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/.+)$/);
   const comum=(op.classe?' class="'+esc(op.classe)+'"':"")+' alt="'+esc(op.alt||"")+'"'+prio+' decoding="async"'+
     (op.attrs?" "+op.attrs:"")+(op.onerror?' onerror="'+op.onerror+'"':' onerror="this.remove()"');
@@ -6115,7 +6116,7 @@ function colagemTopicoHTML(itens,prioridade){
   const capas=(itens||[]).slice(0,4);
   if(!capas.length)return '<span class="topico-colagem topico-colagem-vazia" aria-hidden="true"></span>';
   return '<span class="topico-colagem" aria-hidden="true">'+capas.map(i=>
-    capaURL(i.filme)?tmdbImgHTML(capaURL(i.filme,"w185"),{sizes:"84px",prioridade:prioridade})
+    capaURL(i.filme)?tmdbImgHTML(capaURL(i.filme,"w185"),{sizes:"84px",prioridade:prioridade,tamanhos:[["w92",92],["w185",185]]})
       :'<span class="topico-colagem-fallback">'+esc(i.filme.title)+"</span>"
   ).join("")+"</span>";
 }
@@ -6252,6 +6253,12 @@ async function telaTopico(id){
   if(estado.esconderVistos)
     lista=lista.filter(i=>!conj.vistos.has(chaveDe(i.filme)));
   lista=ordenarTopico(lista,estado.criterio,def);
+  /* primeiras capas começam a baixar já, antes de montar as linhas:
+     w185 é o mesmo arquivo da colagem, então costuma vir do cache */
+  lista.slice(0,6).forEach(item=>{
+    const u=capaURL(item.filme,"w185");
+    if(u&&u.includes("image.tmdb.org")){const im=new Image();im.fetchPriority="high";im.src=u}
+  });
   const segBtn=(v,l)=>'<button class="'+(estado.tipo===v?"on":"")+
     '" data-topico-tipo="'+v+'" aria-pressed="'+(estado.tipo===v)+'">'+l+"</button>";
   const opcoes=CRITERIOS_TOPICO.map(c=>{
@@ -6278,7 +6285,7 @@ async function telaTopico(id){
     const noQuero=conj.quero.has(k),jaViu=conj.vistos.has(k);
     return '<div class="topico-linha">'+
       '<span class="topico-rank">'+(idx+1)+"</span>"+
-      '<a class="topico-capa" href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f,"",{sizes:"(max-width:699px) 46px, 64px",prioridade:idx<8})+"</a>"+
+      '<a class="topico-capa" href="'+rotaObra(f)+'" aria-label="'+esc(f.title)+'">'+posterHTML(f,"",{sizes:"(max-width:699px) 62px, 64px",prioridade:idx<4?true:(idx<10?"baixa":false),tamanhos:[["w92",92],["w185",185]]})+"</a>"+
       '<span class="topico-info"><a class="topico-nome" href="'+rotaObra(f)+'">'+esc(f.title)+"</a>"+
       '<span class="topico-meta">'+esc([(tipoDe(f)==="tv"?"Série":"Filme"),f.year,
         (f.genres||[]).slice(0,2).map(g=>g.name).join(", ")].filter(Boolean).join(" · "))+"</span>"+
@@ -6332,7 +6339,8 @@ async function telaTopico(id){
   });
   if(notasPendentes&&!estado.carregandoNotas){
     estado.carregandoNotas=true;
-    garantirNotasTopico(itens).then(()=>{
+    /* espera as capas assentarem: nota não compete com pôster */
+    new Promise(r=>setTimeout(r,700)).then(()=>garantirNotasTopico(itens)).then(()=>{
       estado.carregandoNotas=false;
       if(S.rota.nome==="topico"&&S.rota.param===id)telaTopico(id);
     }).catch(()=>{estado.carregandoNotas=false});
