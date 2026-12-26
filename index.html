@@ -1321,6 +1321,40 @@ button:active,a:active{transition:none}
 .btn:active,.chip:active,.act:active,.act-tile:active,.poster-cell a:active{transform:scale(.98)}
 .sec,.noticia-card,.topico-card{content-visibility:auto;contain-intrinsic-size:auto 220px}
 @media(prefers-reduced-motion:reduce){.btn:active,.chip:active,.act:active,.act-tile:active,.poster-cell a:active{transform:none}}
+
+/* celebração do ingresso (protótipo cena-celebracao-ingresso aprovado) */
+.celebracao{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,5,8,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:cena-fade .3s ease both;overflow:hidden}
+.celebracao-raios{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(245,184,61,.14) 0 6deg,transparent 6deg 14deg);animation:cel-gira 24s linear infinite;pointer-events:none}
+@keyframes cel-gira{to{transform:rotate(360deg)}}
+.cel-palco{position:relative;width:min(430px,100%);text-align:center;animation:cel-sobe .55s var(--ease-mola,cubic-bezier(.2,1.4,.4,1)) both}
+@keyframes cel-sobe{from{opacity:0;transform:translateY(70px) rotate(-2deg)}to{opacity:1;transform:none}}
+.cel-titulo{font:800 22px Inter,system-ui,sans-serif;color:#fff;margin-bottom:14px}
+.cel-ingresso{position:relative;display:flex;background:#f6efdd;color:#1c1a14;border-radius:16px;overflow:visible;box-shadow:0 24px 60px rgba(0,0,0,.55);text-align:left}
+.cel-corpo{flex:1;min-width:0;display:flex;gap:14px;padding:16px}
+.cel-corpo .poster{width:74px;flex:none;border-radius:8px;overflow:hidden}
+.cel-corpo .poster img{width:100%;height:100%;object-fit:cover;display:block}
+.cel-info{min-width:0}
+.cel-info h3{font:800 19px/1.2 Inter,system-ui,sans-serif;margin:2px 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cel-info p{font:600 12.5px Inter,system-ui,sans-serif;color:#6b6350}
+.cel-canhoto{position:relative;width:86px;flex:none;border-left:2px dashed #b9ab8a;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.14em;color:#8a7c5c;text-transform:uppercase;transform-origin:left center}
+.cel-canhoto::before,.cel-canhoto::after{content:"";position:absolute;left:-11px;width:20px;height:20px;border-radius:50%;background:#101014}
+.cel-canhoto::before{top:-11px}.cel-canhoto::after{bottom:-11px}
+.celebracao.rasgou .cel-canhoto{animation:cel-rasga .9s cubic-bezier(.5,0,.8,.4) both}
+@keyframes cel-rasga{0%{transform:none;opacity:1}35%{transform:rotate(9deg) translate(8px,4px)}100%{transform:rotate(38deg) translate(46px,120px);opacity:0}}
+.cel-carimbo{position:absolute;right:96px;bottom:14px;border:3px solid #c0392b;color:#c0392b;border-radius:8px;padding:3px 12px;font:900 17px Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;transform:rotate(-11deg) scale(2.4);opacity:0;pointer-events:none}
+.celebracao.rasgou .cel-carimbo{animation:cel-bate .35s .55s cubic-bezier(.2,2.2,.4,1) both}
+@keyframes cel-bate{from{opacity:0;transform:rotate(-11deg) scale(2.4)}to{opacity:1;transform:rotate(-11deg) scale(1)}}
+.cel-confete{position:absolute;left:50%;top:42%;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:cel-voa 1.5s ease-out both}
+@keyframes cel-voa{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot))}}
+.cel-nota{margin-top:18px;color:#fff;font:700 14px Inter,system-ui,sans-serif}
+.cel-estrelas{display:flex;justify-content:center;gap:2px;margin-top:8px}
+.cel-estrelas button{background:none;border:0;padding:4px;cursor:pointer;color:#5a5a66;font-size:26px;line-height:1}
+.cel-estrelas button.on{color:#f5b83d}
+.cel-acoes{display:flex;gap:10px;margin-top:20px}
+.cel-acoes .btn{flex:1}
+@media(prefers-reduced-motion:reduce){.celebracao,.cel-palco,.celebracao.rasgou .cel-canhoto,.celebracao.rasgou .cel-carimbo,.cel-confete,.celebracao-raios{animation:none!important}.cel-carimbo{opacity:1;transform:rotate(-11deg)}}
+body.no-anim .celebracao,body.no-anim .cel-palco,body.no-anim .celebracao.rasgou .cel-canhoto,body.no-anim .celebracao.rasgou .cel-carimbo,body.no-anim .cel-confete,body.no-anim .celebracao-raios{animation:none!important}
+body.no-anim .cel-carimbo{opacity:1;transform:rotate(-11deg)}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1330,7 +1364,7 @@ button:active,a:active{transition:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido data-tomate-cobertura data-tomate-instantaneo></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido data-tomate-cobertura data-tomate-instantaneo data-celebracao-ingresso></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -1433,6 +1467,80 @@ function montarToast(msg,opcoes){
   toastTimer=setTimeout(()=>fecharToast(),opcoes.duracao||3400);
 }
 function toast(msg){montarToast(msg)}
+
+/* ===== celebração do ingresso: assistiu algo da lista ===== */
+const CEL_PREFS_CHAVE="cena-celebracao-v1";
+function celPrefs(){
+  try{const d=JSON.parse(localStorage.getItem(CEL_PREFS_CHAVE)||"{}");
+    return {ativa:d.ativa!==false,som:d.som!==false,
+      intensidade:["sutil","classico","festa"].includes(d.intensidade)?d.intensidade:"classico"}}
+  catch(e){return {ativa:true,som:true,intensidade:"classico"}}
+}
+function celSalvarPrefs(p){try{localStorage.setItem(CEL_PREFS_CHAVE,JSON.stringify(p))}catch(e){}}
+const celReduzido=()=>matchMedia("(prefers-reduced-motion: reduce)").matches||document.body.classList.contains("no-anim");
+function celSomRasgo(){
+  try{
+    const ctx=celSomRasgo.ctx||(celSomRasgo.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    if(ctx.state==="suspended")ctx.resume();
+    const dur=.45,buf=ctx.createBuffer(1,ctx.sampleRate*dur,ctx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.6);
+    const fonte=ctx.createBufferSource();fonte.buffer=buf;
+    const filtro=ctx.createBiquadFilter();filtro.type="bandpass";filtro.Q.value=.8;
+    filtro.frequency.setValueAtTime(2400,ctx.currentTime);
+    filtro.frequency.exponentialRampToValueAtTime(700,ctx.currentTime+dur);
+    const ganho=ctx.createGain();ganho.gain.value=.16;
+    fonte.connect(filtro).connect(ganho).connect(ctx.destination);fonte.start();
+  }catch(e){}
+}
+function celebrarIngresso(filme,opcoes={}){
+  const prefs=celPrefs();
+  if(!prefs.ativa||!filme)return false;
+  document.querySelector(".celebracao")?.remove();
+  const reduzido=celReduzido();
+  const dataTxt=opcoes.dataISO?fmtDataCurta(opcoes.dataISO)+"/"+String(opcoes.dataISO).slice(0,4):"hoje";
+  const el=document.createElement("div");
+  el.className="celebracao";el.setAttribute("role","dialog");el.setAttribute("aria-label","Assistido: "+filme.title);
+  const confetes=reduzido?0:prefs.intensidade==="festa"?64:prefs.intensidade==="classico"?30:10;
+  const cores=["#f5b83d","#e74c3c","#2ecc71","#3498db","#f6efdd"];
+  let confeteHTML="";
+  for(let i=0;i<confetes;i++){
+    const ang=Math.random()*Math.PI*2,dist=120+Math.random()*220;
+    confeteHTML+='<span class="cel-confete" style="background:'+cores[i%cores.length]+
+      ';--dx:'+Math.round(Math.cos(ang)*dist)+'px;--dy:'+Math.round(Math.sin(ang)*dist+130)+
+      'px;--rot:'+Math.round(Math.random()*540-270)+'deg;animation-delay:'+(.45+Math.random()*.25)+'s"></span>';
+  }
+  el.innerHTML=(prefs.intensidade==="festa"&&!reduzido?'<div class="celebracao-raios"></div>':"")+
+    '<div class="cel-palco"><p class="cel-titulo">Saiu da lista. Boa sessão! 🎬</p>'+
+    '<div class="cel-ingresso"><div class="cel-corpo">'+posterHTML(filme)+
+    '<div class="cel-info"><p>⌜CENA⌟ · '+esc(opcoes.origem||"Da sua lista")+'</p><h3>'+esc(filme.title)+'</h3>'+
+    '<p>'+esc([filme.year,dataTxt].filter(Boolean).join(" · "))+'</p></div></div>'+
+    '<div class="cel-canhoto"><span>Admita</span><span>um</span><span>🎟</span></div>'+
+    '<span class="cel-carimbo">Assistido</span></div>'+
+    '<div class="cel-nota">'+(opcoes.rating!=null?"Sua nota":"Que nota merece?")+
+    '<div class="cel-estrelas" role="group" aria-label="Dar nota de 1 a 10">'+
+    [1,2,3,4,5,6,7,8,9,10].map(v=>'<button type="button" data-cel-nota="'+v+'" aria-label="Nota '+v+'">★</button>').join("")+
+    '</div></div>'+
+    '<div class="cel-acoes">'+(opcoes.aoDesfazer?'<button type="button" class="btn btn-ghost" id="cel-desfazer">Desfazer</button>':"")+
+    '<button type="button" class="btn btn-amber" id="cel-guardar">Guardar no diário</button></div></div>'+confeteHTML;
+  document.body.appendChild(el);
+  let nota=opcoes.rating??null;
+  const pintarEstrelas=()=>el.querySelectorAll("[data-cel-nota]").forEach(b=>
+    b.classList.toggle("on",nota!=null&&Number(b.dataset.celNota)<=nota));
+  pintarEstrelas();
+  el.querySelectorAll("[data-cel-nota]").forEach(b=>b.onclick=()=>{
+    nota=Number(b.dataset.celNota);pintarEstrelas();
+    if(opcoes.aoAvaliar)Promise.resolve(opcoes.aoAvaliar(nota)).catch(()=>toast("Não deu para salvar a nota"));
+  });
+  const fechar=()=>el.remove();
+  el.addEventListener("click",e=>{if(e.target===el)fechar()});
+  el.querySelector("#cel-guardar").onclick=fechar;
+  const desfazer=el.querySelector("#cel-desfazer");
+  if(desfazer)desfazer.onclick=async()=>{fechar();try{await opcoes.aoDesfazer()}catch(e){toast("Não deu: "+e.message)}};
+  setTimeout(()=>{el.classList.add("rasgou");if(prefs.som&&!reduzido)celSomRasgo()},reduzido?0:480);
+  setTimeout(()=>{if(el.isConnected)fechar()},12000);
+  return true;
+}
+
 const ICON={
   home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',
   search:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
@@ -9109,6 +9217,8 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
       return;
     }
     const btn=$("#reg-salvar");btn.disabled=true;btn.textContent="Salvando…";
+    const estavaQuero=noQueroVer(filmePreset.tmdb_id,tipoDe(filmePreset));
+    const estavaDesejos=nosDesejos(filmePreset.tmdb_id,tipoDe(filmePreset));
     try{
       const filme=await garantirDetalhes(filmePreset);
       await salvarRegistro({
@@ -9120,10 +9230,30 @@ function abrirRegistrar(filmePreset,preset={},existente=null){
         rewatch:estado.rewatch,with_whom:$("#reg-comquem").value.trim(),
         where_watched:estado.onde
       },existente?.id||null);
-      if(noQueroVer(filme.tmdb_id,tipoDe(filme))&&(!existente||ehSerie))await alternarQueroVer(filme).catch(()=>{});
+      const celebra=(estavaQuero||estavaDesejos)&&
+        (!existente||(ehSerie&&existente.status!=="concluida"&&estado.status==="concluida"));
+      if(celebra){
+        if(noQueroVer(filme.tmdb_id,tipoDe(filme)))await alternarQueroVer(filme).catch(()=>{});
+        if(nosDesejos(filme.tmdb_id,tipoDe(filme)))await alternarDesejos(filme).catch(()=>{});
+      }else if(noQueroVer(filme.tmdb_id,tipoDe(filme))&&(!existente||ehSerie))
+        await alternarQueroVer(filme).catch(()=>{});
       await salvarContinuar(filme,null).catch(()=>{});
-      fecharFolha();toast(existente?"Registro atualizado":"Entrou no seu diário");
+      fecharFolha();
       if(S.rota.nome==="filme"||S.rota.nome==="serie")telaFilme(filme.tmdb_id,tipoDe(filme));else render();
+      if(celebra){
+        const entrada=S.diary.filter(e=>e.tmdb_id===filme.tmdb_id&&tipoDe(e)===tipoDe(filme))
+          .sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")))[0];
+        const mostrou=celebrarIngresso(filme,{rating:estado.rating,dataISO,
+          origem:estavaQuero?"Da sua Quero ver":"Da sua Lista de desejos",
+          aoAvaliar:entrada?async v=>{await salvarRegistro({rating:v},entrada.id);render()}:null,
+          aoDesfazer:entrada?async()=>{
+            await excluirRegistro(entrada.id);
+            if(estavaQuero&&!noQueroVer(filme.tmdb_id,tipoDe(filme)))await alternarQueroVer(filme).catch(()=>{});
+            if(estavaDesejos&&!nosDesejos(filme.tmdb_id,tipoDe(filme)))await alternarDesejos(filme).catch(()=>{});
+            toast("Desfeito — voltou pra sua lista");render();
+          }:null});
+        if(!mostrou)toast("Entrou no seu diário");
+      }else toast(existente?"Registro atualizado":"Entrou no seu diário");
     }catch(e){
       $("#reg-erro").innerHTML='<div class="error">Não deu para salvar: '+esc(e.message)+"</div>";
       btn.disabled=false;btn.textContent=existente?"Salvar alterações":"Salvar no diário";
@@ -10042,6 +10172,15 @@ function telaConfiguracoes(){
       "</span></div>"+
       interruptor("reduzir_animacoes","Reduzir animações","Desliga transições e movimentos")+
       interruptor("som_retrospectiva","Som da retrospectiva","Trilha gerada ao assistir")+
+      (()=>{const cp=celPrefs();const rot={sutil:"Sutil",classico:"Clássico",festa:"Festa"};
+        const linhaCel=(id,rotulo,desc,extra)=>'<button type="button" class="config-row" id="'+id+
+          '"><span class="rotulo"><b>'+rotulo+"</b><span>"+desc+"</span></span>"+extra+"</button>";
+        const chaveCel=(id,rotulo,desc,on)=>linhaCel(id,rotulo,desc,
+          '<span class="switch'+(on?" on":"")+'"><i></i></span>');
+        return chaveCel("config-celebracao","Celebração do ingresso","Ao assistir algo da sua lista",cp.ativa)+
+          linhaCel("config-celebracao-intensidade","Intensidade da celebração","Confete e festa do ingresso",
+            '<span class="valor">'+rot[cp.intensidade]+'</span><span class="seta">›</span>')+
+          chaveCel("config-celebracao-som","Som do ingresso rasgando","Papel rasgando na celebração",cp.som)})()+
       interruptorCartao("retro","Retrospectiva no perfil")+
       interruptorCartao("gosto","Perfil de gosto no perfil"))+
     grupo("Dados",
@@ -10065,6 +10204,12 @@ function telaConfiguracoes(){
       telaConfiguracoes();
     }catch(e){toast("Não deu: "+(e.message||e))}
   });
+  const celAtiva=$("#config-celebracao"),celInt=$("#config-celebracao-intensidade"),celSom=$("#config-celebracao-som");
+  if(celAtiva)celAtiva.onclick=()=>{const p=celPrefs();p.ativa=!p.ativa;celSalvarPrefs(p);telaConfiguracoes()};
+  if(celSom)celSom.onclick=()=>{const p=celPrefs();p.som=!p.som;celSalvarPrefs(p);telaConfiguracoes()};
+  if(celInt)celInt.onclick=()=>{const p=celPrefs();
+    p.intensidade=p.intensidade==="sutil"?"classico":p.intensidade==="classico"?"festa":"sutil";
+    celSalvarPrefs(p);telaConfiguracoes()};
   $$("[data-cartao-config]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.cartaoConfig,esconder=!cartaoEscondidoHoje(id);
     definirCartaoEscondidoHoje(id,esconder);
