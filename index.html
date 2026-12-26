@@ -373,10 +373,21 @@ footer.site a{color:var(--soft);font-weight:600}
 .stream-chegando{color:var(--amber);border-color:rgba(245,181,68,.45);background:rgba(245,181,68,.1)}
 .stream-vod{color:#A8CCFF;border-color:rgba(120,180,255,.4);background:rgba(120,180,255,.1)}
 /* filme */
-.film-hero{position:relative;margin:-28px -20px 0;padding:28px 20px 0;overflow:hidden}
+/* fundo da obra: faixa superior nítida que derrete no fundo da página
+   (tratamento aprovado no protótipo cena-fundo-da-obra) */
+.film-hero{position:relative;margin:-28px -20px 0;padding:28px 20px 0;overflow:hidden;background:linear-gradient(180deg,#141A25,var(--bg) 340px)}
 @media(min-width:900px){.film-hero{margin:-40px -56px 0;padding:40px 56px 0}}
-.film-backdrop{position:absolute;inset:0;background-size:cover;background-position:center 20%;filter:blur(2px) brightness(.45);transform:scale(1.05)}
-.film-backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,14,19,.25),var(--bg) 92%)}
+.film-hero.com-faixa{padding-top:118px}
+@media(min-width:900px){.film-hero.com-faixa{padding-top:132px}}
+.film-backdrop{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.film-backdrop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
+.film-backdrop.faixa{bottom:auto;height:308px}
+@media(min-width:900px){.film-backdrop.faixa{height:438px}}
+.film-backdrop.faixa::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,14,19,.18),transparent 46%,rgba(11,14,19,.34)),linear-gradient(180deg,rgba(11,14,19,.06) 0%,rgba(11,14,19,.14) 34%,rgba(11,14,19,.62) 68%,var(--bg) 100%)}
+.film-backdrop.reserva img{filter:blur(2px) brightness(.45);transform:scale(1.05)}
+.film-backdrop.reserva::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,14,19,.25),var(--bg) 92%)}
+.film-hero.com-faixa .film-head h1,.film-hero.com-faixa .film-meta{text-shadow:0 2px 18px rgba(0,0,0,.72),0 1px 3px rgba(0,0,0,.8)}
+.film-hero.com-faixa .film-head .poster{box-shadow:0 18px 42px rgba(0,0,0,.55)}
 .film-head{position:relative;display:flex;gap:16px;align-items:flex-end}
 .film-head .poster{width:112px;flex:none}
 @media(min-width:900px){.film-head{gap:24px}.film-head .poster{width:190px}}
@@ -7309,8 +7320,12 @@ async function telaFilme(id,tipo){
   const fav=favoritoPos(id,tipo);
   const emLista=S.listItems.some(i=>i.tmdb_id===id&&tipoDe(i)===tipo);
   const cont=S.continuar.find(c=>c.tmdb_id===id&&tipoDe(c)===tipo);
-  const backdrop=filme.backdrop_path?IMG+"w500"+filme.backdrop_path:null;
-  const backdrop2x=filme.backdrop_path?IMG+"w1280"+filme.backdrop_path:null;
+  const backdrop=filme.backdrop_path?IMG+"w780"+filme.backdrop_path:null;
+  const backdropSrcset=filme.backdrop_path
+    ?IMG+"w500"+filme.backdrop_path+" 500w, "+IMG+"w780"+filme.backdrop_path+" 780w, "+IMG+"w1280"+filme.backdrop_path+" 1280w"
+    :null;
+  /* sem backdrop: a capa vira o fundo borrado de antes, sem buraco */
+  const reserva=!backdrop?capaURL(filme,"w500"):null;
   const metaPartes=(ehSerie
     ?[filme.year,filme.director?"criação de "+filme.director:null,
       filme.seasons?filme.seasons+" temporada"+(filme.seasons===1?"":"s"):null,
@@ -7365,8 +7380,10 @@ async function telaFilme(id,tipo){
           '<button class="icon-btn" data-excluir="'+e.id+'" aria-label="Excluir registro">×</button></div>';
       }).join("")+"</div></section>"
     :"";
-  casca("buscar",'<main class="wrap"><div class="film-hero" data-obra-desktop>'+
-    (backdrop?'<div class="film-backdrop" style="background-image:image-set(url('+esc(backdrop)+') 1x,url('+esc(backdrop2x)+') 2x)"></div>':"")+
+  casca("buscar",'<main class="wrap"><div class="film-hero'+(backdrop?" com-faixa":"")+'" data-obra-desktop '+(backdrop?"data-fundo-faixa":"data-fundo-reserva")+'>'+
+    (backdrop?'<div class="film-backdrop faixa" aria-hidden="true"><img src="'+esc(backdrop)+'" srcset="'+esc(backdropSrcset)+'" sizes="(min-width:900px) 900px, 390px" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest(\'.film-hero\').classList.remove(\'com-faixa\');this.parentElement.remove()"></div>'
+      :reserva?'<div class="film-backdrop reserva" aria-hidden="true"><img src="'+esc(reserva)+'" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.parentElement.remove()"></div>'
+      :"")+
     '<div class="film-head" data-cabecalho-uniforme>'+posterHTML(filme,"",{prioridade:true,sizes:"(min-width:900px) 210px, 112px"})+
     '<div class="film-head-txt"><h1 class="'+tituloClasse(filme.title).trim()+'">'+esc(filme.title)+"</h1>"+
     '<p class="film-meta">'+meta+"</p>"+
