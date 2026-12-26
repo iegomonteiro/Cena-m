@@ -1322,7 +1322,7 @@ body.no-anim .sheet{opacity:1}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido data-tomate-cobertura></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -2522,7 +2522,7 @@ async function preencherNotas(el,filme){
    (/api/rt-consenso), que valida título/ano antes de devolver —
    consenso de outra obra nunca aparece. Sem servidor (site
    estático antigo), o estado é honesto e oferece a busca no RT. */
-const RT_CONSENSO_CACHE="cena-rt-consenso-v1";
+const RT_CONSENSO_CACHE="cena-rt-consenso-v2";
 const rotuloPredominante=rt=>rt>=60?"Elogios predominam":rt>=45?"Crítica dividida":"Críticas predominam";
 function lerCacheConsenso(){try{return JSON.parse(localStorage.getItem(RT_CONSENSO_CACHE)||"{}")}catch(e){return{}}}
 function gravarCacheConsenso(chave,dados){
@@ -2534,32 +2534,54 @@ function gravarCacheConsenso(chave,dados){
   }catch(e){}
 }
 const consensoEmVoo=new Map();
-async function buscarConsensoRT(filme){
+async function buscarConsensoRT(filme,forcar){
   const chave=chaveDe(filme);
   const emCache=lerCacheConsenso()[chave];
-  if(emCache&&Date.now()-emCache.quando<(emCache.dados?.encontrado?30*864e5:864e5))
+  if(!forcar&&emCache&&Date.now()-emCache.quando<(emCache.dados?.encontrado?30*864e5:864e5))
     return emCache.dados;
   if(consensoEmVoo.has(chave))return consensoEmVoo.get(chave);
   const promessa=(async()=>{
-    let wikidata=filme.wikidata_id||"";
-    if(!wikidata){
-      try{
-        const ext=await tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/external_ids");
-        wikidata=ext?.wikidata_id||"";
-        if(wikidata)filme.wikidata_id=wikidata;
-      }catch(e){}
-    }
+    let wikidata=filme.wikidata_id||"",tituloEN=filme.titulo_en||"";
+    // Nome em inglês (alternative_titles US/GB): Cidade de Deus só
+    // existe no Rotten Tomatoes como City of God; Amélie, Spirited
+    // Away idem. Sem isso, nacional e estrangeiro não puxavam.
+    const pedidos=[];
+    if(!wikidata)pedidos.push(tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/external_ids")
+      .then(ext=>{wikidata=ext?.wikidata_id||"";if(wikidata)filme.wikidata_id=wikidata}).catch(()=>{}));
+    if(!tituloEN)pedidos.push(tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/alternative_titles")
+      .then(d=>{
+        const lista=d?.titles||d?.results||[];
+        const en=lista.find(t=>t.iso_3166_1==="US")||lista.find(t=>t.iso_3166_1==="GB");
+        tituloEN=en?.title||en?.name||"";
+        if(tituloEN)filme.titulo_en=tituloEN;
+      }).catch(()=>{}));
+    if(pedidos.length)await Promise.all(pedidos);
     const q=new URLSearchParams({tipo:tipoDe(filme),
-      titulo:filme.original_title||filme.title||"",ano:filme.year||"",wikidata});
-    const r=await fetch("https://cena-consenso.onrender.com/api/rt-consenso?"+q);
-    if(!r.ok)throw new Error("consenso "+r.status);
-    const dados=await r.json();
-    // Tradução junto da pré-busca e guardada com o consenso: o toque
-    // não espera nem a rede nem o tradutor.
+      titulo:filme.original_title||filme.title||"",
+      tituloAlt:filme.title||"",tituloEN,ano:filme.year||"",wikidata});
+    // Teto de tempo com uma nova tentativa: serviço dormindo ou rede
+    // lenta não pode deixar a folha vazia para sempre (Kingsman).
+    let dados=null,ultimoErro=null;
+    for(let tentativa=0;tentativa<2&&!dados;tentativa++){
+      try{
+        const ctrl=new AbortController();
+        const relogio=setTimeout(()=>ctrl.abort(),15000);
+        try{
+          const r=await fetch("https://cena-consenso.onrender.com/api/rt-consenso?"+q,
+            {signal:ctrl.signal});
+          if(!r.ok)throw new Error("consenso "+r.status);
+          dados=await r.json();
+        }finally{clearTimeout(relogio)}
+      }catch(e){ultimoErro=e}
+    }
+    if(!dados)throw ultimoErro||new Error("consenso indisponível");
+    // Tradução junto da pré-busca, mas com teto: tradutor lento não
+    // segura o consenso — mostra o original e traduz depois.
     if(dados?.encontrado&&dados.consenso){
       try{
-        const t=await traduzirTexto(dados.consenso,
-          {nomesExtras:[filme.title,filme.original_title]});
+        const t=await Promise.race([
+          traduzirTexto(dados.consenso,{nomesExtras:[filme.title,filme.original_title]}),
+          new Promise(res=>setTimeout(()=>res(null),5000))]);
         if(t&&t!==dados.consenso)dados.traduzido=t;
       }catch(e){}
     }
@@ -2580,11 +2602,25 @@ async function abrirConsensoRT(filme,rt){
     tomateSVG(rt>=60).replace('width="17" height="17"','width="34" height="34"')+rt+'%</span>'+
     '<span class="rt-consenso-rotulo">'+rotuloPredominante(rt)+'<br>Rotten Tomatoes</span></div>';
   abrirFolha('<h2 style="margin-top:2px">'+esc(titulo)+'</h2>'+cab+
-    '<div class="rt-esqueleto" id="rt-consenso-corpo" aria-label="Buscando o consenso da crítica"><span></span><span></span><span></span></div>');
-  let dados=null;
-  try{dados=await buscarConsensoRT(filme)}catch(e){}
+    '<div id="rt-consenso-corpo"><p class="small muted" style="margin-top:16px">Buscando o consenso da crítica…</p>'+
+    '<div class="rt-esqueleto" aria-label="Buscando o consenso da crítica"><span></span><span></span><span></span></div></div>');
+  let dados=null,erroBusca=false;
+  try{dados=await buscarConsensoRT(filme)}catch(e){erroBusca=true}
   const corpo=$("#rt-consenso-corpo");
   if(!corpo)return;
+  if(erroBusca){
+    corpo.outerHTML='<p class="rt-consenso-txt">Não consegui buscar o consenso agora. '+
+      'Pode ser a rede ou o serviço acordando — tenta de novo em instantes.</p>'+
+      '<div class="rt-consenso-acoes"><button type="button" class="btn" id="rt-consenso-retry">Tentar de novo</button>'+
+      '<a class="btn btn-ghost" href="'+esc(buscaRT)+
+      '" target="_blank" rel="noopener">Ver no Rotten Tomatoes</a></div>';
+    const retry=$("#rt-consenso-retry");
+    if(retry)retry.addEventListener("click",()=>{
+      abrirConsensoRT(filme,rt);
+      buscarConsensoRT(filme,true).catch(()=>{});
+    });
+    return;
+  }
   if(!dados?.encontrado||!dados.consenso){
     corpo.outerHTML='<p class="rt-consenso-txt">O Rotten Tomatoes ainda não tem um consenso da crítica para esta obra'+
       (dados?.url?', ou ele não pôde ser confirmado com segurança':'')+'.</p>'+
@@ -2595,7 +2631,9 @@ async function abrirConsensoRT(filme,rt){
   const original=dados.consenso;
   let traduzido=dados.traduzido||null;
   if(!traduzido)
-    try{traduzido=await traduzirTexto(original,{nomesExtras:[titulo,filme.original_title]})}catch(e){}
+    try{traduzido=await Promise.race([
+      traduzirTexto(original,{nomesExtras:[titulo,filme.original_title]}),
+      new Promise(res=>setTimeout(()=>res(null),5000))])}catch(e){}
   if(!corpo.isConnected)return;
   const mostrarTraduzido=Boolean(traduzido&&traduzido!==original);
   corpo.outerHTML='<p class="rt-consenso-txt" id="rt-consenso-txt">'+esc(mostrarTraduzido?traduzido:original)+'</p>'+

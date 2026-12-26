@@ -81,24 +81,42 @@ function lerPaginaRT(html) {
   const anoOg = (tituloOg.match(/\((\d{4})\)\s*$/) || [])[1];
   const titulo = tituloOg.replace(/\s*\(\d{4}\)\s*$/, '')
     .replace(/:\s*Season\s+\d+\s*$/i, '').trim();
+  // Ano de estreia de verdade: cag[release]. O "releaseDate" solto
+  // costuma ser relançamento (The Terminator: 2015) e fazia a
+  // validação rejeitar a obra certa — clássico não puxava consenso.
+  const cag = (html.match(/"cag\[release\]"\s*:\s*"[^"]*?(\d{4})"/) || [])[1];
   const rel = (html.match(/"releaseDate"\s*:\s*"[^"]*?(\d{4})"/) || [])[1];
   const bloco = html.match(/id="critics-consensus"[\s\S]*?<p>([\s\S]*?)<\/p>/);
   const consenso = bloco ? semTags(bloco[1]) : null;
   const sentimento = (html.match(/score-icon-critics[^>]*sentiment="([^"]*)"/i) || [])[1] || null;
-  return { titulo, ano: Number(anoOg || rel) || null, consenso, sentimento };
+  return { titulo, ano: Number(cag || anoOg || rel) || null, consenso, sentimento };
 }
 
 // A página é mesmo desta obra? Título tem que bater; ano, quando a
 // página informa, tem que bater (±1, estreia em festival x lançamento).
 function paginaConfere(pagina, titulo, ano, tipo) {
   if (!pagina.titulo) return false;
-  if (normalizarTitulo(pagina.titulo) !== normalizarTitulo(titulo)) return false;
+  const titulos = (Array.isArray(titulo) ? titulo : [titulo]).filter(Boolean);
+  const daPagina = normalizarTitulo(pagina.titulo);
+  // Título igual a algum dos nomes conhecidos (original, português,
+  // inglês do TMDB) ou um é o outro com subtítulo a mais/menos
+  // (Star Wars x Star Wars: Episode IV - A New Hope). Prefixo só
+  // vale com ano batendo, para não aceitar obra vizinha da franquia.
+  let tituloBate = false, prefixo = false;
+  for (const t of titulos) {
+    const n = normalizarTitulo(t);
+    if (!n) continue;
+    if (n === daPagina) tituloBate = true;
+    else if (n.length >= 4 && (daPagina.startsWith(n + ' ') || n.startsWith(daPagina + ' ')))
+      prefixo = true;
+  }
+  if (!tituloBate && !prefixo) return false;
   if (ano && pagina.ano) {
     // Série: a data da página é o fim da série, não a estreia — só
     // rejeita se a página terminou antes de a série começar.
     if (tipo === 'tv') { if (pagina.ano < ano - 1) return false; }
-    else if (Math.abs(pagina.ano - ano) > 1) return false;
-  }
+    else if (Math.abs(pagina.ano - ano) > 2) return false; // estreia no pais de origem x lancamento nos EUA (Oldboy 2003/2005)
+  } else if (prefixo && !tituloBate && tipo !== 'tv') return false;
   return true;
 }
 
@@ -123,7 +141,7 @@ async function candidatosWikidata(qid) {
 
 const consensoEmVoo = new Map();
 async function consensoRT(args) {
-  const chave = 'rt:' + args.tipo + ':' + normalizarTitulo(args.titulo) + ':' + (args.ano || '');
+  const chave = 'rt2:' + args.tipo + ':' + (args.titulos||[args.titulo]).map(normalizarTitulo).join('|') + ':' + (args.ano || '');
   const hit = cacheGet(chave, 7 * 24 * 3600e3);
   if (hit !== undefined) return hit;
   if (consensoEmVoo.has(chave)) return consensoEmVoo.get(chave);
@@ -132,15 +150,35 @@ async function consensoRT(args) {
   try { return await promessa; } finally { consensoEmVoo.delete(chave); }
 }
 
-async function buscarConsensoRT({ tipo, titulo, ano, wikidata }, chave) {
+async function buscarConsensoRT({ tipo, titulo, titulos, ano, wikidata }, chave) {
   const prefixo = tipo === 'tv' ? 'tv' : 'm';
-  const slug = slugTitulo(titulo);
+  titulos = (titulos && titulos.length ? titulos : [titulo]).filter(Boolean);
   // Candidatas em paralelo: slug sai já, sem esperar o Wikidata.
   // A prioridade continua wikidata > slug-ano > slug na escolha.
+  // Slugs de todos os nomes conhecidos (original, português, inglês):
+  // Cidade de Deus só existe no RT como city_of_god. Variante com
+  // hífen colado: Spider-Man mora em spiderman_2. Ano ±1 no slug:
+  // festival num ano, lançamento no outro.
   const promessaWiki = candidatosWikidata(wikidata);
   const caminhosSlug = [];
-  if (slug && ano) caminhosSlug.push({ caminho: prefixo + '/' + slug + '_' + ano, fonte: 'slug-ano', prioridade: 1 });
-  if (slug) caminhosSlug.push({ caminho: prefixo + '/' + slug, fonte: 'slug', prioridade: 2 });
+  const vistos = new Set();
+  const addSlug = (caminho, fonte, prioridade) => {
+    if (!caminho || vistos.has(caminho) || caminhosSlug.length >= 16) return;
+    vistos.add(caminho);
+    caminhosSlug.push({ caminho, fonte, prioridade });
+  };
+  for (const t of titulos) {
+    const slugs = new Set([slugTitulo(t), slugTitulo(String(t).replace(/-/g, ''))]);
+    for (const slug of slugs) {
+      if (!slug) continue;
+      if (ano) {
+        addSlug(prefixo + '/' + slug + '_' + ano, 'slug-ano', 1);
+        addSlug(prefixo + '/' + slug + '_' + (ano - 1), 'slug-ano', 3);
+        addSlug(prefixo + '/' + slug + '_' + (ano + 1), 'slug-ano', 3);
+      }
+      addSlug(prefixo + '/' + slug, 'slug', 2);
+    }
+  }
 
   async function tentar(t) {
     // Série: o consenso mora na página da temporada; a principal não tem.
@@ -150,7 +188,7 @@ async function buscarConsensoRT({ tipo, titulo, ano, wikidata }, chave) {
         const r = await buscarTexto('https://www.rottentomatoes.com/' + caminho);
         if (r.status !== 200 || !r.texto) continue;
         const pagina = lerPaginaRT(r.texto);
-        if (!paginaConfere(pagina, titulo, ano, tipo)) continue;
+        if (!paginaConfere(pagina, titulos, ano, tipo)) continue;
         return {
           encontrado: Boolean(pagina.consenso),
           consenso: pagina.consenso || null,
@@ -218,10 +256,14 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/rt-consenso') {
       const tipo = u.searchParams.get('tipo') === 'tv' ? 'tv' : 'movie';
       const titulo = (u.searchParams.get('titulo') || '').trim().slice(0, 200);
+      const titulos = [titulo,
+        (u.searchParams.get('tituloAlt') || '').trim().slice(0, 200),
+        (u.searchParams.get('tituloEN') || '').trim().slice(0, 200)]
+        .filter((t, i, a) => t && a.indexOf(t) === i);
       const ano = Number(u.searchParams.get('ano')) || null;
       const wikidata = (u.searchParams.get('wikidata') || '').trim();
       if (!titulo) return json(req, res, 400, { error: 'titulo obrigatorio' });
-      const dados = await consensoRT({ tipo, titulo, ano, wikidata });
+      const dados = await consensoRT({ tipo, titulo, titulos, ano, wikidata });
       return json(req, res, 200, dados, dados.encontrado ? 7 * 24 * 3600 : 3600);
     }
     const file = u.pathname === '/' ? '/index.html' : u.pathname;

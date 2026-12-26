@@ -34,3 +34,21 @@ assert.ok(paginaConfere(p, 'Dark', 2017, 'tv'));
 
 assert.equal(slugTitulo("Amélie: O Fabuloso Destino"), 'amelie_o_fabuloso_destino');
 console.log('rt-consenso: todos os testes passaram');
+
+// Clássico: releaseDate é relançamento, cag[release] é a estreia
+p = lerPaginaRT('<meta property="og:title" content="The Terminator | Rotten Tomatoes">' +
+  '<script>{"cag[release]":"Oct 26, 1984","releaseDate":"Jul 5, 2015"}</script>' +
+  '<div id="critics-consensus"><p>Consenso.</p></div>');
+assert.equal(p.ano, 1984);
+assert.ok(paginaConfere(p, 'The Terminator', 1984, 'movie'));
+
+// Subtítulo a mais na página, ano batendo: aceita; ano longe: rejeita
+p = lerPaginaRT(pagina('Star Wars: Episode IV - A New Hope | Rotten Tomatoes', 'Consenso.', 'May 25, 1977'));
+assert.ok(paginaConfere(p, 'Star Wars', 1977, 'movie'));
+assert.equal(paginaConfere(p, 'Star Wars', 2015, 'movie'), false);
+
+// Nome em inglês entre os títulos conhecidos: nacional puxa
+p = lerPaginaRT(pagina('City of God (2002) | Rotten Tomatoes', 'Consenso.'));
+assert.ok(paginaConfere(p, ['Cidade de Deus', 'City of God'], 2002, 'movie'));
+assert.equal(paginaConfere(p, ['Cidade de Deus'], 2002, 'movie'), false);
+console.log('rt-consenso cobertura: testes novos passaram');
