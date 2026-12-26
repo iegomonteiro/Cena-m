@@ -1043,13 +1043,98 @@ function fotoPessoaHTML(pessoa,classe){
     ?'<img class="'+(classe||"ator-foto")+'" src="'+IMG+"w185"+esc(pessoa.profile_path)+'" alt="Foto de '+esc(pessoa.name)+'" loading="lazy" onerror="this.outerHTML=\'<span class=&quot;ator-foto-fallback&quot;>'+esc((pessoa.name[0]||"?").toUpperCase())+'</span>\'">'
     :'<span class="ator-foto-fallback" aria-hidden="true">'+esc((pessoa.name[0]||"?").toUpperCase())+"</span>";
 }
+/* Ordem da filmografia por relevância real, não só pela nota: obra
+   obscura com 9,0 e 40 votos não passa na frente do trabalho que
+   define a pessoa. Votos e popularidade entram em escala logarítmica,
+   a nota pesa conforme a quantidade de votos, e o tamanho do papel
+   conta (ordem no elenco, episódios em série, direção/criação).
+   Premiação, talk show, aparição como ele mesmo e afins vão para o
+   fim, numa seção de participações — nunca lideram a lista. */
+function nivelParticipacaoPessoa(c){
+  const titulo=String(c.title||c.name||"");
+  const personagem=String(c.character||"");
+  const generos=c.genre_ids||[];
+  if(/^(self|himself|herself|host|presenter|apresentador(a)?|ele mesmo|ela mesma|convidado|guest star)\b/i.test(personagem))return 2;
+  if(/uncredited|não creditado/i.test(personagem))return 2;
+  if(generos.includes(10767)||generos.includes(10763)||generos.includes(10764))return 2;
+  if(/\b(awards?|oscars?|emmys?|golden globes?|critics'? choice|bafta|grammy|tony awards|premiaç(ão|ões)|troféu)\b/i.test(titulo))return 2;
+  if(/\b(tonight show|late night|late show|talk show)\b/i.test(titulo))return 2;
+  if(c.media_type==="tv"&&Number(c.episode_count)===1)return 1;
+  if(/^(narrator|narrador(a)?)\b/i.test(personagem))return 1;
+  if(generos.includes(99)&&/\b(making of|behind the scenes|bastidores|por trás das câmeras)\b/i.test(titulo))return 1;
+  if(/\(voice\)|\(voz\)/i.test(personagem)&&Number(c.order)>=8)return 1;
+  return 0;
+}
+function pontosCreditoPessoa(c){
+  const votos=Math.max(0,Number(c.vote_count)||0);
+  const nota=Number(c.vote_average)||0;
+  const confianca=Math.min(1,Math.log10(votos+1)/3);
+  let pontos=Math.log10(votos+1)*18
+    +(nota-6.2)*4*confianca
+    +Math.log10(Math.max(0,Number(c.popularity)||0)+1)*6;
+  const ordem=Number(c.order);
+  if(Number.isFinite(ordem)){
+    pontos+=Math.max(0,14-ordem*1.8);
+    if(ordem>=10)pontos-=Math.min(14,(ordem-9)*0.7);
+  }
+  const episodios=Number(c.episode_count);
+  if(c.media_type==="tv"&&Number.isFinite(episodios)&&episodios>0){
+    pontos+=Math.log10(episodios+1)*11;
+    if(episodios===1)pontos-=18;
+    else if(episodios<=3)pontos-=8;
+  }
+  const cargos={Director:16,Creator:16,Writer:10,Screenplay:10,
+    Novel:6,Story:6,Producer:2,"Executive Producer":-2};
+  if(c.job&&cargos[c.job]!=null)pontos+=cargos[c.job];
+  const personagem=String(c.character||"");
+  if(/\(voice\)|\(voz\)/i.test(personagem))pontos-=5;
+  if(personagem&&/^(man|woman|guy|girl|cop|officer|homem|mulher|policial)\s*#?\d*$/i.test(personagem.trim()))pontos-=6;
+  if((c.genre_ids||[]).includes(99))pontos-=10;
+  const data=c.release_date||c.first_air_date||c.data||null;
+  if(!data)pontos-=6;
+  else if(String(data)>new Date().toISOString().slice(0,10))pontos-=35;
+  if(!c.poster_path)pontos-=8;
+  return pontos;
+}
+function fundirCreditosPessoa(creditos){
+  const mapa=new Map();
+  (creditos||[]).forEach(c=>{
+    if(!c||(c.media_type!=="movie"&&c.media_type!=="tv")||!c.id)return;
+    const chave=c.media_type+":"+c.id;
+    const atual=mapa.get(chave);
+    if(!atual){mapa.set(chave,c);return}
+    const melhor=(a,b)=>{
+      const na=nivelParticipacaoPessoa(a),nb=nivelParticipacaoPessoa(b);
+      if(na!==nb)return na<nb?a:b;
+      const ea=Number(a.episode_count)||0,eb=Number(b.episode_count)||0;
+      if(ea!==eb)return ea>eb?a:b;
+      const oa=Number.isFinite(Number(a.order))?Number(a.order):99;
+      const ob=Number.isFinite(Number(b.order))?Number(b.order):99;
+      if(oa!==ob)return oa<ob?a:b;
+      return pontosCreditoPessoa(a)>=pontosCreditoPessoa(b)?a:b;
+    };
+    const escolhido=melhor(atual,c),outro=escolhido===atual?c:atual;
+    mapa.set(chave,{...outro,...escolhido,
+      poster_path:escolhido.poster_path||outro.poster_path||null,
+      vote_count:Math.max(Number(atual.vote_count)||0,Number(c.vote_count)||0),
+      popularity:Math.max(Number(atual.popularity)||0,Number(c.popularity)||0)});
+  });
+  return [...mapa.values()];
+}
+function ordenarCreditosPessoa(creditos){
+  return fundirCreditosPessoa(creditos)
+    .map(c=>({credito:c,nivel:nivelParticipacaoPessoa(c),pontos:pontosCreditoPessoa(c)}))
+    .sort((a,b)=>(a.nivel-b.nivel)||(b.pontos-a.pontos)
+      ||((Number(b.credito.vote_count)||0)-(Number(a.credito.vote_count)||0)));
+}
 function filmografiaBemAvaliada(creditos){
-  const vistos=new Set();
-  return (creditos||[])
-    .filter(c=>(c.media_type==="movie"||c.media_type==="tv")&&c.poster_path)
-    .map(c=>({...normalizarObra(c,c.media_type),vote_count:c.vote_count||0,character:c.character||""}))
-    .filter(f=>{const k=chaveDe(f);if(vistos.has(k))return false;vistos.add(k);return true})
-    .sort((a,b)=>((b.vote_average||0)-(a.vote_average||0))||((b.popularity||0)-(a.popularity||0)));
+  return ordenarCreditosPessoa(creditos)
+    .filter(x=>x.credito.poster_path)
+    .map(x=>({...normalizarObra(x.credito,x.credito.media_type),
+      vote_count:x.credito.vote_count||0,character:x.credito.character||"",
+      job:x.credito.job||"",order:x.credito.order??null,
+      episode_count:x.credito.episode_count??null,
+      nivel:x.nivel,pontos:x.pontos}));
 }
 const partesDataPessoa=d=>{
   const m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -1157,17 +1242,32 @@ function analisarCreditosPessoa(detalhes,cast,crew,nomesGeneros,hojeISO){
     if(generos.includes(10767)||generos.includes(10763))return;
     const chave=c.media_type+":"+c.id;
     const data=c.release_date||c.first_air_date||null;
+    const obra={tmdb_id:c.id,media_type:c.media_type,
+      title:c.title||c.name||"Sem título",data,
+      ano:data?Number(String(data).slice(0,4)):null,
+      poster_path:c.poster_path||null,genre_ids:generos,
+      popularity:c.popularity||0,vote_average:c.vote_average||0,
+      vote_count:c.vote_count||0,character:personagem,job:c.job||"",
+      order:c.order??null,episode_count:c.episode_count??null};
+    obra.nivel=nivelParticipacaoPessoa({...c,...obra});
+    obra.pontos=pontosCreditoPessoa({...c,...obra});
     const atual=mapa.get(chave);
-    if(!atual||(data&&(!atual.data||data<atual.data))){
-      mapa.set(chave,{tmdb_id:c.id,media_type:c.media_type,
-        title:c.title||c.name||"Sem título",data,
-        ano:data?Number(String(data).slice(0,4)):null,
-        poster_path:c.poster_path||null,genre_ids:generos,
-        popularity:c.popularity||0,vote_average:c.vote_average||0,
-        vote_count:c.vote_count||0,character:personagem,job:c.job||""});
+    if(!atual)mapa.set(chave,obra);
+    else{
+      const melhor=(obra.nivel<atual.nivel
+        ||(obra.nivel===atual.nivel
+          &&((Number(obra.episode_count)||0)>(Number(atual.episode_count)||0)
+            ||obra.pontos>atual.pontos)))?obra:atual;
+      const outro=melhor===obra?atual:obra;
+      mapa.set(chave,{...outro,...melhor,
+        data:melhor.data||outro.data,
+        ano:melhor.ano||outro.ano,
+        poster_path:melhor.poster_path||outro.poster_path,
+        vote_count:Math.max(atual.vote_count,obra.vote_count),
+        popularity:Math.max(atual.popularity,obra.popularity)});
     }
   });
-  const obras=[...mapa.values()];
+  const obras=[...mapa.values()].filter(o=>o.nivel<2);
   const datadas=obras.filter(o=>o.data).sort((a,b)=>
     a.data.localeCompare(b.data)||(b.popularity-a.popularity));
   const primeiro=datadas[0]||null;
@@ -1198,10 +1298,8 @@ function analisarCreditosPessoa(detalhes,cast,crew,nomesGeneros,hojeISO){
   const vozes=obras.filter(o=>/\(voice\)|\(voz\)/i.test(o.character)).length;
   const conhecidoPor=obras
     .filter(o=>o.poster_path||o.vote_count>0)
-    .map(o=>({...o,pontos:(o.popularity||0)
-      +Math.log10((o.vote_count||0)+1)*10+(o.vote_average||0)
-      -(o.data&&o.data>hoje?25:0)}))
-    .sort((a,b)=>b.pontos-a.pontos).slice(0,3);
+    .sort((a,b)=>(a.nivel-b.nivel)||(b.pontos-a.pontos)
+      ||(b.vote_count-a.vote_count)).slice(0,3);
   const curiosidades=[];
   if(primeiro)curiosidades.push({rotulo:"Primeiro projeto",
     valor:primeiro.title+(primeiro.ano?" · "+primeiro.ano:""),obra:primeiro});
@@ -1236,7 +1334,7 @@ async function traduzirBioPessoa(bio,nomes){
    com nome/foto/papel do elenco e o "Com você" local; identidade,
    filmografia, conhecido por/fichinhas e biografia entram cada um
    quando chegam, com chamadas em paralelo e cache por pessoa. */
-const PESSOA_CACHE_KEY="cena-pessoa-v1";
+const PESSOA_CACHE_KEY="cena-pessoa-v2"; /* v2: filmografia por relevância */
 const PESSOA_TTL=7*24*60*60*1000;
 const pessoaSessao=new Map(); /* id -> {detalhes,creditos,completa} promessas */
 let pessoaFolhaSeq=0;
@@ -1277,7 +1375,8 @@ function gravarCachePessoa(id,dados){
 function filmeLevePessoa(f){
   return {tmdb_id:f.tmdb_id,media_type:tipoDe(f),title:f.title,year:f.year||null,
     poster_path:f.poster_path||null,vote_average:f.vote_average??null,
-    vote_count:f.vote_count||0,popularity:f.popularity||0,character:f.character||""};
+    vote_count:f.vote_count||0,popularity:f.popularity||0,character:f.character||"",
+    nivel:f.nivel??0};
 }
 function montarPessoa(ator,detalhes,creditos){
   creditos=creditos||{};
@@ -1414,7 +1513,7 @@ async function abrirPessoa(ator){
   let dados=cache||null;
   let suas=cache?suasComPessoaCompleta(cache,suasComPessoaLocal(ator))
     :suasComPessoaLocal(ator);
-  let mostrarQtd=12;
+  let mostrarQtd=12,mostrarParticipacoes=false;
   let alturaAtual=cache?.altura??null;
   let identidadeAnalise=null,identidadeDetalhes=null;
   const vivo=()=>seq===pessoaFolhaSeq&&
@@ -1444,18 +1543,26 @@ async function abrirPessoa(ator){
       '<div class="pessoa-filmo" style="margin-top:10px">'+
       Array.from({length:8},()=>esqueletoPessoa("capa")).join("")+"</div>";return}
     const filmo=dados.filmo||[];
-    const principais=filmo.filter(f=>(f.vote_average||0)>=6.5);
-    const lista=principais.length>=8?principais:filmo;
+    const principais=filmo.filter(f=>(f.nivel??0)<2);
+    const participacoes=filmo.filter(f=>(f.nivel??0)>=2);
+    const lista=principais.length?principais:filmo;
     if(!lista.length){
       el.innerHTML='<p class="small muted" style="margin-top:18px">Não achei a filmografia agora. '+
         '<button type="button" class="pessoa-ler-mais" data-pessoa-retry>Tentar de novo</button></p>';
       return;
     }
-    el.innerHTML='<h3 class="sec-label" style="margin-top:20px">Filmografia principal</h3>'+
+    el.innerHTML='<h3 class="sec-label" data-filmografia-ordem style="margin-top:20px">Filmografia principal</h3>'+
       gradeHTML(lista.slice(0,mostrarQtd))+
       (lista.length>mostrarQtd
         ?'<button type="button" class="btn btn-ghost" data-pessoa-mais style="margin-top:14px;width:100%">Mostrar mais ('+
           (lista.length-mostrarQtd)+' restantes)</button>'
+        :principais.length&&participacoes.length&&!mostrarParticipacoes
+          ?'<button type="button" class="btn btn-ghost" data-pessoa-participacoes style="margin-top:14px;width:100%">Participações e aparições ('+
+            participacoes.length+')</button>'
+          :"")+
+      (mostrarParticipacoes&&principais.length&&participacoes.length
+        ?'<h3 class="sec-label" style="margin-top:20px">Participações e aparições</h3>'+
+          gradeHTML(participacoes)
         :"");
   }
   function renderIdentidade(analise,detalhes){
@@ -1572,6 +1679,7 @@ async function abrirPessoa(ator){
     const obra=e.target.closest("[data-pessoa-obra]");
     if(obra){fecharFolha();return}
     if(e.target.closest("[data-pessoa-mais]")){mostrarQtd+=24;renderFilmo();return}
+    if(e.target.closest("[data-pessoa-participacoes]")){mostrarParticipacoes=true;renderFilmo();return}
     if(e.target.closest("[data-pessoa-retry]")){
       pessoaSessao.delete(String(ator.tmdb_id));abrirPessoa(ator);return;
     }
@@ -2243,12 +2351,8 @@ async function filmografiaPessoaPorNome(nome){
   if(!id)return[];
   const d=await tmdb("/person/"+id+"/combined_credits");
   const creditos=[...(d.cast||[]),...(d.crew||[]).filter(c=>c.job==="Director"||c.job==="Creator")];
-  const vistos=new Set();
-  return creditos
-    .filter(c=>(c.media_type==="movie"||c.media_type==="tv")&&c.poster_path&&(c.vote_count||0)>=80)
-    .map(c=>normalizarObra(c,c.media_type))
-    .filter(f=>{const k=chaveDe(f);if(vistos.has(k))return false;vistos.add(k);return true})
-    .sort((a,b)=>((b.vote_average||0)-(a.vote_average||0))||((b.popularity||0)-(a.popularity||0)))
+  return filmografiaBemAvaliada(creditos)
+    .filter(f=>(f.nivel??0)<2&&(f.vote_count||0)>=80)
     .slice(0,20);
 }
 const comTimeout=(promessa,ms)=>Promise.race([promessa,
