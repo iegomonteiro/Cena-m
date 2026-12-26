@@ -1322,7 +1322,7 @@ body.no-anim .sheet{opacity:1}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido data-tomate-cobertura></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido data-tomate-cobertura data-tomate-instantaneo></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -2500,19 +2500,19 @@ function notasHTML(notas){
 }
 async function preencherNotas(el,filme){
   if(!el||!filme)return;
+  // Pré-busca IMEDIATA ao abrir a obra/folha, em paralelo com a nota:
+  // preencherNotas só é chamado na obra aberta, folha de
+  // recomendação, Pra hoje e notícia em foco — nunca na grade.
+  // Antes ela esperava a nota do OMDb e ainda um idle callback
+  // (que no Safari pode demorar ou nem rodar): o toque chegava
+  // antes da pré-busca e pagava a busca inteira.
+  prebuscarConsensoRT(filme);
   const notas=await buscarNotas(filme);
   if(!notas||!el.isConnected)return;
   el.innerHTML=notasHTML(notas);
   const tomate=el.querySelector("[data-tomate-consenso]");
-  if(tomate&&notas.rt!=null){
+  if(tomate&&notas.rt!=null)
     tomate.addEventListener("click",e=>{e.stopPropagation();abrirConsensoRT(filme,notas.rt)});
-    // Pré-busca em segundo plano: preencherNotas só é chamado na obra
-    // aberta, folha de recomendação, Pra hoje e notícia em foco —
-    // nunca na grade. O toque no tomate só mostra, sem esperar rede.
-    const pre=()=>prebuscarConsensoRT(filme);
-    if("requestIdleCallback" in window)requestIdleCallback(pre,{timeout:1500});
-    else setTimeout(pre,60);
-  }
 }
 
 /* ================= consenso da crítica (Rotten Tomatoes) =================
@@ -2542,50 +2542,60 @@ async function buscarConsensoRT(filme,forcar){
   if(consensoEmVoo.has(chave))return consensoEmVoo.get(chave);
   const promessa=(async()=>{
     let wikidata=filme.wikidata_id||"",tituloEN=filme.titulo_en||"";
-    // Nome em inglês (alternative_titles US/GB): Cidade de Deus só
-    // existe no Rotten Tomatoes como City of God; Amélie, Spirited
-    // Away idem. Sem isso, nacional e estrangeiro não puxavam.
-    const pedidos=[];
-    if(!wikidata)pedidos.push(tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/external_ids")
-      .then(ext=>{wikidata=ext?.wikidata_id||"";if(wikidata)filme.wikidata_id=wikidata}).catch(()=>{}));
-    if(!tituloEN)pedidos.push(tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/alternative_titles")
-      .then(d=>{
-        const lista=d?.titles||d?.results||[];
-        const en=lista.find(t=>t.iso_3166_1==="US")||lista.find(t=>t.iso_3166_1==="GB");
-        tituloEN=en?.title||en?.name||"";
-        if(tituloEN)filme.titulo_en=tituloEN;
-      }).catch(()=>{}));
-    if(pedidos.length)await Promise.all(pedidos);
-    const q=new URLSearchParams({tipo:tipoDe(filme),
-      titulo:filme.original_title||filme.title||"",
-      tituloAlt:filme.title||"",tituloEN,ano:filme.year||"",wikidata});
-    // Teto de tempo com uma nova tentativa: serviço dormindo ou rede
-    // lenta não pode deixar a folha vazia para sempre (Kingsman).
-    let dados=null,ultimoErro=null;
-    for(let tentativa=0;tentativa<2&&!dados;tentativa++){
-      try{
-        const ctrl=new AbortController();
-        const relogio=setTimeout(()=>ctrl.abort(),15000);
+    // Nomes alternativos em PARALELO com o consenso, nunca antes:
+    // Cidade de Deus só existe no RT como City of God, mas a maioria
+    // puxa pelo nome que já temos. Consenso primeiro com o que há;
+    // nomes só entram se a primeira tentativa não achar.
+    const enriquecer=(async()=>{
+      const pedidos=[];
+      if(!wikidata)pedidos.push(tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/external_ids")
+        .then(ext=>{wikidata=ext?.wikidata_id||"";if(wikidata)filme.wikidata_id=wikidata}).catch(()=>{}));
+      if(!tituloEN)pedidos.push(tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/alternative_titles")
+        .then(d=>{
+          const lista=d?.titles||d?.results||[];
+          const en=lista.find(t=>t.iso_3166_1==="US")||lista.find(t=>t.iso_3166_1==="GB");
+          tituloEN=en?.title||en?.name||"";
+          if(tituloEN)filme.titulo_en=tituloEN;
+        }).catch(()=>{}));
+      await Promise.all(pedidos);
+    })();
+    const pedir=async()=>{
+      const q=new URLSearchParams({tipo:tipoDe(filme),
+        titulo:filme.original_title||filme.title||"",
+        tituloAlt:filme.title||"",tituloEN,ano:filme.year||"",wikidata});
+      // Teto de tempo com uma nova tentativa: serviço dormindo ou
+      // rede lenta não pode deixar a folha vazia para sempre.
+      let ultimoErro=null;
+      for(let tentativa=0;tentativa<2;tentativa++){
         try{
-          const r=await fetch("https://cena-consenso.onrender.com/api/rt-consenso?"+q,
-            {signal:ctrl.signal});
-          if(!r.ok)throw new Error("consenso "+r.status);
-          dados=await r.json();
-        }finally{clearTimeout(relogio)}
-      }catch(e){ultimoErro=e}
-    }
-    if(!dados)throw ultimoErro||new Error("consenso indisponível");
-    // Tradução junto da pré-busca, mas com teto: tradutor lento não
-    // segura o consenso — mostra o original e traduz depois.
-    if(dados?.encontrado&&dados.consenso){
-      try{
-        const t=await Promise.race([
-          traduzirTexto(dados.consenso,{nomesExtras:[filme.title,filme.original_title]}),
-          new Promise(res=>setTimeout(()=>res(null),5000))]);
-        if(t&&t!==dados.consenso)dados.traduzido=t;
-      }catch(e){}
+          const ctrl=new AbortController();
+          const relogio=setTimeout(()=>ctrl.abort(),15000);
+          try{
+            const r=await fetch("https://cena-consenso.onrender.com/api/rt-consenso?"+q,
+              {signal:ctrl.signal});
+            if(!r.ok)throw new Error("consenso "+r.status);
+            return await r.json();
+          }finally{clearTimeout(relogio)}
+        }catch(e){ultimoErro=e}
+      }
+      throw ultimoErro||new Error("consenso indisponível");
+    };
+    let dados=await pedir();
+    if(!dados?.encontrado){
+      const antes=wikidata+"|"+tituloEN;
+      await enriquecer;
+      if(wikidata+"|"+tituloEN!==antes){
+        const d2=await pedir().catch(()=>null);
+        if(d2?.encontrado)dados=d2;
+      }
     }
     gravarCacheConsenso(chave,dados);
+    // Tradução em segundo plano, sem segurar exibição nem retorno:
+    // a folha mostra o original na hora e troca quando chegar.
+    if(dados?.encontrado&&dados.consenso&&!dados.traduzido)
+      traduzirTexto(dados.consenso,{nomesExtras:[filme.title,filme.original_title]})
+        .then(t=>{if(t&&t!==dados.consenso){dados.traduzido=t;gravarCacheConsenso(chave,dados)}})
+        .catch(()=>{});
     return dados;
   })();
   consensoEmVoo.set(chave,promessa);
@@ -2629,25 +2639,32 @@ async function abrirConsensoRT(filme,rt){
     return;
   }
   const original=dados.consenso;
-  let traduzido=dados.traduzido||null;
-  if(!traduzido)
-    try{traduzido=await Promise.race([
-      traduzirTexto(original,{nomesExtras:[titulo,filme.original_title]}),
-      new Promise(res=>setTimeout(()=>res(null),5000))])}catch(e){}
-  if(!corpo.isConnected)return;
-  const mostrarTraduzido=Boolean(traduzido&&traduzido!==original);
-  corpo.outerHTML='<p class="rt-consenso-txt" id="rt-consenso-txt">'+esc(mostrarTraduzido?traduzido:original)+'</p>'+
+  // Mostra já o que tem (tradução se pronta, senão original) e troca
+  // pela tradução quando ela chegar — nunca espera tradutor.
+  let traduzido=dados.traduzido&&dados.traduzido!==original?dados.traduzido:null;
+  let vendoOriginal=!traduzido;
+  corpo.outerHTML='<p class="rt-consenso-txt" id="rt-consenso-txt">'+esc(traduzido||original)+'</p>'+
     (dados.temporada?'<p class="small muted" style="margin-top:8px">Consenso da 1ª temporada, como o Rotten Tomatoes publica para séries.</p>':'')+
     '<div class="rt-consenso-acoes">'+
-    (mostrarTraduzido?'<button type="button" class="btn btn-ghost" id="rt-consenso-original">Ver original</button>':'')+
+    '<button type="button" class="btn btn-ghost" id="rt-consenso-original"'+(traduzido?'':' hidden')+'>Ver original</button>'+
     '<a class="btn" href="'+esc(dados.url)+'" target="_blank" rel="noopener">Ver no Rotten Tomatoes</a></div>';
   const btn=$("#rt-consenso-original");
-  if(btn)btn.addEventListener("click",()=>{
-    const p=$("#rt-consenso-txt");if(!p)return;
-    const vendoOriginal=btn.textContent.trim()==="Ver tradução";
-    p.textContent=vendoOriginal?traduzido:original;
-    btn.textContent=vendoOriginal?"Ver original":"Ver tradução";
-  });
+  const pintar=()=>{
+    const p=$("#rt-consenso-txt");if(!p||!btn)return;
+    p.textContent=vendoOriginal?original:(traduzido||original);
+    btn.textContent=vendoOriginal?"Ver tradução":"Ver original";
+    btn.hidden=!traduzido;
+  };
+  if(btn)btn.addEventListener("click",()=>{vendoOriginal=!vendoOriginal;pintar()});
+  if(!traduzido)
+    traduzirTexto(original,{nomesExtras:[titulo,filme.original_title]})
+      .then(t=>{
+        if(!t||t===original)return;
+        traduzido=t;dados.traduzido=t;
+        gravarCacheConsenso(chaveDe(filme),dados);
+        if(vendoOriginal)vendoOriginal=false;
+        pintar();
+      }).catch(()=>{});
 }
 function snapshot(f){
   return {tmdb_id:f.tmdb_id,media_type:tipoDe(f),title:f.title,original_title:f.original_title||"",year:f.year||null,
@@ -10307,6 +10324,9 @@ async function importarCSV(arquivo){
 
 /* ================= início do app ================= */
 async function boot(){
+  // Acorda o serviço do consenso (plano gratuito dorme) já na
+  // abertura, para o toque no tomate não pagar o despertar.
+  fetch("https://cena-consenso.onrender.com/healthz").catch(()=>{});
   if(!sb){telaEntrada();return}
   const introDesktop=matchMedia("(min-width: 900px)").matches;
   if(introDesktop){

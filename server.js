@@ -204,27 +204,38 @@ async function buscarConsensoRT({ tipo, titulo, titulos, ano, wikidata }, chave)
     return null;
   }
 
-  const promessasSlug = caminhosSlug.map(tentar);
-  const valoresWiki = await promessaWiki;
-  const tentativasWiki = [];
-  for (const v of valoresWiki)
-    if (v.startsWith(prefixo + '/') && !caminhosSlug.some(t => t.caminho === v))
-      tentativasWiki.push({ caminho: v, fonte: 'wikidata', prioridade: 0 });
-  // Corrida: a primeira candidata VALIDADA com consenso vence — não
-  // espera a candidata lenta (slug sem ano costuma demorar no 404).
-  // Sem consenso em nenhuma, aí sim espera todas para o estado honesto.
-  const todas = [...tentativasWiki.map(tentar), ...promessasSlug];
-  let resultado = await new Promise(resolve => {
-    let restantes = todas.length;
+  // Corrida por ondas: a primeira candidata VALIDADA com consenso
+  // vence e responde na hora — sem esperar Wikidata (que pode
+  // demorar) nem as candidatas lentas. Onda 1 é o caminho provável
+  // (slug-ano de cada nome, slug do nome principal, Wikidata);
+  // só se ela não achar é que a onda 2 tenta o resto (±1 ano etc.).
+  // Antes eram até 16 páginas do RT baixadas em paralelo e a
+  // resposta ainda esperava o Wikidata: 0,5–2,8s medidos.
+  const corrida = promessas => new Promise(resolve => {
+    let restantes = promessas.length;
     const achados = [];
     if (!restantes) return resolve(null);
-    for (const p of todas) p.then(a => {
+    for (const p of promessas) p.then(a => {
       if (a) achados.push(a);
       if (a && a.encontrado) return resolve(a);
       if (--restantes === 0)
         resolve(achados.sort((x, y) => x.prioridade - y.prioridade)[0] || null);
     }, () => { if (--restantes === 0) resolve(achados[0] || null); });
   });
+  const slugPrincipal = prefixo + '/' + slugTitulo(titulos[0]);
+  const onda1 = caminhosSlug.filter(t => t.prioridade === 1 || t.caminho === slugPrincipal);
+  const onda2 = caminhosSlug.filter(t => !onda1.includes(t));
+  const promessaWikiTentativas = promessaWiki.then(valores => {
+    const novas = valores
+      .filter(v => v.startsWith(prefixo + '/') && !caminhosSlug.some(t => t.caminho === v))
+      .map(v => ({ caminho: v, fonte: 'wikidata', prioridade: 0 }));
+    return corrida(novas.map(tentar));
+  }).catch(() => null);
+  let resultado = await corrida([promessaWikiTentativas, ...onda1.map(tentar)]);
+  if (!resultado?.encontrado && onda2.length) {
+    const r2 = await corrida(onda2.map(tentar));
+    if (r2?.encontrado || !resultado) resultado = r2;
+  }
   if (resultado) delete resultado.prioridade;
   if (!resultado) resultado = { encontrado: false, consenso: null, url: null };
   // Achou: cache de 7 dias. Não achou: 1 dia, pode entrar depois.
