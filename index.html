@@ -1061,6 +1061,97 @@ body.no-anim .pessoa-esqueleto{animation:none}
 .avatar-pessoa.grande{width:72px;height:72px;font-size:28px}
 .aviso-avatar{flex:none;width:42px;height:63px;display:flex;align-items:center;justify-content:center}
 .amigo-fav-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:560px}
+
+/* ===== CENA fluido: animações leves no espírito do chorus =====
+   Só transform/opacity, durações curtas e escalonamento limitado
+   aos primeiros itens — sensação de app sem pesar nem atrasar capa.
+   Desliga inteiro com prefers-reduced-motion ou no interruptor
+   "Reduzir animações" das Configurações (body.no-anim). */
+:root{--ease-fluido:cubic-bezier(.22,.84,.3,1);--ease-mola:cubic-bezier(.22,1.18,.36,1)}
+@keyframes cena-tela{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes cena-sobe{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes cena-fundo-entra{from{opacity:.25;transform:scale(1.07)}to{opacity:1;transform:scale(1.02)}}
+@keyframes cena-toast-entra{from{opacity:0;transform:translate(-50%,14px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+/* troca de tela: só quando a rota muda (classe posta na casca) */
+main.tela-entra{animation:cena-tela .38s var(--ease-fluido) backwards}
+main.tela-entra .stack>*{animation:cena-sobe .5s var(--ease-fluido) backwards}
+main.tela-entra .stack>*:nth-child(2){animation-delay:45ms}
+main.tela-entra .stack>*:nth-child(3){animation-delay:90ms}
+main.tela-entra .stack>*:nth-child(4){animation-delay:135ms}
+main.tela-entra .stack>*:nth-child(5){animation-delay:180ms}
+main.tela-entra .stack>*:nth-child(n+6){animation-delay:220ms}
+.film-aba-corpo{animation:cena-tela .34s var(--ease-fluido) backwards}
+/* cartões, capas e linhas entram com fade + leve subida */
+.poster-cell,.topico-card,.noticia-card,.list-card,.continue-card,.feature,.leitura-card,.ingresso,.hoje-card,.retro-cartao,.config-grupo,.pessoa-item,.cast,.session,.diary-row:nth-child(-n+14),.topico-linha:nth-child(-n+14),.activity-row:nth-child(-n+14),.amigo-row:nth-child(-n+14),.pick-row:nth-child(-n+14),.aviso-row:nth-child(-n+14),.list-row:nth-child(-n+14){animation:cena-sobe .5s var(--ease-fluido) backwards;animation-delay:calc(var(--i,0)*28ms)}
+.grid-posters>*:nth-child(2),.fileira-row>*:nth-child(2),.topicos-grid>*:nth-child(2),.noticias-lista>*:nth-child(2),.cast-row>*:nth-child(2),.pessoa-filmo>*:nth-child(2),.fav-grid>*:nth-child(2),.listas-grade>*:nth-child(2),.cover-grid>*:nth-child(2),.amigo-fav-grid>*:nth-child(2){--i:1}
+.grid-posters>*:nth-child(3),.fileira-row>*:nth-child(3),.topicos-grid>*:nth-child(3),.noticias-lista>*:nth-child(3),.cast-row>*:nth-child(3),.pessoa-filmo>*:nth-child(3),.fav-grid>*:nth-child(3),.listas-grade>*:nth-child(3),.cover-grid>*:nth-child(3),.amigo-fav-grid>*:nth-child(3){--i:2}
+.grid-posters>*:nth-child(4),.fileira-row>*:nth-child(4),.topicos-grid>*:nth-child(4),.noticias-lista>*:nth-child(4),.cast-row>*:nth-child(4),.pessoa-filmo>*:nth-child(4),.fav-grid>*:nth-child(4),.listas-grade>*:nth-child(4),.cover-grid>*:nth-child(4),.amigo-fav-grid>*:nth-child(4){--i:3}
+.grid-posters>*:nth-child(5),.fileira-row>*:nth-child(5),.topicos-grid>*:nth-child(5),.noticias-lista>*:nth-child(5),.cast-row>*:nth-child(5),.pessoa-filmo>*:nth-child(5),.fav-grid>*:nth-child(5),.listas-grade>*:nth-child(5),.cover-grid>*:nth-child(5),.amigo-fav-grid>*:nth-child(5){--i:4}
+.grid-posters>*:nth-child(6),.fileira-row>*:nth-child(6),.topicos-grid>*:nth-child(6),.noticias-lista>*:nth-child(6),.cast-row>*:nth-child(6),.pessoa-filmo>*:nth-child(6),.fav-grid>*:nth-child(6),.listas-grade>*:nth-child(6),.cover-grid>*:nth-child(6),.amigo-fav-grid>*:nth-child(6){--i:5}
+.grid-posters>*:nth-child(7),.fileira-row>*:nth-child(7),.topicos-grid>*:nth-child(7),.noticias-lista>*:nth-child(7),.cast-row>*:nth-child(7),.pessoa-filmo>*:nth-child(7),.fav-grid>*:nth-child(7),.listas-grade>*:nth-child(7),.cover-grid>*:nth-child(7),.amigo-fav-grid>*:nth-child(7){--i:6}
+.grid-posters>*:nth-child(8),.fileira-row>*:nth-child(8),.topicos-grid>*:nth-child(8),.noticias-lista>*:nth-child(8),.cast-row>*:nth-child(8),.pessoa-filmo>*:nth-child(8),.fav-grid>*:nth-child(8),.listas-grade>*:nth-child(8),.cover-grid>*:nth-child(8),.amigo-fav-grid>*:nth-child(8){--i:7}
+.grid-posters>*:nth-child(9),.fileira-row>*:nth-child(9),.topicos-grid>*:nth-child(9),.noticias-lista>*:nth-child(9),.cast-row>*:nth-child(9),.pessoa-filmo>*:nth-child(9),.fav-grid>*:nth-child(9),.listas-grade>*:nth-child(9),.cover-grid>*:nth-child(9),.amigo-fav-grid>*:nth-child(9){--i:8}
+.grid-posters>*:nth-child(10),.fileira-row>*:nth-child(10),.topicos-grid>*:nth-child(10),.noticias-lista>*:nth-child(10),.cast-row>*:nth-child(10),.pessoa-filmo>*:nth-child(10),.fav-grid>*:nth-child(10),.listas-grade>*:nth-child(10),.cover-grid>*:nth-child(10),.amigo-fav-grid>*:nth-child(10){--i:9}
+.grid-posters>*:nth-child(11),.fileira-row>*:nth-child(11),.topicos-grid>*:nth-child(11),.noticias-lista>*:nth-child(11),.cast-row>*:nth-child(11),.pessoa-filmo>*:nth-child(11),.fav-grid>*:nth-child(11),.listas-grade>*:nth-child(11),.cover-grid>*:nth-child(11),.amigo-fav-grid>*:nth-child(11){--i:10}
+.grid-posters>*:nth-child(12),.fileira-row>*:nth-child(12),.topicos-grid>*:nth-child(12),.noticias-lista>*:nth-child(12),.cast-row>*:nth-child(12),.pessoa-filmo>*:nth-child(12),.fav-grid>*:nth-child(12),.listas-grade>*:nth-child(12),.cover-grid>*:nth-child(12),.amigo-fav-grid>*:nth-child(12){--i:11}
+/* imagem aparece suave quando termina de baixar, sem salto */
+.poster img,.topico-colagem img,.noticia-foto img,.noticia-folha-foto img,.perfil-banner img,.ator-foto,.avatar-pessoa img,.amigo-chip img,.avatar img,.preset-avatar img{opacity:0;transition:opacity .45s ease}
+.poster img.img-pronta,.topico-colagem img.img-pronta,.noticia-foto img.img-pronta,.noticia-folha-foto img.img-pronta,.perfil-banner img.img-pronta,.ator-foto.img-pronta,.avatar-pessoa img.img-pronta,.amigo-chip img.img-pronta,.avatar img.img-pronta,.preset-avatar img.img-pronta{opacity:1}
+/* backdrop da obra entra respirando, já com o blur leve aprovado */
+.film-backdrop.faixa img{animation:cena-fundo-entra .9s var(--ease-fluido) backwards}
+.film-head,.film-notas-faixa,.film-actions{animation:cena-sobe .55s var(--ease-fluido) backwards}
+.film-notas-faixa{animation-delay:70ms}
+.film-actions{animation-delay:130ms}
+/* botões e controles com resposta tátil */
+.btn,.chip,.seg button,.btn-filtros,.btn-amizade,.act,.act-tile,.rate-step,.rate-quick button,.perfil-atalhos a,.btn-voltar,.avisos-btn,.perfil-engrenagem{transition:transform .16s var(--ease-fluido),background-color .2s ease,color .2s ease,border-color .2s ease,opacity .2s ease}
+.btn:active,.chip:active,.seg button:active,.btn-filtros:active,.btn-amizade:active,.act:active,.act-tile:active,.rate-step:active,.rate-quick button:active,.perfil-atalhos a:active,.btn-voltar:active,.avisos-btn:active,.perfil-engrenagem:active{transform:scale(.965)}
+.poster{transition:transform .22s var(--ease-fluido),box-shadow .25s ease}
+.poster:active{transform:scale(.96)}
+.topico-card,.noticia-card,.list-card,.continue-card{transition:transform .22s var(--ease-fluido),border-color .2s ease}
+@media(hover:hover){
+  .btn:hover,.chip:hover,.btn-filtros:hover{transform:translateY(-1px)}
+  .topico-card:hover,.noticia-card:hover,.list-card:hover,.continue-card:hover{transform:translateY(-2px)}
+}
+/* navegação viva: item ativo sobe um tico, Registrar responde ao toque */
+.tabbar a{transition:color .2s ease,transform .2s var(--ease-fluido)}
+.tabbar a svg{transition:transform .25s var(--ease-mola)}
+.tabbar a.on svg{transform:translateY(-1px) scale(1.07)}
+.tabbar .reg span{transition:transform .18s var(--ease-mola),background-color .2s ease}
+.tabbar .reg:active span{transform:scale(.92)}
+.topnav a.link{transition:color .2s ease,border-color .25s ease}
+.topnav .reg-btn{transition:transform .16s var(--ease-fluido)}
+.topnav .reg-btn:active{transform:scale(.96)}
+/* interruptor desliza por transform, sem animar layout */
+.switch{transition:background-color .22s ease}
+.switch i{transition:transform .24s var(--ease-mola),background-color .2s ease}
+.switch.on i{left:3px;transform:translateX(20px)}
+/* folha com mola agradável; no desktop entra subindo e assentando */
+.scrim{transition:background-color .4s ease;backdrop-filter:blur(3px) saturate(1.05);-webkit-backdrop-filter:blur(3px) saturate(1.05)}
+.sheet{transition:transform .44s var(--ease-mola)}
+.sheet.voltando{transition:transform .42s var(--ease-mola)}
+@media(min-width:700px){
+  .sheet{transform:translateY(20px) scale(.982);opacity:0;transition:transform .4s var(--ease-fluido),opacity .3s ease}
+  .scrim.aberto .sheet{transform:none;opacity:1}
+}
+.sheet>*{animation:cena-sobe .42s var(--ease-fluido) backwards}
+.sheet>*:nth-child(2){animation-delay:35ms}
+.sheet>*:nth-child(3){animation-delay:70ms}
+.sheet>*:nth-child(4){animation-delay:105ms}
+.sheet>*:nth-child(n+5){animation-delay:135ms}
+/* aviso sobe macio em vez de pipocar */
+.toast{animation:cena-toast-entra .38s var(--ease-mola) backwards}
+/* campos acendem sem salto */
+.input,select.input,textarea.input{transition:border-color .2s ease,box-shadow .2s ease}
+.input:focus,select.input:focus,textarea.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);outline:none}
+/* menos movimento: nada fica invisível esperando animação */
+@media(prefers-reduced-motion:reduce){
+  .poster img,.topico-colagem img,.noticia-foto img,.noticia-folha-foto img,.perfil-banner img,.ator-foto,.avatar-pessoa img,.amigo-chip img,.avatar img,.preset-avatar img{opacity:1}
+  .scrim{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .sheet{opacity:1}
+}
+body.no-anim .poster img,body.no-anim .topico-colagem img,body.no-anim .noticia-foto img,body.no-anim .noticia-folha-foto img,body.no-anim .perfil-banner img,body.no-anim .ator-foto,body.no-anim .avatar-pessoa img,body.no-anim .amigo-chip img,body.no-anim .avatar img,body.no-anim .preset-avatar img{opacity:1}
+body.no-anim .scrim{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.no-anim .sheet{opacity:1}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1070,7 +1161,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -6523,11 +6614,29 @@ function navHTML(ativa){
     '<a href="#" class="reg" data-acao="registrar" aria-label="Registrar filme ou série"><span>'+ICON.plus+"</span>Registrar</a>"+
     item("noticias",ICON.news,"Notícias")+item("diario",ICON.cal,"Diário")+item("perfil",ICON.user,"Perfil")+"</nav>";
 }
+/* entrada fluida só na troca de rota: refazer a mesma tela
+   (filtro, nota carregando) não pisca nem reanima tudo */
+let ultimaRotaFluida="";
+function marcarImagensProntas(raiz){
+  (raiz||document).querySelectorAll("img").forEach(img=>{
+    if(img.complete&&img.naturalWidth>0)img.classList.add("img-pronta");
+  });
+}
+document.addEventListener("load",e=>{
+  if(e.target&&e.target.tagName==="IMG")e.target.classList.add("img-pronta");
+},true);
 function casca(ativa,conteudo){
   document.body.classList.add("has-nav");
+  const chave=S.rota?S.rota.nome+"/"+(S.rota.param||""):ativa;
+  if(chave!==ultimaRotaFluida){
+    ultimaRotaFluida=chave;
+    conteudo=conteudo.replace('<main class="wrap"','<main data-cena-fluido class="wrap tela-entra"')
+      .replace('<main class="entrada"','<main data-cena-fluido class="entrada tela-entra"');
+  }
   $("#root").innerHTML=(S.demo?'<div class="demo-banner">Dados de exemplo — nada aqui é seu de verdade.<button data-acao="sair-demo">Sair do exemplo</button></div>':"")+
     navHTML(ativa)+conteudo+RODAPE;
   ligarAcoesGlobais();
+  requestAnimationFrame(()=>marcarImagensProntas());
 }
 function ligarAcoesGlobais(){
   $$("[data-acao='registrar']").forEach(b=>b.onclick=e=>{e.preventDefault();abrirRegistrar()});
@@ -7702,7 +7811,7 @@ const lerComoDataURL=arq=>new Promise((ok,erro)=>{const r=new FileReader();r.onl
    fora do topo, o arrasto não briga: só assume com scrollTop no topo. */
 const FOLHA_LIMIAR=110;
 function folhaDecisao(dy,vy){return dy>FOLHA_LIMIAR||(dy>36&&vy>0.55)?"fechar":"voltar"}
-const folhaMovimentoReduzido=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const folhaMovimentoReduzido=()=>matchMedia("(prefers-reduced-motion: reduce)").matches||document.body.classList.contains("no-anim");
 let folhaTimer=null,folhaTravouCorpo=false,folhaOverflowAntes="";
 function folhaTravarCorpo(){
   if(folhaTravouCorpo)return;
@@ -7723,6 +7832,7 @@ function abrirFolha(html){
   scrim.addEventListener("click",e=>{if(e.target.id==="scrim")fecharFolha()});
   document.addEventListener("keydown",escFecha);
   ligarGestoFolha(scrim,folha);
+  marcarImagensProntas(folha);
   requestAnimationFrame(()=>requestAnimationFrame(()=>scrim.classList.add("aberto")));
 }
 function escFecha(e){if(e.key==="Escape")fecharFolha()}
@@ -7735,10 +7845,10 @@ function fecharFolha(){
   folhaDestravarCorpo();
   if(folhaMovimentoReduzido()||!folha){$("#overlay").innerHTML="";return}
   folha.classList.remove("arrastando","voltando");
-  folha.style.transform="translateY(105%)";
+  folha.style.transform="";
   scrim.classList.remove("aberto");
   clearTimeout(folhaTimer);
-  folhaTimer=setTimeout(()=>{if($("#scrim")===scrim)$("#overlay").innerHTML="";folhaTimer=null},400);
+  folhaTimer=setTimeout(()=>{if($("#scrim")===scrim)$("#overlay").innerHTML="";folhaTimer=null},460);
 }
 function ligarGestoFolha(scrim,folha){
   let ativo=false,assumiu=false,x0=0,y0=0,dy=0,pontos=[],daAlca=false;
