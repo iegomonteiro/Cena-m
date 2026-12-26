@@ -199,6 +199,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .intro-wall::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 70% at 50% 88%,rgba(245,181,68,.14),transparent 60%),linear-gradient(to bottom,rgba(11,14,19,.42),transparent 34%,transparent 55%,var(--bg) 98%);animation:intro-flicker 3.6s ease both;z-index:2}
 @keyframes intro-flicker{0%{opacity:.25}8%{opacity:.9}13%{opacity:.45}19%{opacity:1}26%{opacity:.7}34%,100%{opacity:1}}
 .intro-copy{position:relative;display:flex;flex-direction:column;gap:14px}
+.entrada-espaco{flex:1}
 .intro-glow{position:absolute;left:50%;top:-46px;width:min(420px,100vw);height:220px;transform:translateX(-50%);background:radial-gradient(50% 50% at 50% 50%,rgba(245,181,68,.16),transparent 70%);pointer-events:none;opacity:0;animation:intro-glow-in 2.2s ease .45s both}
 @keyframes intro-glow-in{from{opacity:0}to{opacity:1}}
 .entrada .brand-big{display:flex;align-items:center;gap:.32em;font:800 clamp(40px,11vw,56px)/1 Inter,system-ui,sans-serif;letter-spacing:.14em;margin-top:6px}
@@ -224,6 +225,13 @@ footer.site a{color:var(--soft);font-weight:600}
 .intro-track,.intro-poster,.intro-wall::after,.intro-glow,.entrada .brand-big .corner-l,.entrada .brand-big .corner-r,.entrada .brand-big .letters span,.entrada h1,.intro-status,.intro-status .dot,.intro-progress,.intro-progress i{animation:none!important}
 .intro-poster,.entrada .brand-big .corner,.entrada .brand-big .letters span,.entrada h1,.intro-status,.intro-progress{opacity:1}
 .intro-progress i{width:100%}.intro-glow{opacity:1}
+}
+/* intro animada só no celular: no desktop a abertura cai direto no conteúdo */
+@media(min-width:900px){
+.intro-wall,.intro-glow{display:none}
+.entrada{justify-content:center}
+.entrada-espaco{flex:0 0 10px}
+.entrada .brand-big .corner,.entrada .brand-big .letters span,.entrada h1{animation:none;opacity:1}
 }
 /* início */
 .home-head{display:flex;flex-direction:column;gap:20px}
@@ -899,7 +907,7 @@ body.no-anim .pessoa-esqueleto{animation:none}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao></div>
+<div id="root" data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -6394,7 +6402,7 @@ function telaEntrada(){
   let modo="entrar";
   const desenhar=()=>{
     $("#root").innerHTML='<main class="entrada">'+cabecalhoEntrada()+
-      '<div style="flex:1"></div><div id="auth-erro"></div>'+
+      '<div class="entrada-espaco"></div><div id="auth-erro"></div>'+
       (modo==="cadastro"?'<input class="input" id="auth-nome" type="text" placeholder="Seu nome" autocomplete="name" aria-label="Seu nome">':"")+
       '<input class="input" id="auth-email" type="email" placeholder="seu@email.com" autocomplete="email" aria-label="E-mail">'+
       '<input class="input" id="auth-senha" type="password" placeholder="Senha" autocomplete="'+(modo==="cadastro"?"new-password":"current-password")+'" aria-label="Senha">'+
@@ -6456,7 +6464,7 @@ function traduzirErroAuth(e){
 function telaNovaSenha(){
   document.body.classList.remove("has-nav");
   $("#root").innerHTML='<main class="entrada">'+cabecalhoEntrada()+
-    '<div style="flex:1"></div><div id="auth-erro"></div>'+
+    '<div class="entrada-espaco"></div><div id="auth-erro"></div>'+
     '<p class="small muted" style="text-align:center">Escolhe a senha nova da sua conta.</p>'+
     '<input class="input" id="nova-senha" type="password" placeholder="Senha nova" autocomplete="new-password" aria-label="Senha nova">'+
     '<button class="btn btn-amber" id="nova-senha-salvar">Salvar senha nova</button>'+
@@ -9050,10 +9058,16 @@ async function importarCSV(arquivo){
 /* ================= início do app ================= */
 async function boot(){
   if(!sb){telaEntrada();return}
-  $("#root").innerHTML='<main class="entrada" id="intro-cena">'+cabecalhoEntrada()+
-    '<div class="intro-status" role="status"><span class="dot" aria-hidden="true"></span><span id="intro-status-texto">Acendendo o projetor…</span></div>'+
-    '<div class="intro-progress" aria-hidden="true"><i></i></div></main>';
-  const introReduzida=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const introDesktop=matchMedia("(min-width: 900px)").matches;
+  if(introDesktop){
+    $("#root").innerHTML='<main class="entrada" data-intro-so-celular>'+
+      '<div class="intro-status" role="status" style="opacity:1;animation:none"><span class="dot" aria-hidden="true" style="animation:none"></span><span>Carregando…</span></div></main>';
+  }else{
+    $("#root").innerHTML='<main class="entrada" id="intro-cena">'+cabecalhoEntrada()+
+      '<div class="intro-status" role="status"><span class="dot" aria-hidden="true"></span><span id="intro-status-texto">Acendendo o projetor…</span></div>'+
+      '<div class="intro-progress" aria-hidden="true"><i></i></div></main>';
+  }
+  const introReduzida=introDesktop||matchMedia("(prefers-reduced-motion: reduce)").matches;
   let introPulou=false,introPronta=introReduzida;
   const introTimer=setTimeout(()=>{introPronta=true},introReduzida?0:2600);
   const introEl=$("#intro-cena");
