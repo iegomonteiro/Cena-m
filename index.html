@@ -276,6 +276,8 @@ footer.site a{color:var(--soft);font-weight:600}
 .nota-ext-rt{padding-left:8px}
 .nota-ext-rt svg{flex:none}
 .nota-ext-rt .nota-ext-nome{color:var(--muted);font-weight:600;font-size:12px}
+.nota-ext-tmdb{display:none}
+.nota-ext-tmdb .nota-ext-tag{background:#0D253F;color:#90CEA1}
 .rec-motivos{display:flex;flex-direction:column;gap:6px}
 .rec-motivos li{font-size:14px;color:var(--soft)}
 .rec-acoes{display:flex;flex-direction:column;gap:10px}
@@ -870,13 +872,29 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .pagina-estreita{width:min(820px,100%);margin-inline:auto}
   .trailer-box{max-width:820px}
   .fileira-row{grid-auto-columns:15.5%}
-  /* obra no desktop: capa/título/notas à esquerda, ações à direita */
-  .film-hero{display:grid;grid-template-columns:minmax(0,1fr) 440px;grid-template-areas:"cabeca acoes" "notas acoes";column-gap:48px;align-items:start}
-  .film-head{grid-area:cabeca}
-  .film-head .poster{width:210px}
-  .film-notas-faixa{grid-area:notas;max-width:none}
-  .film-actions{grid-area:acoes;max-width:none;margin-top:4px}
+  /* obra no desktop — A · Palco (protótipo cena-obra-desktop aprovado):
+     grade única alinhada, capa à esquerda e título/meta/notas/ações
+     empilhados na mesma coluna à direita, nada flutuando solto */
+  .film-hero{display:grid;grid-template-columns:220px minmax(0,760px);grid-template-areas:"capa titulo" "capa notas" "capa acoes";column-gap:40px;row-gap:16px;align-items:start;justify-content:center}
+  .film-hero.com-faixa{padding-top:104px}
+  .film-backdrop.faixa{height:470px}
+  .film-head{display:contents}
+  .film-head .poster{grid-area:capa;width:220px}
+  .film-head-txt{grid-area:titulo;align-self:start;padding-top:6px}
+  .film-meta .meta-tmdb,.film-meta .sep:has(+.meta-tmdb){display:none}
+  .film-hero .film-notas-faixa{grid-area:notas;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;margin-top:0;max-width:none}
+  .film-notas-faixa #filme-notas{display:contents}
+  .film-notas-faixa .notas-ext,.film-notas-faixa .notas-ext.duas{display:flex;flex-wrap:wrap;gap:8px}
+  .film-notas-faixa .nota-ext{justify-content:center;min-height:34px;white-space:nowrap;background:rgba(23,29,39,.72)}
+  .nota-ext-tmdb{display:inline-flex}
+  .film-sua-nota{min-height:34px;padding:4px 14px}
+  .film-sua-nota .rotulo{margin-left:2px}
+  .film-actions{grid-area:acoes;max-width:none;margin-top:2px;background:rgba(23,29,39,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .sinopse-txt{max-width:820px}
+  .film-aba-corpo[data-aba="sinopse"]{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);column-gap:40px;align-items:start}
+  .film-aba-corpo[data-aba="sinopse"] .trailer-box{max-width:none;margin:0}
+  .film-aba-corpo[data-aba="sinopse"] .sinopse-txt{max-width:none}
+  .tabs,.film-aba-corpo,.film-sessoes-wrap{width:min(1020px,100%);margin-inline:auto}
   .trailer-box{margin-inline:auto}
   .cast-row{flex-wrap:wrap;overflow-x:visible}
   .sessoes-lista{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
@@ -7356,7 +7374,7 @@ async function telaFilme(id,tipo){
       filme.vote_average?"TMDB "+fmtNota(Math.round(filme.vote_average*10)/10):null]
     :[filme.year,filme.director?"dir. "+filme.director:null,filme.runtime?fmtDur(filme.runtime):null,
       filme.vote_average?"TMDB "+fmtNota(Math.round(filme.vote_average*10)/10):null]).filter(Boolean);
-  const meta=metaPartes.map(parte=>'<span>'+esc(parte)+'</span>').join('<span class="sep" aria-hidden="true">·</span>');
+  const meta=metaPartes.map(parte=>'<span'+(parte.startsWith("TMDB ")?' class="meta-tmdb"':"")+'>'+esc(parte)+'</span>').join('<span class="sep" aria-hidden="true">·</span>');
   let abaHTML="";
   if(filmeAba==="elenco"){
     const direcao=(filme.director_people||[]).filter(c=>c.id);
@@ -7403,14 +7421,16 @@ async function telaFilme(id,tipo){
           '<button class="icon-btn" data-excluir="'+e.id+'" aria-label="Excluir registro">×</button></div>';
       }).join("")+"</div></section>"
     :"";
-  casca("buscar",'<main class="wrap"><div class="film-hero'+(backdrop?" com-faixa":"")+'" data-obra-desktop '+(backdrop?"data-fundo-faixa data-fundo-opaco data-fundo-blur data-fundo-alternativo data-fundo-blur-leve":"data-fundo-reserva")+'>'+
+  casca("buscar",'<main class="wrap"><div class="film-hero'+(backdrop?" com-faixa":"")+'" data-obra-desktop data-obra-palco '+(backdrop?"data-fundo-faixa data-fundo-opaco data-fundo-blur data-fundo-alternativo data-fundo-blur-leve":"data-fundo-reserva")+'>'+
     (backdrop?'<div class="film-backdrop faixa" aria-hidden="true"><img src="'+esc(backdrop)+'" srcset="'+esc(backdropSrcset)+'" sizes="(min-width:900px) 900px, 390px" alt="" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest(\'.film-hero\').classList.remove(\'com-faixa\');this.parentElement.remove()"></div>'
       :"")+
-    '<div class="film-head" data-cabecalho-uniforme>'+posterHTML(filme,"",{prioridade:true,sizes:"(min-width:900px) 210px, 112px"})+
+    '<div class="film-head" data-cabecalho-uniforme>'+posterHTML(filme,"",{prioridade:true,sizes:"(min-width:900px) 220px, 112px"})+
     '<div class="film-head-txt"><h1 class="'+tituloClasse(filme.title).trim()+'">'+esc(filme.title)+"</h1>"+
     '<p class="film-meta">'+meta+"</p>"+
     "</div></div>"+
-    '<div class="film-notas-faixa"><div id="filme-notas"></div>'+
+    '<div class="film-notas-faixa">'+
+    (filme.vote_average?'<span class="nota-ext nota-ext-tmdb" title="Nota no TMDB"><span class="nota-ext-tag">TMDB</span>'+fmtNota(Math.round(filme.vote_average*10)/10)+"</span>":"")+
+    '<div id="filme-notas"></div>'+
     (ultima?.rating!=null?'<p class="film-sua-nota"><b>'+fmtNota(ultima.rating)+'<span>/10</span></b>'+starsHTML(ultima.rating,18)+'<span class="rotulo">sua nota</span></p>':"")+
     "</div>"+
     '<div class="film-actions" data-acoes-cartao>'+
@@ -7433,8 +7453,8 @@ async function telaFilme(id,tipo){
     "</div></div>"+
     '<div class="tabs" role="tablist">'+[["sinopse","Sinopse"],["elenco","Elenco"],["onde","Onde ver"]]
       .map(([id2,l])=>'<button role="tab" class="'+(filmeAba===id2?"on":"")+'" data-aba-filme="'+id2+'">'+l+"</button>").join("")+"</div>"+
-    '<div style="padding:24px 0 8px">'+abaHTML+"</div>"+
-    '<div class="stack" style="gap:28px;margin-top:20px">'+sessoes+"</div></main>");
+    '<div class="film-aba-corpo" data-aba="'+filmeAba+'" style="padding:24px 0 8px">'+abaHTML+"</div>"+
+    '<div class="stack film-sessoes-wrap" style="gap:28px;margin-top:20px">'+sessoes+"</div></main>");
   $$("[data-aba-filme]").forEach(b=>b.onclick=()=>{filmeAba=b.dataset.abaFilme;telaFilme(id,tipo)});
   $$("[data-elenco-pessoa]").forEach(b=>{
     b.addEventListener("pointerdown",()=>{
