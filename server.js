@@ -7,6 +7,7 @@
 // é validada por título e ano de lançamento antes de valer — o P1258
 // às vezes aponta pra outra obra, e remake tem o mesmo título.
 const http = require('http');
+const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 
@@ -43,11 +44,11 @@ function cacheSet(chave, v) {
 
 async function buscarTexto(url, timeoutMs) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs || 10000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs || 6000);
   try {
     const r = await fetch(url, {
       signal: ctrl.signal, redirect: 'follow',
-      headers: { 'User-Agent': UA, 'Accept': 'text/html,application/json' }
+      headers: { 'User-Agent': UA, 'Accept': 'text/html,application/json', 'Accept-Encoding': 'gzip, deflate, br' }
     });
     return { status: r.status, url: r.url, texto: r.ok ? await r.text() : '' };
   } finally { clearTimeout(timer); }
@@ -120,56 +121,73 @@ async function candidatosWikidata(qid) {
   } catch { return []; }
 }
 
-async function consensoRT({ tipo, titulo, ano, wikidata }) {
-  const chave = 'rt:' + tipo + ':' + normalizarTitulo(titulo) + ':' + (ano || '');
+const consensoEmVoo = new Map();
+async function consensoRT(args) {
+  const chave = 'rt:' + args.tipo + ':' + normalizarTitulo(args.titulo) + ':' + (args.ano || '');
   const hit = cacheGet(chave, 7 * 24 * 3600e3);
   if (hit !== undefined) return hit;
+  if (consensoEmVoo.has(chave)) return consensoEmVoo.get(chave);
+  const promessa = buscarConsensoRT(args, chave);
+  consensoEmVoo.set(chave, promessa);
+  try { return await promessa; } finally { consensoEmVoo.delete(chave); }
+}
 
+async function buscarConsensoRT({ tipo, titulo, ano, wikidata }, chave) {
   const prefixo = tipo === 'tv' ? 'tv' : 'm';
   const slug = slugTitulo(titulo);
-  const tentativas = [];
-  const add = (caminho, fonte) => {
-    if (caminho && !tentativas.some(t => t.caminho === caminho))
-      tentativas.push({ caminho, fonte });
-  };
-  // 1) Identificador confiável do Wikidata, do mesmo tipo da obra.
-  for (const v of await candidatosWikidata(wikidata))
-    if (v.startsWith(prefixo + '/')) add(v, 'wikidata');
-  // 2) Reserva: slug do título original, com ano primeiro (remake).
-  if (slug && ano) add(prefixo + '/' + slug + '_' + ano, 'slug-ano');
-  if (slug) add(prefixo + '/' + slug, 'slug');
+  // Candidatas em paralelo: slug sai já, sem esperar o Wikidata.
+  // A prioridade continua wikidata > slug-ano > slug na escolha.
+  const promessaWiki = candidatosWikidata(wikidata);
+  const caminhosSlug = [];
+  if (slug && ano) caminhosSlug.push({ caminho: prefixo + '/' + slug + '_' + ano, fonte: 'slug-ano', prioridade: 1 });
+  if (slug) caminhosSlug.push({ caminho: prefixo + '/' + slug, fonte: 'slug', prioridade: 2 });
 
-  let resultado = null;
-  for (const t of tentativas) {
+  async function tentar(t) {
     // Série: o consenso mora na página da temporada; a principal não tem.
     const caminhos = tipo === 'tv' ? [t.caminho + '/s01', t.caminho] : [t.caminho];
     for (const caminho of caminhos) {
-      let pagina;
       try {
         const r = await buscarTexto('https://www.rottentomatoes.com/' + caminho);
         if (r.status !== 200 || !r.texto) continue;
-        pagina = lerPaginaRT(r.texto);
-        pagina.url = r.url;
+        const pagina = lerPaginaRT(r.texto);
+        if (!paginaConfere(pagina, titulo, ano, tipo)) continue;
+        return {
+          encontrado: Boolean(pagina.consenso),
+          consenso: pagina.consenso || null,
+          sentimento: pagina.sentimento,
+          tituloRT: pagina.titulo,
+          anoRT: pagina.ano,
+          temporada: /\/s\d+$/.test(caminho) ? 1 : null,
+          url: 'https://www.rottentomatoes.com/' + t.caminho,
+          fonte: t.fonte, prioridade: t.prioridade
+        };
       } catch { continue; }
-      if (!paginaConfere(pagina, titulo, ano, tipo)) continue;
-      // Página certa. Com consenso, acabou. Sem consenso, guarda como
-      // estado honesto mas segue tentando os outros candidatos da
-      // MESMA obra (ex.: slug com hífen sem temporada x com underline).
-      const achado = {
-        encontrado: Boolean(pagina.consenso),
-        consenso: pagina.consenso || null,
-        sentimento: pagina.sentimento,
-        tituloRT: pagina.titulo,
-        anoRT: pagina.ano,
-        temporada: /\/s\d+$/.test(caminho) ? 1 : null,
-        url: 'https://www.rottentomatoes.com/' + t.caminho,
-        fonte: t.fonte
-      };
-      if (achado.encontrado) { resultado = achado; break; }
-      if (!resultado) resultado = achado;
     }
-    if (resultado && resultado.encontrado) break;
+    return null;
   }
+
+  const promessasSlug = caminhosSlug.map(tentar);
+  const valoresWiki = await promessaWiki;
+  const tentativasWiki = [];
+  for (const v of valoresWiki)
+    if (v.startsWith(prefixo + '/') && !caminhosSlug.some(t => t.caminho === v))
+      tentativasWiki.push({ caminho: v, fonte: 'wikidata', prioridade: 0 });
+  // Corrida: a primeira candidata VALIDADA com consenso vence — não
+  // espera a candidata lenta (slug sem ano costuma demorar no 404).
+  // Sem consenso em nenhuma, aí sim espera todas para o estado honesto.
+  const todas = [...tentativasWiki.map(tentar), ...promessasSlug];
+  let resultado = await new Promise(resolve => {
+    let restantes = todas.length;
+    const achados = [];
+    if (!restantes) return resolve(null);
+    for (const p of todas) p.then(a => {
+      if (a) achados.push(a);
+      if (a && a.encontrado) return resolve(a);
+      if (--restantes === 0)
+        resolve(achados.sort((x, y) => x.prioridade - y.prioridade)[0] || null);
+    }, () => { if (--restantes === 0) resolve(achados[0] || null); });
+  });
+  if (resultado) delete resultado.prioridade;
   if (!resultado) resultado = { encontrado: false, consenso: null, url: null };
   // Achou: cache de 7 dias. Não achou: 1 dia, pode entrar depois.
   cache.set(chave, { t: Date.now() - (resultado.encontrado ? 0 : 6 * 24 * 3600e3), v: resultado });
@@ -177,22 +195,34 @@ async function consensoRT({ tipo, titulo, ano, wikidata }) {
   return resultado;
 }
 
-function json(res, code, obj) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
-  res.end(JSON.stringify(obj));
+function json(req, res, code, obj, cacheSegundos) {
+  const corpo = Buffer.from(JSON.stringify(obj));
+  const headers = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': cacheSegundos ? 'public, max-age=' + cacheSegundos : 'no-store',
+    'Access-Control-Allow-Origin': '*'
+  };
+  if (corpo.length > 512 && /gzip/.test(req.headers['accept-encoding'] || '')) {
+    headers['Content-Encoding'] = 'gzip';
+    res.writeHead(code, headers);
+    return res.end(zlib.gzipSync(corpo));
+  }
+  res.writeHead(code, headers);
+  res.end(corpo);
 }
 
 const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://localhost');
-    if (u.pathname === '/healthz') return json(res, 200, { ok: true, app: 'cena' });
+    if (u.pathname === '/healthz') return json(req, res, 200, { ok: true, app: 'cena' });
     if (u.pathname === '/api/rt-consenso') {
       const tipo = u.searchParams.get('tipo') === 'tv' ? 'tv' : 'movie';
       const titulo = (u.searchParams.get('titulo') || '').trim().slice(0, 200);
       const ano = Number(u.searchParams.get('ano')) || null;
       const wikidata = (u.searchParams.get('wikidata') || '').trim();
-      if (!titulo) return json(res, 400, { error: 'titulo obrigatorio' });
-      return json(res, 200, await consensoRT({ tipo, titulo, ano, wikidata }));
+      if (!titulo) return json(req, res, 400, { error: 'titulo obrigatorio' });
+      const dados = await consensoRT({ tipo, titulo, ano, wikidata });
+      return json(req, res, 200, dados, dados.encontrado ? 7 * 24 * 3600 : 3600);
     }
     const file = u.pathname === '/' ? '/index.html' : u.pathname;
     if (!PUBLICOS.has(file) || !fs.existsSync(path.join(DIR, file))) {
@@ -207,7 +237,7 @@ const server = http.createServer(async (req, res) => {
     });
     fs.createReadStream(path.join(DIR, file)).pipe(res);
   } catch (e) {
-    json(res, 502, { error: 'consenso indisponivel', detail: String(e && e.message || e) });
+    json(req, res, 502, { error: 'consenso indisponivel', detail: String(e && e.message || e) });
   }
 });
 

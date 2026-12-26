@@ -29,6 +29,7 @@ const CONFIG = {
 </script>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://api.themoviedb.org">
+<link rel="preconnect" href="https://cena-consenso.onrender.com">
 <link rel="dns-prefetch" href="https://image.tmdb.org">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -394,6 +395,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .rt-consenso-txt{font-size:16px;line-height:1.55;color:var(--text);margin-top:16px}
 .rt-consenso-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
 .rt-consenso-acoes .btn{flex:1;min-width:140px}
+.rt-esqueleto{margin-top:16px;display:grid;gap:8px}.rt-esqueleto span{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--surface) 25%,var(--border) 50%,var(--surface) 75%);background-size:200% 100%;animation:rtBrilho 1.2s infinite}.rt-esqueleto span:nth-child(2){width:92%}.rt-esqueleto span:nth-child(3){width:64%}@keyframes rtBrilho{to{background-position:-200% 0}}
 .rec-motivos{display:flex;flex-direction:column;gap:6px}
 .rec-motivos li{font-size:14px;color:var(--soft)}
 .rec-acoes{display:flex;flex-direction:column;gap:10px}
@@ -1320,7 +1322,7 @@ body.no-anim .sheet{opacity:1}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -2502,8 +2504,15 @@ async function preencherNotas(el,filme){
   if(!notas||!el.isConnected)return;
   el.innerHTML=notasHTML(notas);
   const tomate=el.querySelector("[data-tomate-consenso]");
-  if(tomate&&notas.rt!=null)
+  if(tomate&&notas.rt!=null){
     tomate.addEventListener("click",e=>{e.stopPropagation();abrirConsensoRT(filme,notas.rt)});
+    // Pré-busca em segundo plano: preencherNotas só é chamado na obra
+    // aberta, folha de recomendação, Pra hoje e notícia em foco —
+    // nunca na grade. O toque no tomate só mostra, sem esperar rede.
+    const pre=()=>prebuscarConsensoRT(filme);
+    if("requestIdleCallback" in window)requestIdleCallback(pre,{timeout:1500});
+    else setTimeout(pre,60);
+  }
 }
 
 /* ================= consenso da crítica (Rotten Tomatoes) =================
@@ -2524,26 +2533,44 @@ function gravarCacheConsenso(chave,dados){
     localStorage.setItem(RT_CONSENSO_CACHE,JSON.stringify(c));
   }catch(e){}
 }
+const consensoEmVoo=new Map();
 async function buscarConsensoRT(filme){
   const chave=chaveDe(filme);
   const emCache=lerCacheConsenso()[chave];
   if(emCache&&Date.now()-emCache.quando<(emCache.dados?.encontrado?30*864e5:864e5))
     return emCache.dados;
-  let wikidata=filme.wikidata_id||"";
-  if(!wikidata){
-    try{
-      const ext=await tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/external_ids");
-      wikidata=ext?.wikidata_id||"";
-      if(wikidata)filme.wikidata_id=wikidata;
-    }catch(e){}
-  }
-  const q=new URLSearchParams({tipo:tipoDe(filme),
-    titulo:filme.original_title||filme.title||"",ano:filme.year||"",wikidata});
-  const r=await fetch("https://cena-consenso.onrender.com/api/rt-consenso?"+q);
-  if(!r.ok)throw new Error("consenso "+r.status);
-  const dados=await r.json();
-  gravarCacheConsenso(chave,dados);
-  return dados;
+  if(consensoEmVoo.has(chave))return consensoEmVoo.get(chave);
+  const promessa=(async()=>{
+    let wikidata=filme.wikidata_id||"";
+    if(!wikidata){
+      try{
+        const ext=await tmdb("/"+tipoDe(filme)+"/"+filme.tmdb_id+"/external_ids");
+        wikidata=ext?.wikidata_id||"";
+        if(wikidata)filme.wikidata_id=wikidata;
+      }catch(e){}
+    }
+    const q=new URLSearchParams({tipo:tipoDe(filme),
+      titulo:filme.original_title||filme.title||"",ano:filme.year||"",wikidata});
+    const r=await fetch("https://cena-consenso.onrender.com/api/rt-consenso?"+q);
+    if(!r.ok)throw new Error("consenso "+r.status);
+    const dados=await r.json();
+    // Tradução junto da pré-busca e guardada com o consenso: o toque
+    // não espera nem a rede nem o tradutor.
+    if(dados?.encontrado&&dados.consenso){
+      try{
+        const t=await traduzirTexto(dados.consenso,
+          {nomesExtras:[filme.title,filme.original_title]});
+        if(t&&t!==dados.consenso)dados.traduzido=t;
+      }catch(e){}
+    }
+    gravarCacheConsenso(chave,dados);
+    return dados;
+  })();
+  consensoEmVoo.set(chave,promessa);
+  try{return await promessa}finally{consensoEmVoo.delete(chave)}
+}
+function prebuscarConsensoRT(filme){
+  buscarConsensoRT(filme).catch(()=>{});
 }
 async function abrirConsensoRT(filme,rt){
   const titulo=filme.title||filme.original_title||"";
@@ -2553,7 +2580,7 @@ async function abrirConsensoRT(filme,rt){
     tomateSVG(rt>=60).replace('width="17" height="17"','width="34" height="34"')+rt+'%</span>'+
     '<span class="rt-consenso-rotulo">'+rotuloPredominante(rt)+'<br>Rotten Tomatoes</span></div>';
   abrirFolha('<h2 style="margin-top:2px">'+esc(titulo)+'</h2>'+cab+
-    '<p class="small muted" id="rt-consenso-corpo" style="margin-top:16px">Buscando o consenso da crítica…</p>');
+    '<div class="rt-esqueleto" id="rt-consenso-corpo" aria-label="Buscando o consenso da crítica"><span></span><span></span><span></span></div>');
   let dados=null;
   try{dados=await buscarConsensoRT(filme)}catch(e){}
   const corpo=$("#rt-consenso-corpo");
@@ -2566,8 +2593,9 @@ async function abrirConsensoRT(filme,rt){
     return;
   }
   const original=dados.consenso;
-  let traduzido=null;
-  try{traduzido=await traduzirTexto(original,{nomesExtras:[titulo,filme.original_title]})}catch(e){}
+  let traduzido=dados.traduzido||null;
+  if(!traduzido)
+    try{traduzido=await traduzirTexto(original,{nomesExtras:[titulo,filme.original_title]})}catch(e){}
   if(!corpo.isConnected)return;
   const mostrarTraduzido=Boolean(traduzido&&traduzido!==original);
   corpo.outerHTML='<p class="rt-consenso-txt" id="rt-consenso-txt">'+esc(mostrarTraduzido?traduzido:original)+'</p>'+
