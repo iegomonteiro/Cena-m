@@ -862,6 +862,15 @@ body.no-anim .pessoa-esqueleto{animation:none}
   .home-head .row{display:none}
   .home-head{gap:0}
   .perfil-atalhos{display:none}
+  /* controles com respiro no desktop: segmentado contido em vez de
+     esticado de ponta a ponta (tópicos, busca, estante, recomendados) */
+  .seg{width:min(480px,100%)}
+  /* página do tópico: filtro, ordenar e esconder separados, sem colar */
+  .topico-pagina .seg{width:min(420px,100%)}
+  #topico-corpo{display:flex;flex-direction:column;gap:18px}
+  .topico-ordenar{gap:14px}
+  .topico-select{flex:0 1 300px;width:300px;max-width:300px}
+  #topico-esconder{margin-left:auto;min-height:40px;padding:0 16px}
 }
 /* ===== amizade ===== */
 .amigo-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(242,239,233,.07)}
@@ -6151,7 +6160,7 @@ async function telaTopico(id){
   }
   const estado=topicosEstado.detalhe;
   const seguindo=segueTopico(def.id);
-  casca("topicos",'<main class="wrap"><div class="stack topico-pagina" data-topicos data-topico="'+esc(def.id)+'" style="gap:16px">'+
+  casca("topicos",'<main class="wrap"><div class="stack topico-pagina" data-topicos data-topico-respiro data-topico="'+esc(def.id)+'" style="gap:16px">'+
     '<header><p class="small muted"><a href="#/topicos">← Tópicos</a></p>'+
     '<div style="display:flex;align-items:flex-start;gap:12px;margin-top:8px">'+
     '<div style="flex:1;min-width:0"><h1 class="page-title">'+esc(def.titulo)+"</h1>"+
