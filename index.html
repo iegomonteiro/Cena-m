@@ -366,7 +366,7 @@ footer.site a{color:var(--soft);font-weight:600}
 .noticia-folha-foto{aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--surface2);display:flex}
 .noticia-folha-foto img{width:100%;height:100%;object-fit:cover;display:block}
 .noticia-titulo{display:block;font-weight:700;font-size:15px;line-height:1.35;margin:3px 0 4px}
-.stream-selo{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 9px 3px 4px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.02em;border:1px solid var(--line);color:var(--soft);background:var(--surface2);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stream-selo{display:inline-flex;align-items:center;gap:6px;height:26px;margin-top:6px;padding:3px 9px 3px 4px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.02em;border:1px solid var(--line);color:var(--soft);background:var(--surface2);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stream-selo img{width:18px;height:18px;border-radius:5px;object-fit:cover;flex:none}
 .stream-selo .stream-ini{width:18px;height:18px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--surface);color:var(--amber);font-size:10px;font-weight:800}
 .stream-chegou{color:#7EE2A8;border-color:rgba(126,226,168,.4);background:rgba(126,226,168,.08)}
@@ -426,16 +426,18 @@ footer.site a{color:var(--soft);font-weight:600}
 .cast{flex:none;width:92px;display:flex;flex-direction:column;gap:6px;text-align:left;color:var(--text);padding:0}
 .cast .ph{width:92px;height:92px;border-radius:14px;object-fit:cover;background:var(--surface)}
 .cast .ph-fallback{width:92px;height:92px;border-radius:14px;background:var(--surface);display:flex;align-items:center;justify-content:center;font:500 26px Inter,system-ui,sans-serif;color:var(--muted)}
-/* onde assistir: selos com logo do provedor */
-.prov-grupos{display:flex;flex-direction:column;gap:12px}
+/* onde assistir: grade uniforme de provedores, mesmo tamanho em toda superfície */
+.prov-grupos{display:flex;flex-direction:column;gap:14px}
 .prov-grupo-rotulo{font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted);margin-bottom:7px}
-.prov-selos{display:flex;flex-wrap:wrap;gap:8px}
-.prov-selo{max-width:100%;display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid rgba(242,239,233,.07);border-radius:12px;padding:5px 11px 5px 5px;min-width:0}
-.prov-logo-wrap{position:relative;width:30px;height:30px;flex:none}
-.prov-logo-wrap img{position:absolute;inset:0;width:30px;height:30px;border-radius:8px;object-fit:cover;background:var(--surface2)}
-.prov-selo .prov-ini{width:30px;height:30px;border-radius:8px;flex:none;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--amber)}
-.prov-selo .prov-nome{font-size:13px;font-weight:600;line-height:1.2}
-.prov-selo .prov-nota{display:block;font-size:11px;color:var(--muted);font-weight:500;line-height:1.2}
+.prov-selos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:900px){.prov-selos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.prov-selo{height:52px;display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid rgba(242,239,233,.07);border-radius:12px;padding:6px 10px 6px 6px;min-width:0;overflow:hidden}
+.prov-logo-wrap{position:relative;width:32px;height:32px;flex:none}
+.prov-logo-wrap img{position:absolute;inset:0;width:32px;height:32px;border-radius:8px;object-fit:cover;background:var(--surface2)}
+.prov-selo .prov-ini{width:32px;height:32px;border-radius:8px;flex:none;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--amber)}
+.prov-txt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.prov-selo .prov-nome{display:block;font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prov-selo .prov-nota{display:block;font-size:11px;color:var(--muted);font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prov-cinema{background:rgba(245,181,68,.12);border-color:rgba(245,181,68,.45)}
 .prov-cinema .prov-ini{background:var(--amber);color:var(--bg)}
 .session{display:flex;gap:14px;padding:14px;background:var(--surface);border-radius:16px;align-items:flex-start}
@@ -2970,41 +2972,65 @@ function escolherHoje(clima,tempo,companhia,excluidos,sorteio){
 /* ===== onde assistir: logos, grupos e cinema (TMDB/JustWatch, BR) ===== */
 const PROV_TTL=30*60000;
 const provCache=new Map();
-const ALIAS_PROVEDOR={"max":"HBO Max","amazon prime video":"Prime Video","google play movies":"Google TV","google play":"Google TV","apple tv plus":"Apple TV+","apple tv+":"Apple TV+","paramount plus":"Paramount+","disney plus":"Disney+"};
+const ALIAS_PROVEDOR={"max":"HBO Max","hbo max":"HBO Max","amazon prime video":"Prime Video","amazon video":"Prime Video","prime video":"Prime Video","google play movies":"Google TV","google play":"Google TV","apple tv plus":"Apple TV+","apple tv+":"Apple TV+","paramount plus":"Paramount+","disney plus":"Disney+","star plus":"Star+"};
+/* família: variantes do mesmo serviço viram um cartão só, com a variante na nota */
+const FAMILIA_PROVEDOR=[
+  [/^claro\s*(video|tv\+|tv plus|tv)?$/i,"Claro"],
+  [/^globoplay(\s*\+\s*canais.*)?$/i,"Globoplay"],
+  [/^telecine(\s*play)?$/i,"Telecine"],
+  [/^paramount\+?\s*presents.*$/i,"Paramount+"]
+];
 function baseProvedor(nome){
-  let n=String(nome||"").trim(),via=null;
-  const m=n.match(/^(.*?)\s+(Amazon|Apple TV|Roku)\s+Channel$/i);
-  if(m){n=m[1].trim();via="também via "+m[2]}
+  let n=String(nome||"").trim(),via=null,variante=null;
+  const canal=n.match(/^(.*?)\s+(Amazon|Apple TV|Roku|Claro)\s+Channel$/i);
+  if(canal){n=canal[1].trim();via="via "+canal[2]}
+  const ads=n.match(/^(.*?)\s+(basic\s+)?with ads$/i);
+  if(ads){n=ads[1].trim();variante="com anúncios"}
   const alias=ALIAS_PROVEDOR[n.toLowerCase()];
   if(alias)n=alias;
-  return {nome:n,via};
+  for(const [re,familia] of FAMILIA_PROVEDOR){
+    if(re.test(n)){
+      if(n.toLowerCase()!==familia.toLowerCase())variante=n.replace(/^claro\s*/i,"").toLowerCase()||variante;
+      n=familia;break;
+    }
+  }
+  return {nome:n,via,variante};
 }
 function agruparProvedores(prov){
   if(!prov)return null;
   const grupos=[];
-  const montar=(listas)=>{
+  const montar=(listas,notaPadrao)=>{
     const mapa=new Map();
     listas.forEach(([lista,nota])=>{
       (lista||[]).forEach(pr=>{
         if(!pr?.provider_name)return;
-        const {nome,via}=baseProvedor(pr.provider_name);
+        const {nome,via,variante}=baseProvedor(pr.provider_name);
         const chave=nome.toLowerCase();
-        const atual=mapa.get(chave)||{nome,logo:pr.logo_path||null,notas:new Set(),ordem:pr.display_priority??99};
-        if(!atual.logo&&pr.logo_path)atual.logo=pr.logo_path;
+        const atual=mapa.get(chave)||{nome,logo:null,notas:new Set(),variantes:new Set(),vias:new Set(),direto:false,ordem:pr.display_priority??99};
+        /* logo do serviço direto vence o do canal */
+        if(pr.logo_path&&(!atual.logo||!via))atual.logo=pr.logo_path;
         atual.ordem=Math.min(atual.ordem,pr.display_priority??99);
         if(nota)atual.notas.add(nota);
-        if(via)atual.notas.add(via);
+        if(variante)atual.variantes.add(variante);
+        if(via)atual.vias.add(via);else atual.direto=true;
         mapa.set(chave,atual);
       });
     });
-    return [...mapa.values()].sort((a,b)=>a.ordem-b.ordem)
-      .map(i=>({nome:i.nome,logo:i.logo,nota:[...i.notas].join(" · ")||null}));
+    return [...mapa.values()]
+      .sort((a,b)=>a.ordem-b.ordem||a.nome.localeCompare(b.nome,"pt-BR"))
+      .map(i=>{
+        const partes=[...i.notas];
+        if(i.variantes.size)partes.push([...i.variantes].join(" e "));
+        /* via canal só aparece se não houver o serviço direto */
+        if(!i.direto&&i.vias.size)partes.push([...i.vias].join(" e "));
+        return {nome:i.nome,logo:i.logo,nota:partes.join(" · ")||notaPadrao};
+      });
   };
-  const streaming=montar([[prov.flatrate,null]]);
+  const streaming=montar([[prov.flatrate,null]],"assinatura");
   if(streaming.length)grupos.push({chave:"streaming",rotulo:"No streaming",itens:streaming});
-  const gratis=montar([[prov.free,null],[prov.ads,"com anúncios"]]);
-  if(gratis.length)grupos.push({chave:"gratis",rotulo:"Grátis com anúncios",itens:gratis});
-  const vod=montar([[prov.rent,"alugar"],[prov.buy,"comprar"]])
+  const gratis=montar([[prov.free,"grátis"],[prov.ads,"com anúncios"]],"grátis");
+  if(gratis.length)grupos.push({chave:"gratis",rotulo:"Grátis",itens:gratis});
+  const vod=montar([[prov.rent,"alugar"],[prov.buy,"comprar"]],"alugar ou comprar")
     .map(i=>({...i,nota:i.nota==="alugar · comprar"||i.nota==="comprar · alugar"?"alugar ou comprar":i.nota}));
   if(vod.length)grupos.push({chave:"vod",rotulo:"Alugar ou comprar",itens:vod});
   return grupos;
@@ -3014,20 +3040,20 @@ function seloProvedorHTML(item){
   const logo=item.logo
     ?'<span class="prov-logo-wrap">'+ini+'<img src="'+IMG+"w92"+esc(item.logo)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>'
     :ini;
-  return '<span class="prov-selo">'+logo+'<span><span class="prov-nome">'+esc(item.nome)+"</span>"+
-    (item.nota?'<span class="prov-nota">'+esc(item.nota)+"</span>":"")+"</span></span>";
+  return '<span class="prov-selo">'+logo+'<span class="prov-txt"><span class="prov-nome">'+esc(item.nome)+"</span>"+
+    '<span class="prov-nota">'+esc(item.nota||"assinatura")+"</span></span></span>";
 }
 const ICONE_CINEMA='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v14M17 5v14"/></svg>';
 function provedoresHTML(prov,noCinema){
   const grupos=agruparProvedores(prov);
   if(grupos===null&&!noCinema)
-    return '<p class="small muted" data-provedores-logo>Onde assistir no Brasil: ainda sem informação no TMDB.</p>';
-  let html='<div class="prov-grupos" data-provedores-logo>';
+    return '<p class="small muted" data-provedores-logo data-streaming-uniforme>Onde assistir no Brasil: ainda sem informação no TMDB.</p>';
+  let html='<div class="prov-grupos" data-provedores-logo data-streaming-uniforme>';
   if(noCinema)
     html+='<div><p class="prov-grupo-rotulo">No cinema</p><div class="prov-selos">'+
       '<span class="prov-selo prov-cinema"><span class="prov-ini">'+ICONE_CINEMA+'</span>'+
-      '<span><span class="prov-nome">No cinema agora</span>'+
-      '<span class="prov-nota">em cartaz no Brasil</span></span></span></div></div>';
+      '<span class="prov-txt"><span class="prov-nome">Em cartaz</span>'+
+      '<span class="prov-nota">cinemas no Brasil</span></span></span></div></div>';
   (grupos||[]).forEach(g=>{
     html+='<div><p class="prov-grupo-rotulo">'+g.rotulo+'</p><div class="prov-selos">'+
       g.itens.map(seloProvedorHTML).join("")+"</div></div>";
@@ -3675,13 +3701,15 @@ function gerarAvisosCandidatos(candidatos,hoje,baseline,primeira){
       else if(d<=0&&d>=-30)
         empurrar(c,"digital",rotuloOrigem+"Acabou de sair em mídia digital.",c.datas.digital);
     }
-    const novosStreaming=streaming.filter(n=>!(antes.streaming||[]).includes(n));
+    const antesStreaming=(antes.streaming||[]).map(n=>baseProvedor(n).nome);
+    const novosStreaming=streaming.filter(n=>!antesStreaming.includes(n));
     if(novosStreaming.length&&(!primeira||c.origem!=="favorito")&&atuais<14){
       atuais++;
       empurrar(c,"streaming",rotuloOrigem+(primeira?"Já está no streaming: ":"Chegou ao streaming: ")+
         novosStreaming.slice(0,2).join(" e ")+".",novosStreaming[0]);
     }else if(!c.datas?.digital){
-      const novosVod=vod.filter(n=>!(antes.vod||[]).includes(n));
+      const antesVod=(antes.vod||[]).map(n=>baseProvedor(n).nome);
+      const novosVod=vod.filter(n=>!antesVod.includes(n));
       if(novosVod.length&&(!primeira||c.origem!=="favorito")&&atuais<14){
         atuais++;
         empurrar(c,"vod",rotuloOrigem+(primeira?"Já está em VOD: ":"Chegou ao VOD: ")+
@@ -5330,7 +5358,7 @@ async function preencherNoticiaOnde(n){
   if(!el.isConnected)return;
   const itens=citados.map(nome=>({...servicoComLogo(nome,catalogo),nota:null}));
   if(!itens.length)return;
-  el.innerHTML='<div class="prov-grupos" data-provedores-logo><div>'+
+  el.innerHTML='<div class="prov-grupos" data-provedores-logo data-streaming-uniforme><div>'+
     '<p class="prov-grupo-rotulo">Serviço citado na notícia</p>'+
     '<div class="prov-selos">'+itens.map(seloProvedorHTML).join("")+"</div></div></div>";
 }
