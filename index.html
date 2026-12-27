@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
+<html lang="pt-BR" data-franquia-na-sinopse data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -177,10 +177,17 @@ body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
 .topico-nome{font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:break-word;text-wrap:balance}
 .topico-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topico-selos{display:flex;gap:6px;flex-wrap:wrap}
-/* franquias: entrada low profile na obra, pagina focada na saga */
-.franquia-faixa{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 10px;border:1px solid rgba(242,239,233,.1);border-radius:99px;font-size:12.5px;color:var(--muted);max-width:100%}
-.franquia-faixa b{color:var(--soft);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.franquia-faixa:active{transform:scale(.98)}
+/* franquias: entrada low profile embaixo da sinopse, pagina focada na saga */
+.franquia-sinopse{display:flex;align-items:center;gap:14px;margin-top:22px;padding:14px 16px;background:var(--surface);border:1px solid rgba(242,239,233,.07);border-radius:var(--r-card);color:var(--text);max-width:680px}
+.franquia-sinopse:active{transform:scale(.99)}
+.franquia-sinopse .poster{width:42px;flex:none;border-radius:7px;box-shadow:none}
+.franquia-sinopse-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.franquia-sinopse-rotulo{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.franquia-sinopse-nome{font-weight:700;font-size:15.5px;line-height:1.35;overflow-wrap:break-word;text-wrap:balance}
+.franquia-sinopse-meta{font-size:12.5px;color:var(--muted);line-height:1.45}
+.franquia-sinopse-meta:empty{display:none}
+.franquia-sinopse-seta{flex:none;color:var(--muted);font-size:20px;line-height:1}
+@media(min-width:900px){.franquia-sinopse{max-width:none}}
 .franquia-pagina{max-width:900px;margin:0 auto;width:100%}
 .franquia-cab{display:flex;gap:16px;align-items:flex-end;margin-top:8px}
 .franquia-capa{width:92px;flex:none}
@@ -7471,6 +7478,31 @@ function resumoFranquia(partes){
     anoIni:anos.length?Math.min(...anos):null,anoFim:anos.length?Math.max(...anos):null,
     faltam:lancados.filter(f=>{const e=estadoNaFranquia(f);return !e.visto&&!e.quero})};
 }
+/* faixa discreta embaixo da sinopse: nome inteiro, meta entra depois
+   sem segurar a tela (a busca ja deixa a pagina da franquia pronta) */
+function franquiaSinopseHTML(filme){
+  const c=filme.colecao;
+  if(!c?.id)return "";
+  const capa=c.poster_path?posterHTML({tmdb_id:0,media_type:"movie",title:c.name,poster_path:c.poster_path},"",{sizes:"42px"}):"";
+  return '<a class="franquia-sinopse" data-franquia-na-sinopse href="#/franquia/'+c.id+
+    '" aria-label="Ver a franquia '+esc(c.name)+'">'+capa+
+    '<span class="franquia-sinopse-txt"><span class="franquia-sinopse-rotulo">Parte da franquia</span>'+
+    '<span class="franquia-sinopse-nome">'+esc(c.name)+'</span>'+
+    '<span class="franquia-sinopse-meta" id="franquia-sinopse-meta"></span></span>'+
+    '<span class="franquia-sinopse-seta" aria-hidden="true">›</span></a>';
+}
+async function preencherFranquiaSinopse(filme){
+  const meta=$("#franquia-sinopse-meta");
+  if(!meta||!filme.colecao?.id||S.demo)return;
+  try{
+    const fr=await buscarFranquia(filme.colecao.id);
+    if(!meta.isConnected)return;
+    const r=resumoFranquia(fr.partes);
+    meta.textContent=r.total+" filme"+(r.total===1?"":"s")+
+      (r.anoIni?" · "+r.anoIni+(r.anoFim&&r.anoFim!==r.anoIni?"–"+r.anoFim:""):"")+
+      (r.lancados?" · "+r.vistos+" de "+r.lancados+" assistidos":"");
+  }catch(e){/* faixa segue so com o nome */}
+}
 async function telaFranquia(id){
   if(!id){ir("topicos");return}
   casca("topicos",'<main class="wrap"><div class="grid-posters">'+'<div class="skel"></div>'.repeat(3)+"</div></main>");
@@ -9144,13 +9176,14 @@ async function telaFilme(id,tipo){
       :'<div id="filme-onde"><p class="small muted">Procurando onde assistir…</p></div>'+
         '<p class="tiny muted" style="margin-top:14px">Disponibilidade no Brasil segundo o TMDB/JustWatch, atualizada ao abrir e pode mudar.</p>';
   }else{
-    abaHTML=trailerHTML(filme)+'<p class="sinopse-txt">'+esc(filme.overview||"Sinopse não informada em português na fonte.")+"</p>"+
+    abaHTML=trailerHTML(filme)+'<div class="sinopse-coluna"><p class="sinopse-txt">'+esc(filme.overview||"Sinopse não informada em português na fonte.")+"</p>"+
+      (ehSerie?"":franquiaSinopseHTML(filme))+
       (ehSerie&&(filme.seasons||filme.episodes)
         ?'<p class="small muted" style="margin-top:14px">'+
           [filme.seasons?filme.seasons+" temporada"+(filme.seasons===1?"":"s"):null,
            filme.episodes?filme.episodes+" episódios no total":null].filter(Boolean).join(" · ")+
           " — informação da fonte, sem marcar episódio por aqui.</p>":"")+
-      (filme.genres?.length?'<div class="chips generos-sinopse" style="margin-top:16px">'+filme.genres.map(g=>'<span class="chip">'+esc(g.name)+"</span>").join("")+"</div>":"");
+      (filme.genres?.length?'<div class="chips generos-sinopse" style="margin-top:16px">'+filme.genres.map(g=>'<span class="chip">'+esc(g.name)+"</span>").join("")+"</div>":"")+"</div>";
   }
   const sessoes=entradas.length
     ?'<section class="sec"><h2>'+(ehSerie?"Seu registro":"Suas sessões")+'</h2><div class="sessoes-lista">'+
@@ -9177,7 +9210,6 @@ async function telaFilme(id,tipo){
     '<h1 class="'+tituloClasse(filme.title).trim()+'">'+esc(filme.title)+"</h1>"+
     '<p class="film-meta">'+meta+"</p>"+
     (filme.genres?.length?'<div class="film-generos">'+filme.genres.map(g=>'<span class="chip">'+esc(g.name)+"</span>").join("")+"</div>":"")+
-    (!ehSerie&&filme.colecao?.id?'<a class="franquia-faixa" href="#/franquia/'+filme.colecao.id+'" aria-label="Ver a franquia '+esc(filme.colecao.name)+'">Parte de <b>'+esc(filme.colecao.name)+'</b><span aria-hidden="true">›</span></a>':"")+
     "</div></div>"+
     '<div class="film-notas-faixa">'+
     '<div id="filme-notas"></div>'+
@@ -9244,6 +9276,7 @@ async function telaFilme(id,tipo){
     hero.prepend(div);
   });
   if(filmeAba==="onde"&&!S.demo)preencherOnde($("#filme-onde"),filme);
+  if(filmeAba==="sinopse"&&!ehSerie)preencherFranquiaSinopse(filme);
   preencherNotas($("#filme-notas"),filme);
   $("#f-registrar").onclick=()=>{
     if(!ehSerie){abrirRegistrar(filme);return}
