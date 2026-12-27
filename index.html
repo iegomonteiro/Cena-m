@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
+<html lang="pt-BR" data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -177,6 +177,30 @@ body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
 .topico-nome{font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:break-word;text-wrap:balance}
 .topico-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topico-selos{display:flex;gap:6px;flex-wrap:wrap}
+/* franquias: entrada low profile na obra, pagina focada na saga */
+.franquia-faixa{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 10px;border:1px solid rgba(242,239,233,.1);border-radius:99px;font-size:12.5px;color:var(--muted);max-width:100%}
+.franquia-faixa b{color:var(--soft);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.franquia-faixa:active{transform:scale(.98)}
+.franquia-pagina{max-width:900px;margin:0 auto;width:100%}
+.franquia-cab{display:flex;gap:16px;align-items:flex-end;margin-top:8px}
+.franquia-capa{width:92px;flex:none}
+.franquia-cab-txt{min-width:0;flex:1}
+.franquia-nome{font:800 24px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+.franquia-meta{margin-top:6px;font-size:13px;color:var(--muted);line-height:1.5}
+.franquia-barra{height:5px;border-radius:99px;background:rgba(242,239,233,.12);margin-top:12px;overflow:hidden}
+.franquia-barra i{display:block;height:100%;border-radius:99px;background:var(--amber)}
+.franquia-sobre{margin-top:16px;font-size:14px;line-height:1.6;color:var(--soft)}
+.franquia-acoes{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.franquia-selo{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;border:1px solid rgba(242,239,233,.16);color:var(--soft);white-space:nowrap}
+.franquia-selo.visto{color:var(--amber);border-color:rgba(245,184,61,.45)}
+.franquia-selo.quero{color:var(--soft)}
+.franquia-lista{display:flex;flex-direction:column;gap:10px}
+.franquia-card{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid rgba(242,239,233,.06);border-radius:var(--r-card);padding:12px;min-width:0}
+.franquia-card .poster{width:48px;flex:none}
+.franquia-card-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.franquia-card-nome{font-weight:700;font-size:15px;line-height:1.3;text-wrap:balance}
+.franquia-card-meta{font-size:12.5px;color:var(--muted);line-height:1.45}
+@media(min-width:700px){.franquia-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.franquia-capa{width:118px}.franquia-nome{font-size:30px}}
 .topico-selo{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--soft)}
 .topico-selo.favorito{color:var(--accent);border-color:var(--accent)}
 .topico-selo.visto{color:var(--muted)}
@@ -2587,6 +2611,9 @@ function normalizarObra(m,tipo){
     director_people:directorPeople.length?directorPeople:(m.director_people||[]),
     director:directors[0]||m.director||"",
     imdb_id:m.imdb_id||m.external_ids?.imdb_id||null,wikidata_id:m.external_ids?.wikidata_id||null,
+    colecao:m.belongs_to_collection?{id:m.belongs_to_collection.id,name:m.belongs_to_collection.name||"",
+      poster_path:m.belongs_to_collection.poster_path||null,backdrop_path:m.belongs_to_collection.backdrop_path||null}
+      :(m.colecao||null),
     cast:(m.credits?.cast||[]).slice(0,14).map(c=>({id:c.id||null,name:c.name,character:c.character||"",profile_path:c.profile_path||null}))
   };
 }
@@ -2919,6 +2946,7 @@ function snapshot(f){
     genres:f.genres||[],genre_ids:f.genre_ids||[],
     vote_average:f.vote_average??null,vote_count:f.vote_count||0,directors:f.directors||(f.director?[f.director]:[]),director:f.director||"",
     director_people:(f.director_people||[]).slice(0,4).map(c=>({id:c.id||null,name:c.name,profile_path:c.profile_path||null,role:c.role||"Direção"})),
+    colecao:f.colecao||null,
     cast:(f.cast||[]).slice(0,8).map(c=>({id:c.id||null,name:c.name,character:c.character||"",profile_path:c.profile_path||null}))};
 }
 function capaURL(filme,tamanho){
@@ -7399,6 +7427,149 @@ function cartaoTopicoHTML(def){
     '<button type="button" class="chip topico-seguir'+(seguindo?" on":"")+'" data-seguir-topico="'+esc(def.id)+
     '" aria-pressed="'+seguindo+'">'+(seguindo?"Seguindo":"Seguir")+"</button></span></article>";
 }
+
+/* ================= franquias / sagas =================
+   Colecao real do TMDB (belongs_to_collection, so filme). O foco e
+   mostrar a saga: capas em ordem, onde ele esta nela. Avaliar e
+   detalhe que ja existe na pagina de cada obra. */
+const franquiaCache=new Map();
+async function buscarFranquia(id){
+  if(franquiaCache.has(id))return franquiaCache.get(id);
+  const promessa=(async()=>{
+    const c=await tmdb("/collection/"+id);
+    const partes=(c.parts||[]).map(m=>normalizarObra(m,"movie"))
+      .sort((a,b)=>String(a.release_date||"9999").localeCompare(String(b.release_date||"9999")));
+    return {id:c.id,name:c.name||"Franquia",overview:c.overview||"",
+      poster_path:c.poster_path||null,backdrop_path:c.backdrop_path||null,partes};
+  })();
+  franquiaCache.set(id,promessa);
+  promessa.catch(()=>franquiaCache.delete(id));
+  return promessa;
+}
+function estadoNaFranquia(filme){
+  const entradas=entradasDaObra(filme.tmdb_id,"movie");
+  const comNota=entradas.find(e=>e.rating!=null);
+  return {visto:entradas.length>0,nota:comNota?comNota.rating:null,
+    favorito:Boolean(favoritoPos(filme.tmdb_id,"movie")),
+    quero:noQueroVer(filme.tmdb_id,"movie")};
+}
+function seloFranquiaHTML(filme){
+  const e=estadoNaFranquia(filme);
+  if(e.favorito)return '<span class="franquia-selo visto">Favorito</span>';
+  if(e.visto)return '<span class="franquia-selo visto">Já vi'+(e.nota!=null?" · "+fmtNota(e.nota):"")+"</span>";
+  if(e.quero)return '<span class="franquia-selo quero">No Quero ver</span>';
+  if(!obraJaLancou(filme))return '<span class="franquia-selo">Em breve</span>';
+  return "";
+}
+function resumoFranquia(partes){
+  const lancados=partes.filter(f=>obraJaLancou(f));
+  const vistos=lancados.filter(f=>estadoNaFranquia(f).visto);
+  const notas=partes.map(f=>estadoNaFranquia(f).nota).filter(n=>n!=null);
+  const anos=partes.map(f=>f.year).filter(Boolean);
+  return {total:partes.length,lancados:lancados.length,vistos:vistos.length,
+    media:notas.length?notas.reduce((a,b)=>a+b,0)/notas.length:null,
+    anoIni:anos.length?Math.min(...anos):null,anoFim:anos.length?Math.max(...anos):null,
+    faltam:lancados.filter(f=>{const e=estadoNaFranquia(f);return !e.visto&&!e.quero})};
+}
+async function telaFranquia(id){
+  if(!id){ir("topicos");return}
+  casca("topicos",'<main class="wrap"><div class="grid-posters">'+'<div class="skel"></div>'.repeat(3)+"</div></main>");
+  let fr;
+  try{fr=await buscarFranquia(id)}
+  catch(e){
+    casca("topicos",'<main class="wrap"><div class="notice"><strong>Franquia não encontrada</strong>'+
+      '<p class="small muted">A fonte não devolveu essa coleção agora. Tenta de novo em instantes.</p></div></main>');
+    return;
+  }
+  const r=resumoFranquia(fr.partes);
+  const pct=r.lancados?Math.round(100*r.vistos/r.lancados):0;
+  const capa=fr.poster_path?{tmdb_id:0,media_type:"movie",title:fr.name,poster_path:fr.poster_path,year:r.anoIni}:null;
+  casca("topicos",'<main class="wrap"><div class="franquia-pagina" data-franquias>'+
+    '<div class="franquia-cab">'+
+    (capa?'<div class="franquia-capa">'+posterHTML(capa,"",{prioridade:true,sizes:"118px"})+"</div>":"")+
+    '<div class="franquia-cab-txt"><h1 class="franquia-nome">'+esc(fr.name)+"</h1>"+
+    '<p class="franquia-meta">'+r.total+" filme"+(r.total===1?"":"s")+
+      (r.anoIni?" · "+r.anoIni+(r.anoFim&&r.anoFim!==r.anoIni?"–"+r.anoFim:""):"")+
+      "<br>"+r.vistos+" de "+r.lancados+" assistidos"+
+      (r.media!=null?" · sua média "+fmtNota(Math.round(r.media*10)/10):"")+"</p>"+
+    (r.lancados?'<div class="franquia-barra" role="img" aria-label="'+pct+'% da franquia assistida"><i style="width:'+pct+'%"></i></div>':"")+
+    "</div></div>"+
+    (fr.overview?'<p class="franquia-sobre">'+esc(fr.overview)+"</p>":"")+
+    (r.faltam.length
+      ?'<div class="franquia-acoes"><button class="btn btn-ghost" id="franquia-quero" style="min-height:40px;font-size:13.5px">'+
+        ICON.bookmark+"Adicionar os "+r.faltam.length+" que faltam ao Quero ver</button></div>"
+      :(r.lancados&&r.vistos===r.lancados
+        ?'<p class="small muted" style="margin-top:16px">Você já viu a franquia inteira.</p>':""))+
+    '<section class="sec"><h2>Em ordem de lançamento</h2><div class="grid-posters">'+
+    fr.partes.map((f,i)=>posterLink(f,{meta:esc(f.year||"")+" "+seloFranquiaHTML(f)},
+      {prioridade:i<6})).join("")+
+    "</div></section></div></main>");
+  const btn=$("#franquia-quero");
+  if(btn)btn.onclick=async()=>{
+    btn.disabled=true;
+    try{
+      for(const f of r.faltam)await alternarQueroVer(f);
+      toast(r.faltam.length+" filme"+(r.faltam.length===1?"":"s")+" no Quero ver");
+      telaFranquia(id);
+    }catch(err){toast("Não deu: "+err.message);btn.disabled=false}
+  };
+}
+/* descoberta discreta em Topicos: colecoes reais das obras dele,
+   favoritos primeiro; sem inventar franquia nenhuma */
+async function preencherFranquiasDescoberta(){
+  const caixa=$("#franquias-descoberta");
+  if(!caixa||S.demo)return;
+  const sementes=[],vistosSeed=new Set();
+  const empurrar=(filme,favorito)=>{
+    if(!filme||tipoDe(filme)!=="movie")return;
+    const k=chaveDe(filme);
+    if(vistosSeed.has(k))return;
+    vistosSeed.add(k);sementes.push({filme,favorito});
+  };
+  S.favorites.forEach(f=>empurrar(filmeDe(f),true));
+  [...S.diary].sort((a,b)=>((b.rating||0)-(a.rating||0)))
+    .forEach(e=>{if((e.rating>=8||e.liked))empurrar(filmeDe(e),false)});
+  S.diary.forEach(e=>empurrar(filmeDe(e),false));
+  const lote=sementes.slice(0,24);
+  if(!lote.length)return;
+  const porColecao=new Map();
+  for(let i=0;i<lote.length;i+=6){
+    const detalhes=await Promise.all(lote.slice(i,i+6).map(async s=>{
+      const f=s.filme.colecao? s.filme : await detalhesObra(s.filme.tmdb_id,"movie").catch(()=>null);
+      return {s,colecao:f?.colecao||null};
+    }));
+    for(const {s,colecao} of detalhes){
+      if(!colecao?.id)continue;
+      const atual=porColecao.get(colecao.id)||{colecao,de:[],favorito:false};
+      atual.de.push(s.filme.title);atual.favorito=atual.favorito||s.favorito;
+      porColecao.set(colecao.id,atual);
+    }
+    if(!caixa.isConnected)return;
+  }
+  const candidatas=[...porColecao.values()]
+    .sort((a,b)=>(b.favorito-a.favorito)||(b.de.length-a.de.length)).slice(0,6);
+  if(!candidatas.length||!caixa.isConnected)return;
+  const cartoes=await Promise.all(candidatas.map(async c=>{
+    const fr=await buscarFranquia(c.colecao.id).catch(()=>null);
+    if(!fr||fr.partes.length<2)return "";
+    const r=resumoFranquia(fr.partes);
+    const motivo=c.favorito?"De um favorito seu: "+c.de[0]
+      :"Você já viu "+c.de[0];
+    const capa={tmdb_id:0,media_type:"movie",title:fr.name,
+      poster_path:fr.poster_path||fr.partes[0]?.poster_path||null,year:r.anoIni};
+    return '<a class="franquia-card" href="#/franquia/'+fr.id+'" aria-label="Ver a franquia '+esc(fr.name)+'">'+
+      posterHTML(capa,"",{sizes:"48px"})+
+      '<span class="franquia-card-txt"><span class="franquia-card-nome">'+esc(fr.name)+"</span>"+
+      '<span class="franquia-card-meta">'+r.vistos+" de "+r.lancados+" assistidos · "+r.total+" filmes"+
+      (r.media!=null?" · sua média "+fmtNota(Math.round(r.media*10)/10):"")+
+      "<br>"+esc(motivo)+"</span></span>"+
+      '<span aria-hidden="true" style="color:var(--muted)">›</span></a>';
+  }));
+  const html=cartoes.filter(Boolean).join("");
+  if(!html||!caixa.isConnected)return;
+  caixa.innerHTML='<section class="sec" style="margin-top:8px"><h2>Franquias do seu diário</h2>'+
+    '<div class="franquia-lista">'+html+"</div></section>";
+}
 async function telaTopicos(){
   await carregarGeneros();
   const defs=topicosDefs();
@@ -7425,7 +7596,10 @@ async function telaTopicos(){
        (topicosEstado.escopo==="seguindo"
          ?"Você ainda não segue nenhum tópico. Toque em Seguir num cartão e o sino avisa quando entrar título novo."
          :"Nenhum tópico nessa categoria. Limpa o filtro pra ver todos.")+"</p></div>")+
+    (topicosEstado.escopo==="todos"&&!topicosEstado.categoria
+      ?'<div id="franquias-descoberta"></div>':"")+
     "</div></main>");
+  preencherFranquiasDescoberta();
   $$("[data-topicos-escopo]").forEach(b=>b.onclick=()=>{
     topicosEstado.escopo=b.dataset.topicosEscopo;telaTopicos()});
   $("#topicos-filtros").onclick=()=>abrirFiltrosTopicos(defs);
@@ -7696,6 +7870,7 @@ async function renderInterno(){
     else if(r.nome==="recomendados")await telaRecomendados();
     else if(r.nome==="topicos")await telaTopicos();
     else if(r.nome==="topico")await telaTopico(r.param);
+    else if(r.nome==="franquia")await telaFranquia(Number(r.param));
     else if(r.nome==="amigos")await telaAmigos();
     else if(r.nome==="amigo")await telaAmigo(r.param);
     else if(r.nome==="noticias")await telaNoticias();
@@ -9002,6 +9177,7 @@ async function telaFilme(id,tipo){
     '<h1 class="'+tituloClasse(filme.title).trim()+'">'+esc(filme.title)+"</h1>"+
     '<p class="film-meta">'+meta+"</p>"+
     (filme.genres?.length?'<div class="film-generos">'+filme.genres.map(g=>'<span class="chip">'+esc(g.name)+"</span>").join("")+"</div>":"")+
+    (!ehSerie&&filme.colecao?.id?'<a class="franquia-faixa" href="#/franquia/'+filme.colecao.id+'" aria-label="Ver a franquia '+esc(filme.colecao.name)+'">Parte de <b>'+esc(filme.colecao.name)+'</b><span aria-hidden="true">›</span></a>':"")+
     "</div></div>"+
     '<div class="film-notas-faixa">'+
     '<div id="filme-notas"></div>'+
