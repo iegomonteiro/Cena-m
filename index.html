@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-franquia-na-sinopse data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
+<html lang="pt-BR" data-botao-folgado data-franquia-na-sinopse data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -197,7 +197,8 @@ body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
 .franquia-barra{height:5px;border-radius:99px;background:rgba(242,239,233,.12);margin-top:12px;overflow:hidden}
 .franquia-barra i{display:block;height:100%;border-radius:99px;background:var(--amber)}
 .franquia-sobre{margin-top:16px;font-size:14px;line-height:1.6;color:var(--soft)}
-.franquia-acoes{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.franquia-acoes{margin:28px 0 30px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.franquia-quero-btn{min-height:56px;padding:15px 30px;font-size:14.5px;line-height:1.4;max-width:100%}
 .franquia-selo{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;border:1px solid rgba(242,239,233,.16);color:var(--soft);white-space:nowrap}
 .franquia-selo.visto{color:var(--amber);border-color:rgba(245,184,61,.45)}
 .franquia-selo.quero{color:var(--soft)}
@@ -7528,10 +7529,10 @@ async function telaFranquia(id){
     "</div></div>"+
     (fr.overview?'<p class="franquia-sobre">'+esc(fr.overview)+"</p>":"")+
     (r.faltam.length
-      ?'<div class="franquia-acoes"><button class="btn btn-ghost" id="franquia-quero" style="min-height:40px;font-size:13.5px">'+
+      ?'<div class="franquia-acoes"><button class="btn btn-ghost franquia-quero-btn" id="franquia-quero">'+
         ICON.bookmark+"Adicionar os "+r.faltam.length+" que faltam ao Quero ver</button></div>"
       :(r.lancados&&r.vistos===r.lancados
-        ?'<p class="small muted" style="margin-top:16px">Você já viu a franquia inteira.</p>':""))+
+        ?'<p class="small muted" style="margin:28px 0 30px">Você já viu a franquia inteira.</p>':""))+
     '<section class="sec"><h2>Em ordem de lançamento</h2><div class="grid-posters">'+
     fr.partes.map((f,i)=>posterLink(f,{meta:esc(f.year||"")+" "+seloFranquiaHTML(f)},
       {prioridade:i<6})).join("")+
