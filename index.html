@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-quero-ver-ambar data-franquia-uniforme data-botao-folgado data-franquia-na-sinopse data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
+<html lang="pt-BR" data-streaming-linkado data-quero-ver-ambar data-franquia-uniforme data-botao-folgado data-franquia-na-sinopse data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -737,6 +737,7 @@ body.no-anim .ptr-global.girando .ptr-icone{animation:none}
 .prov-grupo-rotulo{font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted);margin-bottom:7px}
 .prov-selos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(min-width:900px){.prov-selos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+a.prov-selo{text-decoration:none;color:inherit;cursor:pointer}
 .prov-selo{height:52px;display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid rgba(242,239,233,.07);border-radius:12px;padding:6px 10px 6px 6px;min-width:0;overflow:hidden}
 .prov-logo-wrap{position:relative;width:32px;height:32px;flex:none}
 .prov-logo-wrap img{position:absolute;inset:0;width:32px;height:32px;border-radius:8px;object-fit:cover;background:var(--surface2)}
@@ -4250,13 +4251,46 @@ function agruparProvedores(prov){
   if(vod.length)grupos.push({chave:"vod",rotulo:"Alugar ou comprar",itens:vod});
   return grupos;
 }
-function seloProvedorHTML(item){
+const BUSCA_STREAMING={
+  "netflix":"https://www.netflix.com/search?q=",
+  "prime video":"https://www.primevideo.com/search/?phrase=",
+  "disney+":"https://www.disneyplus.com/search/",
+  "hbo max":"https://play.max.com/search?q=",
+  "max":"https://play.max.com/search?q=",
+  "apple tv+":"https://tv.apple.com/br/search?term=",
+  "apple tv":"https://tv.apple.com/br/search?term=",
+  "paramount+":"https://www.paramountplus.com/br/search/?q=",
+  "globoplay":"https://globoplay.globo.com/busca/?q=",
+  "telecine":"https://www.telecineplay.com.br/busca?q=",
+  "claro":"https://www.clarovideo.com/brasil/buscar/",
+  "mubi":"https://mubi.com/pt/br/search?query=",
+  "crunchyroll":"https://www.crunchyroll.com/pt-br/search?q=",
+  "google tv":"https://play.google.com/store/search?c=movies&q=",
+  "microsoft":"https://www.microsoft.com/pt-br/search/shop/movies?q=",
+  "youtube":"https://www.youtube.com/results?search_query=",
+  "star+":"https://www.starplus.com/search/",
+  "looke":"https://www.looke.com.br/busca/",
+  "pluto tv":"https://pluto.tv/br/search/details/",
+  "mercado play":"https://play.mercadolivre.com.br/buscar/",
+  "curiosity stream":"https://curiositystream.com/search/",
+  "filmbox+":"https://www.filmbox.com/search/",
+  "hayu":"https://www.hayu.com/search?q=",
+  "oldflix":"https://www.oldflix.com.br/busca?q=",
+  "belas artes à la carte":"https://www.belasartesalacarte.com.br/busca?q="
+};
+function seloProvedorHTML(item,titulo){
   const ini='<span class="prov-ini">'+esc((item.nome||"?")[0])+"</span>";
   const logo=item.logo
     ?'<span class="prov-logo-wrap">'+ini+'<img src="'+IMG+"w92"+esc(item.logo)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>'
     :ini;
-  return '<span class="prov-selo" title="'+esc(item.nome+(item.nota?" · "+item.nota:""))+'">'+logo+'<span class="prov-txt"><span class="prov-nome">'+esc(item.nome)+"</span>"+
-    '<span class="prov-nota">'+esc(item.nota||"assinatura")+"</span></span></span>";
+  const inner=logo+'<span class="prov-txt"><span class="prov-nome">'+esc(item.nome)+"</span>"+
+    '<span class="prov-nota">'+esc(item.nota||"assinatura")+"</span></span>";
+  const base=BUSCA_STREAMING[String(item.nome||"").toLowerCase()];
+  const tituloLimpo=String(titulo||"").trim();
+  if(base&&tituloLimpo)
+    return '<a class="prov-selo" href="'+esc(base+encodeURIComponent(tituloLimpo))+
+      '" target="_blank" rel="noopener" title="Buscar no '+esc(item.nome)+'">'+inner+"</a>";
+  return '<span class="prov-selo" title="'+esc(item.nome+(item.nota?" · "+item.nota:""))+'">'+inner+"</span>";
 }
 const ICONE_CINEMA='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v14M17 5v14"/></svg>';
 const MSG_ESTREIA_RECENTE="Estreou recentemente — o streaming no Brasil ainda não foi confirmado na fonte. O sino avisa quando constar.";
@@ -4275,7 +4309,7 @@ function provedoresHTML(prov,noCinema,filme){
       '<span class="prov-nota">cinemas no Brasil</span></span></span></div></div>';
   (grupos||[]).forEach(g=>{
     html+='<div><p class="prov-grupo-rotulo">'+g.rotulo+'</p><div class="prov-selos">'+
-      g.itens.map(seloProvedorHTML).join("")+"</div></div>";
+      g.itens.map(i=>seloProvedorHTML(i,filme?.title)).join("")+"</div></div>";
   });
   if(recenteSemStreaming&&!noCinema)
     html+='<p class="small muted" data-streaming-fresco>'+MSG_ESTREIA_RECENTE+"</p>";
@@ -6518,7 +6552,7 @@ async function preencherNoticiaOnde(n){
   if(!itens.length)return;
   el.innerHTML='<div class="prov-grupos" data-provedores-logo data-streaming-uniforme><div>'+
     '<p class="prov-grupo-rotulo">Serviço citado na notícia</p>'+
-    '<div class="prov-selos">'+itens.map(seloProvedorHTML).join("")+"</div></div></div>";
+    '<div class="prov-selos">'+itens.map(i=>seloProvedorHTML(i,n.filme?.title)).join("")+"</div></div></div>";
 }
 function ordenarStreaming(a,b){
   if(b.favorito!==a.favorito)return b.favorito-a.favorito;
@@ -8602,11 +8636,11 @@ function dicaOndeHTML(prov,filme){
       :grade("Onde assistir no Brasil",'<span class="dica-selo-vazio">Ainda sem informação no TMDB</span>');
   const streaming=grupos.find(g=>g.chave==="streaming")||grupos.find(g=>g.chave==="gratis");
   if(streaming)
-    return grade("Disponível em",streaming.itens.slice(0,2).map(seloProvedorHTML).join(""));
+    return grade("Disponível em",streaming.itens.slice(0,2).map(i=>seloProvedorHTML(i,filme?.title)).join(""));
   const vod=grupos.find(g=>g.chave==="vod");
   if(vod)
     return grade("Sem streaming por enquanto · alugar ou comprar",
-      vod.itens.slice(0,2).map(seloProvedorHTML).join(""));
+      vod.itens.slice(0,2).map(i=>seloProvedorHTML(i,filme?.title)).join(""));
   if(recenteSemStreaming)
     return grade("Estreou recentemente",
       '<span class="dica-selo-vazio" data-streaming-fresco>Streaming ainda não confirmado · sino avisa</span>');
