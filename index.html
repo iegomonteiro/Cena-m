@@ -548,13 +548,20 @@ footer.site a{color:var(--soft);font-weight:600}
 .ingresso-corpo.aberto .radar-poligono{animation:none}
 .ingresso-corpo .gosto-track span{width:var(--w)}
 }
-/* puxar pra atualizar (aba Notícias) */
+/* puxar pra recarregar (todas as abas principais) */
 .ptr{display:flex;align-items:center;justify-content:center;gap:10px;height:0;overflow:hidden;color:var(--muted);font-size:13px;font-weight:600;transition:height .3s cubic-bezier(.2,.8,.3,1)}
 .ptr.arrastando{transition:none}
 .ptr-icone{width:20px;height:20px;flex:none;border-radius:50%;border:2px solid var(--line);border-top-color:var(--amber);transform:rotate(var(--ptr-rot,0deg))}
 .ptr.girando .ptr-icone{animation:ptr-gira .8s linear infinite}
 @keyframes ptr-gira{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.ptr{transition:none}.ptr.girando .ptr-icone{animation:none}}
+.ptr-global{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);z-index:90;display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:99px;background:rgba(23,29,39,.96);border:1px solid var(--line);color:var(--soft);font-size:13px;font-weight:600;box-shadow:0 14px 34px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translate(-50%,-140%);transition:transform .3s cubic-bezier(.2,.8,.3,1),opacity .2s}
+.ptr-global.visivel{opacity:1}
+.ptr-global .ptr-icone{width:17px;height:17px}
+.ptr-global.girando .ptr-icone{animation:ptr-gira .8s linear infinite}
+@media(prefers-reduced-motion:reduce){.ptr-global{transition:none}.ptr-global.girando .ptr-icone{animation:none}}
+body.no-anim .ptr-global{transition:none}
+body.no-anim .ptr-global.girando .ptr-icone{animation:none}
 .noticias-lista{display:flex;flex-direction:column;gap:10px}
 .noticia-card{display:flex;gap:14px;align-items:center;padding:12px;background:var(--surface);border:1px solid rgba(242,239,233,.05);border-radius:16px;width:100%;color:var(--text)}
 .noticia-foto{width:96px;height:68px;flex:none;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#232C3D,#12161F);display:flex}
@@ -1417,7 +1424,7 @@ body.no-anim .cel-carimbo{opacity:1;transform:rotate(-11deg)}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido data-tomate-cobertura data-tomate-instantaneo data-celebracao-ingresso data-lista-bonita data-perfil-gosto-bonito></div>
+<div id="root" data-cena-fluido data-titulos-minimalistas data-desktop-centralizado data-desktop-capa-nitida data-obra-desktop data-home-sem-duplicar data-favoritos-menores data-conta-nova data-data-precisao data-intro-so-celular data-amizade-design data-dica-home data-dica-mobile data-dica-sem-futuro data-streaming-legal data-toast-bonito data-cards-uniformes data-frase-original data-sem-leitura data-noticias-sem-vazar data-streaming-fresco data-tomate-consenso data-tomate-rapido data-tomate-cobertura data-tomate-instantaneo data-celebracao-ingresso data-lista-bonita data-perfil-gosto-bonito data-consenso-confiavel data-atores-por-contagem data-puxar-recarrega></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
@@ -2452,8 +2459,8 @@ async function abrirPessoa(ator){
     const elI=slot("identidade");if(elI)elI.innerHTML="";
   }
 }
-/* Atores mais assistidos: ordem por favoritos/notas (mesmo peso do perfil
-   de gosto), número = projetos distintos reais no diário + favoritos. */
+/* Atores mais assistidos: ordem pela CONTAGEM de projetos distintos
+   (diário + favoritos), empate desempata por favoritos/notas. */
 function rankingAtores(obras){
   const mapa=new Map();
   (obras||[]).forEach(o=>{
@@ -2467,7 +2474,7 @@ function rankingAtores(obras){
     });
   });
   return [...mapa.values()]
-    .sort((a,b)=>(b.pontos-a.pontos)||(b.projetos.size-a.projetos.size))
+    .sort((a,b)=>(b.projetos.size-a.projetos.size)||(b.pontos-a.pontos))
     .slice(0,4).map(a=>[a.nome,a.projetos.size]);
 }
 async function preencherAtoresMaisAssistidos(el){
@@ -2496,7 +2503,7 @@ async function preencherAtoresMaisAssistidos(el){
   if(!ranking.length){el.remove();return}
   el.innerHTML='<h2 class="sec-label">Atores mais assistidos</h2><div>'+
     ranking.map(([nome,n])=>'<div class="rank-row"><span>'+esc(nome)+'</span><span class="muted">'+n+"</span></div>").join("")+
-    '</div><p class="tiny muted" style="margin-top:8px">Ordem pelos favoritos e pelas notas · número de projetos no diário e favoritos.</p>';
+    '</div><p class="tiny muted" style="margin-top:8px">Mais projetos primeiro · empate pelos favoritos e notas.</p>';
 }
 
 /* ================= TMDB ================= */
@@ -2705,6 +2712,33 @@ function gravarCacheConsenso(chave,dados){
     localStorage.setItem(RT_CONSENSO_CACHE,JSON.stringify(c));
   }catch(e){}
 }
+/* Cache compartilhado do consenso (tabela cena_rt_consenso):
+   leitura pública, escrita da conta logada. Sem login/demo, só
+   não usa — o serviço continua sendo a fonte. */
+async function lerConsensoCompartilhado(filme){
+  if(!sb||!filme.tmdb_id)return null;
+  const consulta=sb.from("cena_rt_consenso").select("*")
+    .eq("tmdb_id",filme.tmdb_id).eq("media_type",tipoDe(filme)).maybeSingle();
+  const {data}=await Promise.race([consulta,
+    new Promise(r=>setTimeout(()=>r({data:null}),4000))]);
+  if(!data)return null;
+  return {quando:new Date(data.updated_at).getTime(),dados:{
+    encontrado:Boolean(data.encontrado),consenso:data.consenso||null,
+    traduzido:data.traduzido||null,sentimento:data.sentimento||null,
+    tituloRT:data.titulo_rt||null,anoRT:data.ano_rt||null,
+    temporada:data.temporada||null,url:data.url||null}};
+}
+function gravarConsensoCompartilhado(filme,dados){
+  if(!sb||!S.user||!filme.tmdb_id||!dados)return;
+  sb.from("cena_rt_consenso").upsert({
+    tmdb_id:filme.tmdb_id,media_type:tipoDe(filme),
+    encontrado:Boolean(dados.encontrado&&dados.consenso),
+    consenso:dados.consenso||null,traduzido:dados.traduzido||null,
+    sentimento:dados.sentimento||null,titulo_rt:dados.tituloRT||null,
+    ano_rt:dados.anoRT||null,temporada:dados.temporada||null,
+    url:dados.url||null,updated_at:new Date().toISOString()
+  },{onConflict:"tmdb_id,media_type"}).then(()=>{},()=>{});
+}
 const consensoEmVoo=new Map();
 async function buscarConsensoRT(filme,forcar){
   const chave=chaveDe(filme);
@@ -2732,16 +2766,20 @@ async function buscarConsensoRT(filme,forcar){
       await Promise.all(pedidos);
     })();
     const pedir=async()=>{
-      const q=new URLSearchParams({tipo:tipoDe(filme),
+      const q=new URLSearchParams({tipo:tipoDe(filme),tmdb:filme.tmdb_id||"",
         titulo:filme.original_title||filme.title||"",
         tituloAlt:filme.title||"",tituloEN,ano:filme.year||"",wikidata});
-      // Teto de tempo com uma nova tentativa: serviço dormindo ou
-      // rede lenta não pode deixar a folha vazia para sempre.
+      // Um pedido paciente cobre o cold start inteiro do serviço
+      // gratuito (30-60s acordando): abortar aos 15s matava o
+      // pedido no meio do despertar e a nova tentativa recomeçava
+      // a fila — era a falha que o Iego via. Só erro de rede de
+      // verdade ganha segunda tentativa, com espera progressiva.
       let ultimoErro=null;
-      for(let tentativa=0;tentativa<2;tentativa++){
+      for(const [espera,teto] of [[0,75000],[3000,45000]]){
+        if(espera)await new Promise(r=>setTimeout(r,espera));
         try{
           const ctrl=new AbortController();
-          const relogio=setTimeout(()=>ctrl.abort(),15000);
+          const relogio=setTimeout(()=>ctrl.abort(),teto);
           try{
             const r=await fetch("https://cena-consenso.onrender.com/api/rt-consenso?"+q,
               {signal:ctrl.signal});
@@ -2752,6 +2790,22 @@ async function buscarConsensoRT(filme,forcar){
       }
       throw ultimoErro||new Error("consenso indisponível");
     };
+    // Cache compartilhado no Supabase primeiro: consenso é dado
+    // público do filme. Se qualquer conta já buscou esta obra, o
+    // toque responde daqui, mesmo com o serviço dormindo. Velho
+    // mas encontrado também responde já e refresca atrás.
+    const compartilhado=await lerConsensoCompartilhado(filme).catch(()=>null);
+    if(compartilhado){
+      const idade=Date.now()-compartilhado.quando;
+      const fresco=idade<(compartilhado.dados.encontrado?30*864e5:864e5);
+      if(fresco){gravarCacheConsenso(chave,compartilhado.dados);return compartilhado.dados}
+      if(compartilhado.dados.encontrado){
+        gravarCacheConsenso(chave,compartilhado.dados);
+        pedir().then(d=>{if(d?.encontrado){gravarCacheConsenso(chave,d);
+          gravarConsensoCompartilhado(filme,d)}}).catch(()=>{});
+        return compartilhado.dados;
+      }
+    }
     let dados=await pedir();
     if(!dados?.encontrado){
       const antes=wikidata+"|"+tituloEN;
@@ -2762,11 +2816,13 @@ async function buscarConsensoRT(filme,forcar){
       }
     }
     gravarCacheConsenso(chave,dados);
+    gravarConsensoCompartilhado(filme,dados);
     // Tradução em segundo plano, sem segurar exibição nem retorno:
     // a folha mostra o original na hora e troca quando chegar.
     if(dados?.encontrado&&dados.consenso&&!dados.traduzido)
       traduzirTexto(dados.consenso,{nomesExtras:[filme.title,filme.original_title]})
-        .then(t=>{if(t&&t!==dados.consenso){dados.traduzido=t;gravarCacheConsenso(chave,dados)}})
+        .then(t=>{if(t&&t!==dados.consenso){dados.traduzido=t;gravarCacheConsenso(chave,dados);
+          gravarConsensoCompartilhado(filme,dados)}})
         .catch(()=>{});
     return dados;
   })();
@@ -2787,7 +2843,12 @@ async function abrirConsensoRT(filme,rt){
     '<div id="rt-consenso-corpo"><p class="small muted" style="margin-top:16px">Buscando o consenso da crítica…</p>'+
     '<div class="rt-esqueleto" aria-label="Buscando o consenso da crítica"><span></span><span></span><span></span></div></div>');
   let dados=null,erroBusca=false;
+  const avisoAcordando=setTimeout(()=>{
+    const p=$("#rt-consenso-corpo p");
+    if(p)p.textContent="O serviço do consenso estava dormindo, acordando ele…";
+  },6000);
   try{dados=await buscarConsensoRT(filme)}catch(e){erroBusca=true}
+  finally{clearTimeout(avisoAcordando)}
   const corpo=$("#rt-consenso-corpo");
   if(!corpo)return;
   if(erroBusca){
@@ -6367,53 +6428,6 @@ async function carregarNoticias(forcar){
 const PTR_LIMIAR=64;
 const ptrResistencia=dy=>Math.min(110,Math.max(0,dy)*0.5);
 const ptrDecisao=distancia=>distancia>=PTR_LIMIAR?"atualizar":"voltar";
-function ligarPuxarNoticias(main,ptr){
-  if(!main||!ptr)return;
-  let ativo=false,assumiu=false,x0=0,y0=0,dist=0,atualizando=false;
-  const texto=ptr.querySelector("[data-ptr-texto]");
-  const recolher=()=>{ptr.classList.remove("arrastando","girando");ptr.style.height="0px"};
-  main.addEventListener("touchstart",e=>{
-    if(atualizando||$("#scrim")||window.scrollY>0)return;
-    const t=e.touches[0];if(!t)return;
-    ativo=true;assumiu=false;x0=t.clientX;y0=t.clientY;dist=0;
-  },{passive:true});
-  main.addEventListener("touchmove",e=>{
-    if(!ativo||atualizando)return;
-    const t=e.touches[0];if(!t)return;
-    const ddx=t.clientX-x0,ddy=t.clientY-y0;
-    if(!assumiu){
-      if(ddy<10||ddy<Math.abs(ddx))return;
-      if(window.scrollY>0||$("#scrim")){ativo=false;return}
-      assumiu=true;ptr.classList.add("arrastando");
-    }
-    if(e.cancelable)e.preventDefault();
-    dist=ptrResistencia(ddy);
-    ptr.style.height=dist+"px";
-    ptr.style.setProperty("--ptr-rot",(dist*3)+"deg");
-    if(texto)texto.textContent=ptrDecisao(dist)==="atualizar"?"Solte para atualizar":"Puxe para atualizar";
-  },{passive:false});
-  const soltar=async()=>{
-    if(!ativo)return;ativo=false;
-    if(!assumiu)return;assumiu=false;
-    ptr.classList.remove("arrastando");
-    if(ptrDecisao(dist)!=="atualizar"){recolher();return}
-    atualizando=true;
-    ptr.classList.add("girando");ptr.style.height="52px";
-    if(texto)texto.textContent="Atualizando…";
-    const filtroAntes=noticiasEstado.filtro;
-    try{
-      await carregarNoticias(true);
-      noticiasEstado.filtro=filtroAntes;
-      await telaNoticias();
-      toast("Notícias atualizadas · "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
-    }catch(err){
-      recolher();
-      toast("Não deu pra atualizar agora — mantive as notícias atuais");
-    }finally{atualizando=false}
-  };
-  main.addEventListener("touchend",soltar);
-  main.addEventListener("touchcancel",soltar);
-}
 let catalogoProvCache=null;
 async function catalogoProvedores(){
   if(catalogoProvCache)return catalogoProvCache;
@@ -6528,15 +6542,13 @@ async function telaNoticias(){
         :noticiasEstado.filtro==="streaming"
         ?"Nenhuma chegada a streaming ou mídia digital agora. Puxa pra atualizar daqui a pouco."
         :"Nada por aqui com esse filtro agora.")+"</p>";
-  casca("noticias",'<main class="wrap" id="noticias-main"><div class="ptr" data-noticias-puxar="1" aria-hidden="true">'+
-    '<span class="ptr-icone"></span><span data-ptr-texto>Puxe para atualizar</span></div>'+
+  casca("noticias",'<main class="wrap" id="noticias-main">'+
     '<div class="stack" data-ambicioso style="gap:16px">'+
     '<header><h1 class="page-title">Notícias</h1>'+
     '<p class="muted" style="margin-top:6px;font-size:14px">As últimas de cinema e séries, com o seu gosto em destaque.</p></header>'+
     '<div class="chips" role="group" aria-label="Filtro de notícias">'+
       chip("tudo","Tudo")+chip("streaming","Streaming")+chip("estreias","Estreias")+chip("series","Séries")+chip("favoritos","Seus favoritos")+
     "</div>"+corpo+"</div></main>");
-  ligarPuxarNoticias($("#noticias-main"),$("[data-noticias-puxar]"));
   preencherFotosNoticias(itens);
   preencherTraducoesNoticias(itens);
   $$("[data-not-filtro]").forEach(b=>b.onclick=()=>{
@@ -9563,10 +9575,9 @@ function telaLista(id){
   });
 }
 /* ================= perfil e estatísticas ================= */
-/* Diretores/criadores: a ORDEM vem do perfil de gosto (favoritos pesam
-   como avaliação máxima e nota baixa pesa menos, igual ao ingresso);
-   o NÚMERO ao lado é só a contagem real de projetos distintos dele
-   (diário + favoritos), sem peso inflado. Só os 2 primeiros aparecem. */
+/* Diretores/criadores: ordem pela CONTAGEM de projetos distintos
+   (diário + favoritos), empate desempata pelo perfil de gosto
+   (favoritos e notas). Só os 2 primeiros aparecem. */
 function rankingDiretores(scores,obras){
   const projetos=new Map();
   (obras||[]).forEach(o=>{
@@ -9576,7 +9587,11 @@ function rankingDiretores(scores,obras){
       projetos.get(d).add(o.chave);
     });
   });
-  return (scores||[]).slice(0,2).map(([nome])=>[nome,projetos.get(nome)?.size||0]);
+  const pontos=new Map(scores||[]);
+  return [...projetos.entries()]
+    .map(([nome,set])=>({nome,n:set.size,pontos:pontos.get(nome)||0}))
+    .sort((a,b)=>(b.n-a.n)||(b.pontos-a.pontos))
+    .slice(0,2).map(d=>[d.nome,d.n]);
 }
 function diretoresAvaliados(){
   const obras=new Map();
@@ -9705,7 +9720,7 @@ function telaPerfil(){
     "</div><div class=\"stack\" style=\"gap:26px\">"+
       rank("Gêneros mais vistos",st.generos)+
       rank("Diretores e criadores mais vistos",st.diretores,
-        "Ordem pelos favoritos e pelas notas · número de projetos no diário e favoritos.",
+        "Mais projetos primeiro · empate pelos favoritos e notas.",
         "data-diretores-avaliados")+
       '<section class="sec" id="atores-mais-assistidos" data-atores-mais-assistidos>'+
         '<h2 class="sec-label">Atores mais assistidos</h2>'+
@@ -10734,16 +10749,105 @@ async function importarCSV(arquivo){
   }
 }
 
+
+/* ================= puxar para recarregar =================
+   Puxar para baixo no topo de qualquer aba principal recarrega
+   como uma abertura nova: página inteira de novo, preservando
+   login e a aba (hash), pulando a intro. Dados da conta frescos,
+   recomendações reembaralhadas, cartão da abertura alternando,
+   frase nova, notícias reconferidas e sino checado no boot. */
+const PTR_ROTAS=new Set(["inicio","topicos","noticias","diario","perfil","buscar"]);
+let ptrGlobalEl=null,ptrRecarregando=false;
+function ptrIndicador(){
+  if(ptrGlobalEl&&ptrGlobalEl.isConnected)return ptrGlobalEl;
+  ptrGlobalEl=document.createElement("div");
+  ptrGlobalEl.className="ptr-global";ptrGlobalEl.setAttribute("aria-hidden","true");
+  ptrGlobalEl.innerHTML='<span class="ptr-icone"></span><span data-ptr-global-texto>Puxe para recarregar</span>';
+  document.body.appendChild(ptrGlobalEl);
+  return ptrGlobalEl;
+}
+function ligarPuxarRecarrega(){
+  let ativo=false,assumiu=false,x0=0,y0=0,dist=0;
+  const esconder=()=>{const el=ptrIndicador();el.classList.remove("visivel","girando");
+    el.style.transform="translate(-50%,-140%)"};
+  document.addEventListener("touchstart",e=>{
+    if(ptrRecarregando||window.scrollY>0||$("#scrim"))return;
+    const rotaPtr=parseRota();
+    if(!PTR_ROTAS.has(rotaPtr.nome)||rotaPtr.param)return;
+    const ae=document.activeElement;
+    if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
+    if(ae&&ae.isContentEditable)return;
+    if(e.target.closest&&e.target.closest("input,textarea,select,[contenteditable],[data-arrastar-dispensar],.toast,.sheet"))return;
+    const t=e.touches[0];if(!t||e.touches.length>1)return;
+    ativo=true;assumiu=false;x0=t.clientX;y0=t.clientY;dist=0;
+  },{passive:true});
+  document.addEventListener("touchmove",e=>{
+    if(!ativo||ptrRecarregando)return;
+    const t=e.touches[0];if(!t)return;
+    const ddx=t.clientX-x0,ddy=t.clientY-y0;
+    if(!assumiu){
+      if(ddy<14||ddy<Math.abs(ddx)*1.5)return;
+      if(window.scrollY>0||$("#scrim")){ativo=false;return}
+      assumiu=true;
+    }
+    if(e.cancelable)e.preventDefault();
+    dist=ptrResistencia(ddy);
+    const el=ptrIndicador();
+    el.classList.add("visivel");
+    el.style.transform="translate(-50%,"+Math.round(dist-56)+"px)";
+    el.style.setProperty("--ptr-rot",(dist*3)+"deg");
+    const texto=el.querySelector("[data-ptr-global-texto]");
+    if(texto)texto.textContent=ptrDecisao(dist)==="atualizar"?"Solte para recarregar":"Puxe para recarregar";
+  },{passive:false});
+  const soltar=()=>{
+    if(!ativo)return;ativo=false;
+    if(!assumiu)return;assumiu=false;
+    if(ptrDecisao(dist)!=="atualizar"){esconder();return}
+    ptrRecarregando=true;
+    const el=ptrIndicador();
+    el.classList.add("visivel","girando");
+    el.style.transform="translate(-50%,0)";
+    const texto=el.querySelector("[data-ptr-global-texto]");
+    if(texto)texto.textContent="Recarregando…";
+    if(S.demo){ptrRecarregando=false;esconder();render();return}
+    try{localStorage.removeItem("cena-noticias-v4")}catch(err){}
+    try{sessionStorage.setItem("cena-puxou-recarrega","1")}catch(err){}
+    setTimeout(()=>location.reload(),180);
+  };
+  document.addEventListener("touchend",soltar);
+  document.addEventListener("touchcancel",soltar);
+}
+ligarPuxarRecarrega();
+
 /* ================= início do app ================= */
+/* Serviço do consenso é gratuito e dorme após ~15 min parado.
+   Acorda na abertura e mantém acordado enquanto o app está aberto
+   e visível, com ping leve a cada 8 min — o toque no tomate não
+   paga o despertar. */
+let ultimoPingConsenso=0;
+function pingConsenso(){
+  ultimoPingConsenso=Date.now();
+  fetch("https://cena-consenso.onrender.com/healthz").catch(()=>{});
+}
+function manterConsensoAcordado(){
+  pingConsenso();
+  setInterval(()=>{if(!document.hidden)pingConsenso()},8*60*1000);
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden&&Date.now()-ultimoPingConsenso>4*60*1000)pingConsenso();
+  });
+}
 async function boot(){
   if(!criarClienteSupabase()&&document.readyState==="loading")
     await new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true}));
   criarClienteSupabase();
   // Acorda o serviço do consenso (plano gratuito dorme) já na
   // abertura, para o toque no tomate não pagar o despertar.
-  fetch("https://cena-consenso.onrender.com/healthz").catch(()=>{});
+  manterConsensoAcordado();
   if(!sb){telaEntrada();return}
-  const introDesktop=matchMedia("(min-width: 900px)").matches;
+  let puxouRecarrega=false;
+  try{puxouRecarrega=sessionStorage.getItem("cena-puxou-recarrega")==="1";
+    if(puxouRecarrega)sessionStorage.removeItem("cena-puxou-recarrega")}catch(e){}
+  const introDesktop=matchMedia("(min-width: 900px)").matches||puxouRecarrega;
   if(introDesktop){
     $("#root").innerHTML='<main class="entrada" data-intro-so-celular>'+
       '<div class="intro-status" role="status" style="opacity:1;animation:none"><span class="dot" aria-hidden="true" style="animation:none"></span><span>Carregando…</span></div></main>';

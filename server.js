@@ -139,6 +139,39 @@ async function candidatosWikidata(qid) {
   } catch { return []; }
 }
 
+
+// Cache compartilhado no Supabase (tabela cena_rt_consenso, leitura
+// pública): consenso já buscado por qualquer conta responde daqui,
+// sem baixar página do RT de novo. Chave publicável, a mesma do
+// site — não é segredo.
+const SUPABASE_URL = 'https://ywjvyohrgzlzoapjtbzt.supabase.co';
+const SUPABASE_PUBLISHABLE = 'sb_publishable_pXGlfxPXjsrYqTefQgpIGQ_Ejv0A2Cx';
+async function consensoCompartilhado(tmdb, tipo) {
+  if (!/^\d+$/.test(String(tmdb || ''))) return null;
+  try {
+    const url = SUPABASE_URL + '/rest/v1/cena_rt_consenso?select=*&tmdb_id=eq.' +
+      tmdb + '&media_type=eq.' + tipo;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
+    let linhas;
+    try {
+      const r = await fetch(url, { signal: ctrl.signal, headers: {
+        apikey: SUPABASE_PUBLISHABLE,
+        Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE } });
+      if (!r.ok) return null;
+      linhas = await r.json();
+    } finally { clearTimeout(timer); }
+    const d = Array.isArray(linhas) && linhas[0];
+    if (!d) return null;
+    const idade = Date.now() - new Date(d.updated_at).getTime();
+    if (idade > (d.encontrado ? 30 * 24 * 3600e3 : 24 * 3600e3)) return null;
+    return { encontrado: Boolean(d.encontrado), consenso: d.consenso || null,
+      traduzido: d.traduzido || null, sentimento: d.sentimento || null,
+      tituloRT: d.titulo_rt || null, anoRT: d.ano_rt || null,
+      temporada: d.temporada || null, url: d.url || null, fonte: 'cache-compartilhado' };
+  } catch { return null; }
+}
+
 const consensoEmVoo = new Map();
 async function consensoRT(args) {
   const chave = 'rt2:' + args.tipo + ':' + (args.titulos||[args.titulo]).map(normalizarTitulo).join('|') + ':' + (args.ano || '');
@@ -274,7 +307,10 @@ const server = http.createServer(async (req, res) => {
       const ano = Number(u.searchParams.get('ano')) || null;
       const wikidata = (u.searchParams.get('wikidata') || '').trim();
       if (!titulo) return json(req, res, 400, { error: 'titulo obrigatorio' });
-      const dados = await consensoRT({ tipo, titulo, titulos, ano, wikidata });
+      // Cache compartilhado primeiro (leitura rápida, teto curto):
+      // se tem, responde dele e o RT nem é baixado.
+      const compartilhado = await consensoCompartilhado(u.searchParams.get('tmdb'), tipo);
+      const dados = compartilhado || await consensoRT({ tipo, titulo, titulos, ano, wikidata });
       return json(req, res, 200, dados, dados.encontrado ? 7 * 24 * 3600 : 3600);
     }
     const file = u.pathname === '/' ? '/index.html' : u.pathname;
