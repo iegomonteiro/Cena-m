@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-botao-folgado data-franquia-na-sinopse data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
+<html lang="pt-BR" data-franquia-uniforme data-botao-folgado data-franquia-na-sinopse data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -112,12 +112,12 @@ label.field{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(
 .poster-cell{display:flex;flex-direction:column;gap:8px;min-width:0}
 /* legenda sob a capa: título inteiro, quebra elegante, ano na própria linha */
 .poster-cell .cap{display:flex;flex-direction:column;gap:2px;min-height:54px}
-.cap-titulo{font-size:13px;font-weight:600;line-height:1.3;color:var(--text);letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;text-wrap:balance}
-.cap-meta{margin-top:auto;font-size:11.5px;line-height:1.35;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:16px}
+.cap-titulo{min-height:2.6em;font-size:13px;font-weight:600;line-height:1.3;color:var(--text);letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;text-wrap:balance}
+.cap-meta{margin-top:auto;font-size:11.5px;line-height:1.35;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:22px}
 .desejo-acoes{display:flex;flex-direction:column;gap:6px;margin-top:auto}
 .desejo-acoes .chip{width:100%;min-height:32px;padding:0 8px;font-size:12px;white-space:nowrap;justify-content:center}
 .media-badge{position:absolute;left:8px;top:8px;z-index:2;background:rgba(11,14,19,.85);border:1px solid rgba(242,239,233,.25);color:var(--text);font:700 9px Inter,system-ui,sans-serif;letter-spacing:.08em;padding:3px 7px;border-radius:99px}
-.status-badge{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:11px;font-weight:600;color:var(--soft)}
+.status-badge{display:inline-flex;align-items:center;height:22px;line-height:1;border:1px solid var(--line);border-radius:99px;padding:0 9px;font-size:11px;font-weight:600;color:var(--soft);white-space:nowrap}
 .stars{display:inline-flex;gap:1px;color:var(--amber);line-height:1;vertical-align:middle}
 .nota-selo{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
 .nota-selo b{font-size:13px;font-weight:700;color:var(--text)}
@@ -197,18 +197,26 @@ body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
 .franquia-barra{height:5px;border-radius:99px;background:rgba(242,239,233,.12);margin-top:12px;overflow:hidden}
 .franquia-barra i{display:block;height:100%;border-radius:99px;background:var(--amber)}
 .franquia-sobre{margin-top:16px;font-size:14px;line-height:1.6;color:var(--soft)}
-.franquia-acoes{margin:28px 0 30px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.franquia-quero-btn{min-height:56px;padding:15px 30px;font-size:14.5px;line-height:1.4;max-width:100%}
-.franquia-selo{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;border:1px solid rgba(242,239,233,.16);color:var(--soft);white-space:nowrap}
+.franquia-acoes{margin:28px 0 30px}
+.franquia-quero-btn{width:100%;max-width:560px;min-height:56px;padding:15px 24px;font-size:clamp(13px,3.8vw,14.5px);line-height:1.35;white-space:nowrap;gap:10px}
+.franquia-quero-btn svg{flex:none}
+.franquia-grade{grid-auto-rows:auto;align-items:stretch}
+.franquia-cell{height:auto}
+.franquia-cell>a{display:block;flex:none}
+.franquia-cap{flex:1;min-height:0;gap:3px}
+.franquia-cap-ano{margin-top:auto;height:16px;line-height:16px;font-size:11.5px;color:var(--muted)}
+.franquia-cap-selo{height:22px;display:flex;align-items:center}
+.franquia-selo{display:inline-flex;align-items:center;height:22px;line-height:1;font-size:10.5px;font-weight:700;padding:0 8px;border-radius:99px;border:1px solid rgba(242,239,233,.16);color:var(--soft);white-space:nowrap}
+.franquia-selo-vazio{border-color:transparent;visibility:hidden}
 .franquia-selo.visto{color:var(--amber);border-color:rgba(245,184,61,.45)}
 .franquia-selo.quero{color:var(--soft)}
 .franquia-lista{display:flex;flex-direction:column;gap:10px}
-.franquia-card{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid rgba(242,239,233,.06);border-radius:var(--r-card);padding:12px;min-width:0}
+.franquia-card{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid rgba(242,239,233,.06);border-radius:var(--r-card);padding:12px;min-width:0;min-height:104px;height:100%}
 .franquia-card .poster{width:48px;flex:none}
 .franquia-card-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
 .franquia-card-nome{font-weight:700;font-size:15px;line-height:1.3;text-wrap:balance}
 .franquia-card-meta{font-size:12.5px;color:var(--muted);line-height:1.45}
-@media(min-width:700px){.franquia-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.franquia-capa{width:118px}.franquia-nome{font-size:30px}}
+@media(min-width:700px){.franquia-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}.franquia-card-nome{min-height:2.6em}.franquia-card-meta{min-height:4.35em}.franquia-capa{width:118px}.franquia-nome{font-size:30px}}
 .topico-selo{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--soft)}
 .topico-selo.favorito{color:var(--accent);border-color:var(--accent)}
 .topico-selo.visto{color:var(--muted)}
@@ -7469,6 +7477,14 @@ function seloFranquiaHTML(filme){
   if(!obraJaLancou(filme))return '<span class="franquia-selo">Em breve</span>';
   return "";
 }
+function celulaFranquiaHTML(filme,i){
+  const selo=seloFranquiaHTML(filme);
+  return '<div class="poster-cell franquia-cell"><a href="'+rotaObra(filme)+'" aria-label="'+esc(filme.title)+'">'+
+    posterHTML(filme,"",{prioridade:i<6})+"</a>"+
+    '<span class="cap franquia-cap"><span class="cap-titulo" title="'+esc(filme.title)+'">'+esc(filme.title)+"</span>"+
+    '<span class="franquia-cap-ano">'+(filme.year?esc(String(filme.year)):"&nbsp;")+"</span>"+
+    '<span class="franquia-cap-selo">'+(selo||'<span class="franquia-selo franquia-selo-vazio" aria-hidden="true">&nbsp;</span>')+"</span></span></div>";
+}
 function resumoFranquia(partes){
   const lancados=partes.filter(f=>obraJaLancou(f));
   const vistos=lancados.filter(f=>estadoNaFranquia(f).visto);
@@ -7530,12 +7546,12 @@ async function telaFranquia(id){
     (fr.overview?'<p class="franquia-sobre">'+esc(fr.overview)+"</p>":"")+
     (r.faltam.length
       ?'<div class="franquia-acoes"><button class="btn btn-ghost franquia-quero-btn" id="franquia-quero">'+
-        ICON.bookmark+"Adicionar os "+r.faltam.length+" que faltam ao Quero ver</button></div>"
+        ICON.bookmark+'<span>'+(r.faltam.length===1?"Adicionar o que falta ao Quero ver"
+          :"Adicionar os "+r.faltam.length+" que faltam ao Quero ver")+'</span></button></div>'
       :(r.lancados&&r.vistos===r.lancados
         ?'<p class="small muted" style="margin:28px 0 30px">Você já viu a franquia inteira.</p>':""))+
-    '<section class="sec"><h2>Em ordem de lançamento</h2><div class="grid-posters">'+
-    fr.partes.map((f,i)=>posterLink(f,{meta:esc(f.year||"")+" "+seloFranquiaHTML(f)},
-      {prioridade:i<6})).join("")+
+    '<section class="sec"><h2>Em ordem de lançamento</h2><div class="grid-posters franquia-grade">'+
+    fr.partes.map((f,i)=>celulaFranquiaHTML(f,i)).join("")+
     "</div></section></div></main>");
   const btn=$("#franquia-quero");
   if(btn)btn.onclick=async()=>{
