@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-franquia-uniforme data-botao-folgado data-franquia-na-sinopse data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
+<html lang="pt-BR" data-quero-ver-ambar data-franquia-uniforme data-botao-folgado data-franquia-na-sinopse data-franquias data-titulos-inteiros data-topicos-canonicos data-cena-otimizado data-capas-rapidas data-listas-so-minhas data-topico-mobile data-topico-posteres data-onde-tv data-home-sem-bo>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -199,7 +199,9 @@ body.has-nav{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
 .franquia-sobre{margin-top:16px;font-size:14px;line-height:1.6;color:var(--soft)}
 .franquia-acoes{margin:28px 0 30px}
 .franquia-quero-btn{width:100%;max-width:560px;min-height:56px;padding:15px 24px;font-size:clamp(13px,3.8vw,14.5px);line-height:1.35;white-space:nowrap;gap:10px}
-.franquia-quero-btn svg{flex:none}
+.franquia-quero-btn svg{flex:none;color:var(--amber)}
+.qv-ambar{color:var(--amber)}
+#f-quero{color:var(--amber)}
 .franquia-grade{grid-auto-rows:auto;align-items:stretch}
 .franquia-cell{height:auto}
 .franquia-cell>a{display:block;flex:none}
@@ -7546,8 +7548,8 @@ async function telaFranquia(id){
     (fr.overview?'<p class="franquia-sobre">'+esc(fr.overview)+"</p>":"")+
     (r.faltam.length
       ?'<div class="franquia-acoes"><button class="btn btn-ghost franquia-quero-btn" id="franquia-quero">'+
-        ICON.bookmark+'<span>'+(r.faltam.length===1?"Adicionar o que falta ao Quero ver"
-          :"Adicionar os "+r.faltam.length+" que faltam ao Quero ver")+'</span></button></div>'
+        ICON.bookmark+'<span>'+(r.faltam.length===1?'Adicionar o que falta ao <span class="qv-ambar">Quero ver</span>'
+          :"Adicionar os "+r.faltam.length+' que faltam ao <span class="qv-ambar">Quero ver</span>')+'</span></button></div>'
       :(r.lancados&&r.vistos===r.lancados
         ?'<p class="small muted" style="margin:28px 0 30px">Você já viu a franquia inteira.</p>':""))+
     '<section class="sec"><h2>Em ordem de lançamento</h2><div class="grid-posters franquia-grade">'+
